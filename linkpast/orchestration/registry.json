@@ -1,0 +1,520 @@
+{
+  "schema_version": 1,
+  "project": "LinkPast",
+  "base_sha": "ad64140b127a118a4e358bd4490190f0851573fb",
+  "registry_revision": 1,
+  "approved_release": null,
+  "baseline_candidates": [
+    "kakariko-v32-door-shadow-bank",
+    "kakariko-v34-local-repairs"
+  ],
+  "policy": {
+    "public_repository": true,
+    "private_inputs": "local only; do not commit ROMs, extracted proprietary graphics, private evidence or credentials",
+    "module_status": [
+      "planned",
+      "blocked",
+      "prototype",
+      "implemented",
+      "verified",
+      "qualified"
+    ],
+    "task_status": [
+      "backlog",
+      "ready",
+      "claimed",
+      "in_progress",
+      "blocked",
+      "review",
+      "needs_revision",
+      "verified",
+      "merged",
+      "released"
+    ],
+    "evidence_levels": [
+      "reported",
+      "synthetic",
+      "source_verified",
+      "runtime_verified",
+      "device_verified",
+      "approved"
+    ],
+    "claim_coordinator": "single coordinator until atomic claim implementation",
+    "cost": "no paid services without approval"
+  },
+  "modules": [
+    {
+      "id": "M01",
+      "name": "source-intake",
+      "version": "0.1.0",
+      "dependencies": [],
+      "output": "source-manifest@1",
+      "purpose": "ROM identity, revision and license check",
+      "acceptance": "Hash checked locally; reject unknown input; no ROM upload",
+      "status": "blocked",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M02",
+      "name": "decode-graphics",
+      "version": "0.1.0",
+      "dependencies": [
+        "M01"
+      ],
+      "output": "tile-atlas@1",
+      "purpose": "Source ROM to indexed tiles and palettes",
+      "acceptance": "Bitplanes, palette and header fixtures; compare original ROM",
+      "status": "prototype",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M03",
+      "name": "compose-frames",
+      "version": "0.1.0",
+      "dependencies": [
+        "M02"
+      ],
+      "output": "frame-set@1",
+      "purpose": "Tile references, flips and layering to directional frames",
+      "acceptance": "Frame count, offsets, layer ordering, source comparison",
+      "status": "prototype",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M04",
+      "name": "equipment-compose",
+      "version": "0.1.0",
+      "dependencies": [
+        "M02",
+        "M03"
+      ],
+      "output": "equipment-frame-set@1",
+      "purpose": "Equipment graphics and source placement tables",
+      "acceptance": "Validate decoded equipment pixels and priority against runtime",
+      "status": "prototype",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M05",
+      "name": "fit-rig",
+      "version": "0.1.0",
+      "dependencies": [
+        "M03"
+      ],
+      "output": "rig@1",
+      "purpose": "Multi-view silhouettes to constrained geometry and joint transforms",
+      "acceptance": "Training and held-out pose overlap; stable lengths; real-source validation",
+      "status": "prototype",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M06",
+      "name": "compile-mesh",
+      "version": "0.1.0",
+      "dependencies": [
+        "M05"
+      ],
+      "output": "skinned-model@1",
+      "purpose": "Rig parameters to editable Blender mesh and GLB",
+      "acceptance": "Skin weights, topology, bind pose, deformations and validator",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M07",
+      "name": "compile-animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "M03",
+        "M04",
+        "M06"
+      ],
+      "output": "animation-set@1",
+      "purpose": "Frame timing and fitted poses to skeletal clips",
+      "acceptance": "Clip names, timing, attachment integrity, transitions",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M08",
+      "name": "visual-refine",
+      "version": "0.1.0",
+      "dependencies": [
+        "M06"
+      ],
+      "output": "material-set@1",
+      "purpose": "Model and reference to UVs, materials and refined surfaces",
+      "acceptance": "Four-direction inspection, orbit preview, provenance",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M09",
+      "name": "package-asset",
+      "version": "0.1.0",
+      "dependencies": [
+        "M06",
+        "M07",
+        "M08"
+      ],
+      "output": "game-asset@1",
+      "purpose": "Combine mesh, rig, clips, materials, collision and metadata",
+      "acceptance": "GLB validation, budgets and manifest completeness",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M10",
+      "name": "integrate-runtime",
+      "version": "0.1.0",
+      "dependencies": [
+        "M09"
+      ],
+      "output": "playable-build@1",
+      "purpose": "Load asset in existing scene via adapter",
+      "acceptance": "No terrain/control regressions; touch movement; model playback",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M11",
+      "name": "verify-release",
+      "version": "0.1.0",
+      "dependencies": [
+        "M10"
+      ],
+      "output": "release-evidence@1",
+      "purpose": "Test and review immutable build",
+      "acceptance": "Browser checks, device performance and version-specific preview",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M12",
+      "name": "extract-world",
+      "version": "0.1.0",
+      "dependencies": [
+        "M01"
+      ],
+      "output": "world-layout@1",
+      "purpose": "Map and collision source to semantic placement data",
+      "acceptance": "Coordinates, topology, entrances, source/inferred separation",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M13",
+      "name": "compile-environment",
+      "version": "0.1.0",
+      "dependencies": [
+        "M12"
+      ],
+      "output": "environment-asset@1",
+      "purpose": "Semantic footprints to modular terrain and architecture",
+      "acceptance": "Footprint, collision, slope, material seams, performance",
+      "status": "planned",
+      "verified_run_ids": []
+    },
+    {
+      "id": "M14",
+      "name": "qualify-reuse",
+      "version": "0.1.0",
+      "dependencies": [
+        "M11"
+      ],
+      "output": "reusable-module-evidence@1",
+      "purpose": "Repeat pipeline on distinct second asset",
+      "acceptance": "No asset-specific hardcoding; same interfaces; comparable evidence",
+      "status": "planned",
+      "verified_run_ids": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "LP-000",
+      "title": "Bootstrap tracking",
+      "owner": "ChatGPT",
+      "dependencies": [],
+      "status": "review",
+      "acceptance": "Review registry and operating contract",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-001",
+      "title": "Recover labs and village baseline",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-000"
+      ],
+      "status": "backlog",
+      "acceptance": "Hash and archive authorized code; compare V32/V34; retain approved SHA",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-002",
+      "title": "Verify Blender runtime",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-000"
+      ],
+      "status": "backlog",
+      "acceptance": "Actual native blend and GLB test, tool versions",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-003",
+      "title": "Implement shared schemas",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-000"
+      ],
+      "status": "backlog",
+      "acceptance": "Versioned schemas with positive and negative fixtures",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-004",
+      "title": "Validate original reference extraction",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-003"
+      ],
+      "status": "blocked",
+      "acceptance": "User-supplied local ROM; reference comparison and equipment decoding",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-005",
+      "title": "Verify Dot environment",
+      "owner": "Dot",
+      "dependencies": [
+        "LP-000"
+      ],
+      "status": "backlog",
+      "acceptance": "Prove branch write, modeling execution and visible preview",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-006",
+      "title": "Implement mesh compiler",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-002",
+        "LP-003"
+      ],
+      "status": "backlog",
+      "acceptance": "Continuous skinned mesh, valid GLB, native source",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-007",
+      "title": "Provisional Link visual candidate",
+      "owner": "Dot",
+      "dependencies": [
+        "LP-003",
+        "LP-005"
+      ],
+      "status": "backlog",
+      "acceptance": "Rotatable draft, provenance, no copyrighted assets in public repo without rights",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-008",
+      "title": "Validate reference fitting",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-004",
+        "LP-006"
+      ],
+      "status": "backlog",
+      "acceptance": "Held-out original frame evaluation",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-009",
+      "title": "Refine model",
+      "owner": "Dot",
+      "dependencies": [
+        "LP-007",
+        "LP-008"
+      ],
+      "status": "backlog",
+      "acceptance": "Visual approval and deformation evidence",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-010",
+      "title": "Compile animation",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-004",
+        "LP-006"
+      ],
+      "status": "backlog",
+      "acceptance": "Source-timed clips and transitions",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-011",
+      "title": "Polish animation",
+      "owner": "Dot",
+      "dependencies": [
+        "LP-009",
+        "LP-010"
+      ],
+      "status": "backlog",
+      "acceptance": "Review in all directions and attachment tests",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-012",
+      "title": "Village adapter",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-001",
+        "LP-003"
+      ],
+      "status": "backlog",
+      "acceptance": "Non-destructive adapter with synthetic asset",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-013",
+      "title": "Independent integration audit",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-011",
+        "LP-012"
+      ],
+      "status": "backlog",
+      "acceptance": "Combined candidate test, baseline comparison",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-014",
+      "title": "Android playtest",
+      "owner": "Director",
+      "dependencies": [
+        "LP-013"
+      ],
+      "status": "backlog",
+      "acceptance": "Actual device FPS, controls and preview",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-015",
+      "title": "Release candidate",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-014"
+      ],
+      "status": "backlog",
+      "acceptance": "Immutable approved release",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-016",
+      "title": "Second humanoid replication",
+      "owner": "ChatGPT",
+      "dependencies": [
+        "LP-015"
+      ],
+      "status": "backlog",
+      "acceptance": "Same contracts on different villager; record changes",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-017",
+      "title": "Nonhumanoid replication",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-016"
+      ],
+      "status": "backlog",
+      "acceptance": "Cucco rig family; no humanoid assumptions",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    },
+    {
+      "id": "LP-018",
+      "title": "Environment compiler",
+      "owner": "Claude",
+      "dependencies": [
+        "LP-003",
+        "LP-015"
+      ],
+      "status": "backlog",
+      "acceptance": "Reusable world layout and architecture modules",
+      "claim": null,
+      "implementation_commit": null,
+      "evidence": []
+    }
+  ],
+  "historical_checkpoints": [
+    {
+      "id": "LAB-01",
+      "summary": "ROM tile decoder and blockout",
+      "evidence_level": "reported",
+      "archive_status": "pending"
+    },
+    {
+      "id": "LAB-02",
+      "summary": "36 body pose entries and compositor",
+      "evidence_level": "reported",
+      "archive_status": "pending"
+    },
+    {
+      "id": "LAB-03",
+      "summary": "Multi-view fitting and equipment placement metadata",
+      "evidence_level": "reported",
+      "archive_status": "pending"
+    },
+    {
+      "id": "LAB-04",
+      "summary": "16-joint articulated rig; prior synthetic held-out overlap 95.6%",
+      "evidence_level": "reported",
+      "archive_status": "pending"
+    }
+  ],
+  "blockers": [
+    "ROM not located; source verification pending",
+    "Cloud Blender and Dot execution not verified",
+    "No approved Kakariko baseline yet",
+    "No automatic dispatch or CI configured"
+  ]
+}
