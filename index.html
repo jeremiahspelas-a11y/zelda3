@@ -43,7 +43,7 @@ float roofShingles(vec2 q){
   float id=hash(floor(q));vec2 f=fract(q);
   float seam=smoothstep(.025,.085,min(f.x,1.-f.x));
   float overlap=smoothstep(.025,.16,f.y);
-  float lip=.105*exp(-pow((f.y-.17)*13.,2.));
+  float lipDistance=(f.y-.17)*13.;float lip=.105*exp(-lipDistance*lipDistance);
   return (.65+.35*seam)*(.66+.34*overlap)*(.88+.22*id)+lip;
 }
 void main(){vec3 N=normalize(normal+vec3(.00001));vec3 n=abs(N);vec2 uv=n.y>.45?world.xz:(n.x>n.z?world.zy:world.xy);float t=1.0;vec3 col=vcolor;
