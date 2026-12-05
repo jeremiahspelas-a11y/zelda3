@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "run_id": "REPLACE",
+  "task_id": "LP-XXX",
+  "module": {
+    "id": "MXX",
+    "version": "0.1.0"
+  },
+  "supersedes": null,
+  "base_commit": "REPLACE",
+  "implementation_commit": "REPLACE",
+  "actor": "REPLACE",
+  "started_utc": null,
+  "ended_utc": null,
+  "inputs": [
+    {
+      "id": "REPLACE",
+      "sha256": null,
+      "provenance": "synthetic | source_verified | inferred",
+      "access": "public | private"
+    }
+  ],
+  "tools": [],
+  "command": null,
+  "config": {},
+  "seed": null,
+  "outputs": [
+    {
+      "id": "REPLACE",
+      "sha256": null,
+      "artifact_url": null,
+      "access": "public | private"
+    }
+  ],
+  "checks": [
+    {
+      "name": "REPLACE",
+      "status": "not_run",
+      "evidence_level": "reported",
+      "metric": null,
+      "threshold": null,
+      "details": ""
+    }
+  ],
+  "attempts": [],
+  "limitations": [],
+  "next_step": null,
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewed_commit": null
+  }
+}
