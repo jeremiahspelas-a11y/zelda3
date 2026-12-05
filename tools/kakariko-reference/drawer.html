@@ -1,0 +1,29 @@
+<style>
+#srcShelf{position:fixed;z-index:90;inset:0;background:#182320;color:#f4ebd3;padding:12px;overflow:auto;touch-action:pan-y;}
+#srcShelf[hidden]{display:none}#srcShelf header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+#srcShelf h1{font:700 1.2rem system-ui;margin:.1em 0;}#srcShelf p{max-width:66ch;margin:.4em 0 .8em}
+#srcShelf select,#srcShelf button{font:inherit;padding:.4em .55em;min-height:34px}
+#srcShelf .source-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(165px,1fr);gap:12px;}
+#srcShelf canvas{width:100%;height:auto;display:block;aspect-ratio:1;background:#25382f;image-rendering:pixelated;touch-action:pan-y}
+#srcShelf #srcMap{max-width:740px;outline:1px solid #a09272}
+#srcShelf #srcLink{width:135px}#srcShelf label{display:inline-block;margin:.2em .45em .4em 0;}
+@media(max-width:560px){#srcShelf .source-grid{grid-template-columns:1fr}}
+#refEntry{position:fixed;right:10px;bottom:12px;z-index:30;background:#244638;color:#fff4da;padding:9px 12px;border:1px solid #e7c981;border-radius:6px;}
+</style>
+<button id=refEntry>Original map &amp; sprites</button>
+<section id=srcShelf hidden aria-label="Original Kakariko reference">
+<header><h1>Original Kakariko · ROM reference</h1><button id=srcClose>Return to 3D village</button></header>
+<p>North is up. Switch story phases to see where NPCs spawn. Gold marks doors, the outlined blue dots mark the well entrance, and white dots mark NPC spawns.</p>
+<div class=source-grid><div>
+<label>Story phase <select id=srcPhase><option value=FirstPart>First visit</option><option value=SecondPart>Later visit</option><option value=Beginning>Beginning</option></select></label>
+<label><input type=checkbox id=srcMarks checked> Map markers</label> <button id=srcPlay>Pause water</button>
+<canvas id=srcMap width=1024 height=1024 aria-label="Original terrain and markers"></canvas><p id=srcCaption></p>
+</div><div>
+<h2>Link body frames</h2>
+<label>Direction <select id=srcFacing><option>south</option><option>north</option><option>west</option><option>east</option></select></label>
+<label>Pose <select id=srcPose><option value=walk>Walk loop</option><option value=idle>Idle</option></select></label>
+<canvas id=srcLink width=40 height=40 aria-label="Original Link walking body frames"></canvas>
+<p>Four directions from original pixels. Sword and shield are separate and not composited in this pass.</p>
+<button id=srcCuccos>See 3D Cuccos</button>
+</div></div>
+</section>
