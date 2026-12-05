@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "run_id": "LP-005-20261205-dot-modeling-probe-01",
+  "task_id": "LP-005",
+  "module": {
+    "id": "M08",
+    "version": "0.1.0"
+  },
+  "supersedes": null,
+  "base_commit": "ad3c1b01c404af092b65cf8c09e32f9c3265654a",
+  "implementation_commit": null,
+  "actor": "Dot",
+  "started_utc": "2026-12-05T19:31:44Z",
+  "ended_utc": "2026-12-05T19:33:45Z",
+  "inputs": [
+    {
+      "id": "procedural two-joint probe",
+      "sha256": "f2dec68349b3ddf95dddbb31eadbca070727f2ea7c244e4a0a6e318d4e53faed",
+      "provenance": "synthetic",
+      "access": "public"
+    }
+  ],
+  "tools": [
+    "Blender 4.3.2",
+    "Three.js 0.180.0",
+    "Cloud Chrome WebGL"
+  ],
+  "command": "blender -b -t 3 --python-exit-code 1 --python probe.py -- out",
+  "config": {
+    "fps": 24,
+    "frames": [
+      1,
+      49
+    ],
+    "joints": 2
+  },
+  "seed": null,
+  "outputs": [
+    {
+      "id": "probe.glb",
+      "sha256": "cfa82e7443b58fd5f6682a94ff64f31fb6e5faa9fb4a97a64b104beb6fbcc085",
+      "artifact_url": null,
+      "access": "public"
+    },
+    {
+      "id": "probe.blend",
+      "sha256": "5269e9b63f423f2bb86e4cc82a611f9e281694c81042d891b72b6fa1b17e8c59",
+      "artifact_url": null,
+      "access": "public"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Blender export and reimport actual animated weights",
+      "status": "pass",
+      "evidence_level": "synthetic",
+      "metric": 0.4666,
+      "threshold": 0.1,
+      "details": "Displacement of a weighted vertex; two joints and an animation on reimport."
+    },
+    {
+      "name": "Browser loads skin and animation, pause/play responds",
+      "status": "pass",
+      "evidence_level": "runtime_verified",
+      "metric": null,
+      "threshold": null,
+      "details": "Local cloud Chrome static preview. Not an Android playtest."
+    }
+  ],
+  "attempts": [],
+  "limitations": [
+    "No physical Android validation.",
+    "Not Link or a source accuracy test.",
+    "LP-000 and reference handoff not merged; does not mutate registry or claim another agent’s task.",
+    "Draco unavailable; this test uses uncompressed GLB.",
+    "The run record is committed with its outputs; implementation_commit is null to avoid a self-referential hash."
+  ],
+  "next_step": "Coordinator review and LP-003/rigged candidate inputs before implementing Link visuals.",
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewed_commit": null
+  }
+}

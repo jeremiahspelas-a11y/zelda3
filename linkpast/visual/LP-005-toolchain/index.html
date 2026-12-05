@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkPast LP-005 · Toolchain check</title>
+<style>
+body{margin:0;font:16px system-ui;background:#172128;color:#e5f0f0}
+canvas{display:block;touch-action:none;width:100%;height:100%;outline:none}
+#panel{position:absolute;z-index:1;left:1rem;top:.7rem;pointer-events:none}
+#panel h1{font-size:1.1rem;margin:.2rem 0}
+#controls{position:absolute;bottom:1.25rem;left:1rem;z-index:1}
+button{font:inherit;border-radius:.5rem;padding:.6rem;color:#152125;background:#d9ecd9;border:none}
+</style>
+<script type=importmap>{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<div id=panel><h1>LP-005 · Modeling toolchain check</h1><output id=result>Loading the probe…</output><p>Drag to orbit. Pinch to zoom.</p></div>
+<div id=controls><button id=play disabled>Pause bend</button> <button id=reset disabled>Reset camera</button></div>
+<script type=module>
+import * as T from 'three';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {OrbitControls} from './vendor/OrbitControls.js';
+const status=document.querySelector('#result'),play=document.querySelector('#play'),reset=document.querySelector('#reset');
+try{
+  const r=new T.WebGLRenderer({antialias:true});
+  document.body.append(r.domElement);
+  r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  const scene=new T.Scene();
+  scene.background=new T.Color(0x172128);
+  const camera=new T.PerspectiveCamera(42,1,.05,20);
+  camera.position.set(2.6,1.9,3.4);
+  const controls=new OrbitControls(camera,r.domElement);
+  controls.target.set(0,.83,0);
+  controls.enableDamping=true;controls.update();controls.saveState();
+  scene.add(new T.HemisphereLight(0xffffff,0x3a4c45,2.5));
+  const sun=new T.DirectionalLight(0xffebc0,2); sun.position.set(2,4,4);scene.add(sun);
+  scene.add(new T.GridHelper(4,16,0x87a1a1,0x395a5f));
+  const cap=()=>{r.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
+  cap(); addEventListener('resize',cap);
+  const model=await new GLTFLoader().loadAsync('./probe.glb');
+  let skinned=0;model.scene.traverse(o=>{if(o.isSkinnedMesh)skinned++});
+  if(!skinned||!model.animations.length)throw Error('Missing actual skin or animation');
+  scene.add(model.scene);
+  const mix=new T.AnimationMixer(model.scene),anim=mix.clipAction(model.animations[0]);
+  anim.play();
+  status.textContent='Rigged Blender export loaded · '+model.animations[0].name;
+  play.disabled=reset.disabled=false;
+  play.onclick=()=>{anim.paused=!anim.paused;play.textContent=anim.paused?'Play bend':'Pause bend'};
+  reset.onclick=()=>controls.reset();
+  let t=performance.now();
+  r.setAnimationLoop(now=>{mix.update(Math.min(.05,Math.max(0,(now-t)/1000)));t=now;controls.update();r.render(scene,camera)});
+}catch(e){status.textContent=String(e);throw e}
+</script>
+</html>
