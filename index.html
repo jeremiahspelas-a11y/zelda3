@@ -40,7 +40,7 @@ const data={"source_extent":[1248,1248],"world_extent":[64,64],"units":"arbitrar
  const ramp=z=>peak*ease((-12.82051-z)/12.51282), linear=z=>peak*clamp((-12.82051-z)/12.51282,0,1);
  function height(x,z){
    const old=ray(x,z)??0; if(z>=cut-1e-6)return 0;
-   if(x>=-4.97436-1e-6&&x<=-2.05128+1e-6&&z>=-16-1e-6&&z<=-12.82051+1e-6)return old;
+   if(x>=-4.97436-1e-6&&x<=-2.05128+1e-6&&z>=-16-1e-6&&z<=-9.5)return old;
    let y=old;
    if(old<peak-.0001&&z>-25.33333&&z<-12.82051&&((x>=-15.69231&&x<=-11.23077)||x>=19.28205)){
      const edge=x>=19.28205?ease((coast(z)-x)/1.5):1;y=old+(ramp(z)-linear(z))*edge;
