@@ -9,10 +9,15 @@ p=argparse.ArgumentParser()
 p.add_argument('sheet',type=Path);p.add_argument('out',type=Path)
 p.add_argument('--size',type=int,default=40);p.add_argument('--column',type=int,default=0)
 p.add_argument('--rows',nargs=4,default=['north','south','west','east'])
+p.add_argument('--profile-convention',choices=('sprite-facing','camera-side'),default='sprite-facing',
+ help='sprite-facing: east-facing artwork belongs at camera west, and vice versa')
 a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
 D=a.size; up=3; sc=16
 sheet=Image.open(a.sheet).convert('RGBA')
-imgs={r:np.array(sheet.crop((a.column*D,j*D,(a.column+1)*D,(j+1)*D))) for j,r in enumerate(a.rows)}
+source_of={r:r for r in a.rows}
+if a.profile_convention=='sprite-facing': source_of.update(east='west',west='east')
+raw={r:np.array(sheet.crop((a.column*D,j*D,(a.column+1)*D,(j+1)*D))) for j,r in enumerate(a.rows)}
+imgs={camera:raw[facing] for camera,facing in source_of.items()}
 assert set(imgs)=={'north','south','west','east'}
 masks={r:v[:,:,3]>127 for r,v in imgs.items()}
 assert all(m.any() and not m.all() for m in masks.values())
@@ -77,13 +82,25 @@ def id_(q):
    idmap[q]=len(verts)
    verts.append([(q[0]+xs[0]-D*up/2)/(up*sc),(q[1]+ys[0]-D*up/2)/(up*sc),(q[2]-zz)/(up*sc)])
  return idmap[q]
-def paint(dir,i,j,k):
+cap=raw['north'][7:22,:,:3]
+ok=(cap[:,:,1].astype(int)>cap[:,:,0].astype(int)+22)&(cap[:,:,1].astype(int)>cap[:,:,2].astype(int)+28)&(raw['north'][7:22,:,3]>127)
+caprank=np.empty((0,3))
+if ok.any():
+ capcolors,count=np.unique(cap[ok],axis=0,return_counts=True)
+ caprank=capcolors[np.argsort(count)[::-1][:3]].astype(float)
+def paint(dir,i,j,k,upward=False):
  xx=xs[j]//up;yy=ys[k]//up;py=int(zs[len(zs)-1-i]//up)
  cols={'south':xx,'north':D-1-xx,'east':yy,'west':D-1-yy}
  if not dir:
    # Upward faces prefer visible cap/hair colors from the nearest cardinal reference.
    dir='south' if yy<D//2 else 'north'
  u=int(cols[dir])
+ if upward and py <= 18:
+   # The ROM has no overhead view. Infer the cap crown from sampled green cloth,
+   # never smear the front headband across the top or down the back.
+   if len(caprank):
+    shade=min(1.,abs(xx-D/2)/8)
+    return np.round(caprank[0]*(1-.12*shade)+caprank[-1]*(.12*shade)).astype(int).tolist()
  if not masks[dir][py,u]:
    py,u=(int(q) for q in nearest[dir][:,py,u])
  return imgs[dir][py,u,:3].tolist()
@@ -92,13 +109,13 @@ for q in sorted(occ):
    n=list(q);n[axis]+=k
    if tuple(n) in occ:continue
    faces.append([id_(tuple(q[j]+v[j] for j in range(3))) for v in quad])
-   colors.append(paint(d,q[2],q[0],q[1]))
+   colors.append(paint(d,q[2],q[0],q[1],axis==2 and k==1))
 for r,im in imgs.items():Image.fromarray(im).save(a.out/f'input-{r}.png')
 yoff=(zs[-1]+1)-(len(zs)-zz)
 # To align reference top/bottom with Blender check cameras in the same pixel frame:
 ground_image_row=(zs[-1]+1-zz)/up
 metrics={'method':'four silhouettes, softened opposite-view consensus; camera/depth inferred',
- 'frame':a.column,'voxel_count':len(occ),'verts':len(verts),'quads':len(faces),'fit_mean_iou':round(float(avg),4),
+ 'frame':a.column,'source_facing_by_camera':source_of,'voxel_count':len(occ),'verts':len(verts),'quads':len(faces),'fit_mean_iou':round(float(avg),4),
  'fit_iou':{k:round(v,4) for k,v in ss.items()},'leave_one_out_iou':heldout,
  'ground_image_row':ground_image_row,'target_z':(ground_image_row-D/2)/sc,'view_span':D/sc,
  'sheet_sha256':hashlib.sha256(a.sheet.read_bytes()).hexdigest(),'threshold':t,'roundness':rd}

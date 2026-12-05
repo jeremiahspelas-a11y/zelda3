@@ -19,7 +19,7 @@ for j,r in enumerate(('south','east','north','west')):
    x=26+j*223
    p.rounded_rectangle((x,y,x+201,y+161),8,fill='#223438')
    s.paste(z,(x+20,y),z)
-  p.text((41+j*223,459),f'{r.title()} · {i:.0%} overlap',font=f(16),fill='#e9d59e')
+  p.text((41+j*223,459),f'{dict(south="Front",east="Faces left",north="Back",west="Faces right")[r]} · {i:.0%}',font=f(16),fill='#e9d59e')
 p.text((25,497),'Outline agreement checks the fit, not inferred depth or unseen anatomy.',font=f(15),fill='#c0d5d1')
 s.save(dst/'comparison.png')
 m['blender_render_mean_iou']=round(float(np.mean(list(m['blender_render_iou'].values()))),4)

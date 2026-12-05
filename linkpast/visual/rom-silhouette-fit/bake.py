@@ -17,6 +17,7 @@ world.node_tree.nodes['Background'].inputs['Strength'].default_value=.73
 mesh=bpy.data.meshes.new('Four-view volume boundary');mesh.from_pydata(m['verts'],[],m['faces']);mesh.validate();mesh.update()
 obj=bpy.data.objects.new('Link • ROM silhouette reconstruction (idle)',mesh);scene.collection.objects.link(obj)
 obj['provenance']='Source RGBA: decoded USA ROM sprites, idle; camera and depth inferred. No armature or animation.'
+obj['front_axis']='Blender -Y / exported glTF +Z';obj['source_facing_by_camera']=json.dumps(info['source_facing_by_camera'])
 obj['score_before_blender']=info['fit_mean_iou']
 def linear(v):
  v=v/255
@@ -47,7 +48,7 @@ def cam(name,orient,target,span,ref=None):
  return o
 cams={}
 for r,v in {'north':(0,5,0),'south':(0,-5,0),'west':(-5,0,0),'east':(5,0,0)}.items():
- cams[r]=cam(r,v,(0,0,info['target_z']),info['view_span'],bld/f'input-{r}.png')
+ cams[r]=cam({'south':'Front — face','north':'Back — cap','east':'Profile — faces left','west':'Profile — faces right'}[r],v,(0,0,info['target_z']),info['view_span'],bld/f'input-{r}.png')
 cams['orbit']=cam('Three-quarter review',(3,-6,2.1),(0,0,.65),1.72)
 scene.camera=cams['orbit']
 bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);bpy.context.view_layer.objects.active=obj
