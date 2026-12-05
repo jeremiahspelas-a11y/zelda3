@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LinkPast",
   "base_sha": "ad64140b127a118a4e358bd4490190f0851573fb",
-  "registry_revision": 1,
+  "registry_revision": 2,
   "approved_release": null,
   "baseline_candidates": [
     "kakariko-v32-door-shadow-bank",
@@ -78,7 +78,9 @@
       "purpose": "Tile references, flips and layering to directional frames",
       "acceptance": "Frame count, offsets, layer ordering, source comparison",
       "status": "prototype",
-      "verified_run_ids": []
+      "verified_run_ids": [
+        "LP-001-20261205-reference-recovery-01"
+      ]
     },
     {
       "id": "M04",
@@ -105,7 +107,9 @@
       "purpose": "Multi-view silhouettes to constrained geometry and joint transforms",
       "acceptance": "Training and held-out pose overlap; stable lengths; real-source validation",
       "status": "prototype",
-      "verified_run_ids": []
+      "verified_run_ids": [
+        "LP-001-20261205-reference-recovery-01"
+      ]
     },
     {
       "id": "M06",
@@ -248,11 +252,25 @@
       "dependencies": [
         "LP-000"
       ],
-      "status": "backlog",
+      "status": "review",
       "acceptance": "Hash and archive authorized code; compare V32/V34; retain approved SHA",
-      "claim": null,
-      "implementation_commit": null,
-      "evidence": []
+      "claim": {
+        "owner": "ChatGPT",
+        "branch": "agent/chatgpt/LP-001-reference-handoff",
+        "base_sha": "0b9f7232e1ba10b3e65fe3469da2e1958994d04a",
+        "allowed_paths": [
+          "linkpast/reference/**",
+          "linkpast/orchestration/**"
+        ],
+        "status": "submitted_for_review",
+        "authorization": "director requested continue within assigned role; no active lease or other-agent claim"
+      },
+      "implementation_commit": "5b81db8e7ee7d681b00fe448e0236c9aeeec60e6",
+      "evidence": [
+        "runs/LP-001-20261205-reference-recovery-01.json",
+        "HANDOFFS/PLAYABLE-LINK.md"
+      ],
+      "notes": "Director requested reference handoff. Lab files recovered and archived locally; public-safe fixture copies committed. Original baseline approval and full lab archive transfer remain incomplete; not verified or merged."
     },
     {
       "id": "LP-002",
@@ -490,25 +508,25 @@
       "id": "LAB-01",
       "summary": "ROM tile decoder and blockout",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-02",
       "summary": "36 body pose entries and compositor",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-03",
       "summary": "Multi-view fitting and equipment placement metadata",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-04",
       "summary": "16-joint articulated rig; prior synthetic held-out overlap 95.6%",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     }
   ],
   "blockers": [
@@ -516,5 +534,13 @@
     "Cloud Blender and Dot execution not verified",
     "No approved Kakariko baseline yet",
     "No automatic dispatch or CI configured"
-  ]
+  ],
+  "current_priority": "Playable 3D Link standalone arena; preserve Kakariko; reference work and production work remain separate.",
+  "next_activation": {
+    "agent": "Claude",
+    "task": "LP-002",
+    "handoff": "HANDOFFS/PLAYABLE-LINK.md",
+    "status": "awaiting_director_activation_and_claim",
+    "notes": "Review LP-000/LP-001 and verify Blender before LP-006. Dot access probe LP-005 may run separately; no agents activated."
+  }
 }
