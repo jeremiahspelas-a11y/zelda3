@@ -1,0 +1,6 @@
+# V28 grass scatter
+Base V27 handoff 904d10f0cea2d646be86d8ea02f9c2844ca60896. Implementation 23b4638efd582591d9d7b5490b1494077f9feff9; index blob d08b2d054db0009d4014ac108a465fa75d44bb5f.
+
+User-supplied grass_medium_01_4k.blend ZIP: reduced color and opacity crop to embedded 80x45 paletted PNG. Original full Blender mesh, normal/roughness maps and dry variant not imported. Deterministic 1280 grass clumps / 5120 triangles, two crossed cards per clump, terrain-mask rejection at five points, selected footprint exclusion, walk-world blocker and height checks. Separate alpha-cutout draw pass, lightweight wind, distance attenuation, grass toggle, hidden in interior and distant map mode. Original geometry line unchanged; JS parse and CPU scatter audit passed (all finite vertices and expected vertex count); refetched blob verified. GPU shader compilation, screenshots, Android FPS and external preview availability not verified. Grass has no additional collision or cast shadows; clipping may still occur on untested terrain edges.
+
+Next: verify actual Android preview and profile; correct two V26 elevated terrain exceptions; improve contact shading and foliage edge integration; then add precipitation and wetness. Keep V27 intact. Do not merge master until acceptance.
