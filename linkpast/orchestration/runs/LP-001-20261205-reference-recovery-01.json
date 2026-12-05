@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "run_id": "LP-001-20261205-reference-recovery-01",
+  "task_id": "LP-001",
+  "module": {
+    "id": "M05",
+    "version": "0.1.0"
+  },
+  "supersedes": null,
+  "base_commit": "0b9f7232e1ba10b3e65fe3469da2e1958994d04a",
+  "implementation_commit": "aefc755e745b1e0ff13ff6d38cce2a5075fd88e9",
+  "actor": "ChatGPT",
+  "date": "2026-12-05",
+  "inputs": [
+    {
+      "id": "linkpast_asset_lab_04.html",
+      "sha256": "1404b878b70db0462f763de83fc901d51f687024fed0174b1f7507c636a66cb1",
+      "provenance": "inferred procedural rig with synthetic fixture",
+      "access": "local attachment"
+    },
+    {
+      "id": "Zelda3 source",
+      "git_commit": "ad64140b127a118a4e358bd4490190f0851573fb",
+      "access": "public"
+    }
+  ],
+  "tools": [
+    "Chromium via Playwright, mobile viewport 412x820 with touch emulation",
+    "GitHub connector",
+    "ECMAScript"
+  ],
+  "command": "Load exact Lab 04 HTML with page.set_content; invoke runRigFit(true); await rigResult and !rigBusy; exportRigData(); compose synthetic atlas for 36 frame records; check 16 finite joints per frame, held-out improvement and browser errors. Reconstruct reference joint equations from Lab 04 with fitted parameters; verify segment lengths and attachment basis orthogonality; recover frame mapping from pinned source tables.",
+  "config": {
+    "source": "synthetic_known_rig",
+    "training_poses": 20,
+    "held_out_poses": 16,
+    "evaluations": 72
+  },
+  "seed": null,
+  "outputs": [
+    {
+      "id": "local linkpast_reference_handoff.zip",
+      "sha256": "7c14c5c9820db3cb9043eda860dc99aa896bc081f622f365d55fd9b650637da4",
+      "access": "local attachment; not uploaded to GitHub"
+    },
+    {
+      "id": "local full rig export",
+      "sha256": "be1b16ff3bc933096020bd69470ebd32b8fdbca5371424b164ec12d9670807db",
+      "access": "local attachment"
+    },
+    {
+      "id": "local body map export",
+      "sha256": "88cc476479b014d34b70165b68e0c8b2da64a96c159327fb907f8e5edb2e834f",
+      "access": "local attachment"
+    },
+    {
+      "id": "GitHub reference fixtures",
+      "paths": [
+        "linkpast/reference/fixtures/link-rig.synthetic.json",
+        "linkpast/reference/fixtures/link-body-frame-map.json"
+      ],
+      "commit": "aefc755e745b1e0ff13ff6d38cce2a5075fd88e9",
+      "access": "public safe metadata; independently generated, not byte-identical to local exports"
+    }
+  ],
+  "checks": [
+    {
+      "name": "synthetic training IoU",
+      "status": "pass",
+      "evidence_level": "synthetic",
+      "metric": {
+        "before": 0.7719016833985727,
+        "after": 0.9663524511006172
+      }
+    },
+    {
+      "name": "held-out IoU",
+      "status": "pass",
+      "evidence_level": "synthetic",
+      "metric": {
+        "before": 0.7766169127130951,
+        "after": 0.9561035978300783
+      }
+    },
+    {
+      "name": "36 synthetic body frames nonempty",
+      "status": "pass",
+      "evidence_level": "synthetic"
+    },
+    {
+      "name": "16 joints and 17 pose samples",
+      "status": "pass",
+      "evidence_level": "synthetic"
+    },
+    {
+      "name": "connector-generated limb lengths and attachment orthogonality",
+      "status": "pass",
+      "evidence_level": "synthetic",
+      "tolerance": 1e-9
+    },
+    {
+      "name": "browser page errors",
+      "status": "pass",
+      "metric": 0,
+      "evidence_level": "runtime_verified"
+    },
+    {
+      "name": "original ROM fidelity",
+      "status": "not_run"
+    },
+    {
+      "name": "native GLB and Android game",
+      "status": "not_run"
+    }
+  ],
+  "attempts": [
+    {
+      "method": "file URL navigation",
+      "result": "blocked by Chromium administrator policy"
+    },
+    {
+      "method": "load identical local HTML bytes into Chromium with page.set_content",
+      "result": "passed synthetic tests; not a deployed browser URL"
+    }
+  ],
+  "limitations": [
+    "No ROM available; no real sprite pixels or original equipment decoding verified.",
+    "Synthetic fitted parameters are a compiler fixture, not final character proportions.",
+    "No full asset or game controls produced; Claude and Dot own downstream tasks.",
+    "No agent execution started."
+  ],
+  "next_step": "Director activates Claude for LP-002 (environment probe), then LP-003 contract review and LP-006 compiler prototype; Dot LP-005 access probe; ChatGPT retains original-reference fidelity and audit.",
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewed_commit": null
+  }
+}
