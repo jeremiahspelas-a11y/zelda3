@@ -127,6 +127,8 @@ function emitWesternWell(m,s,v,put,box,save){
 function fitWellMouth(parts){
  const rim=parts.find(p=>p[0]==='well rim'),dark=parts.find(p=>p[0]==='well dark');
  if(!rim||!dark)return;
+ // Put the opening directly beneath the original upper approach, without moving the rim sideways.
+ for(const mesh of [rim,dark])for(const v of mesh[1])v[2]-=.94;
  const get=(p,k)=>[Math.min(...p[1].map(v=>v[k])),Math.max(...p[1].map(v=>v[k]))];
  const X=get(rim,0),Z=get(rim,2),Y=get(rim,1),ix=get(dark,0),iz=get(dark,2);
  const cx=(X[0]+X[1])/2,cz=(Z[0]+Z[1])/2,rx=(X[1]-X[0])/2,rz=(Z[1]-Z[0])/2,
@@ -143,4 +145,5 @@ function fitWellMouth(parts){
  }
  rim[1]=p;rim[2]=f;
  dark[1]=ring(hx,hz,bot+.001,.06);dark[2]=Array.from({length:6},(_,i)=>[0,i+1,i+2]);dark[3]=[27,30,30];
+ return {cx,cz,hx,hz,top:top-.075};
 }

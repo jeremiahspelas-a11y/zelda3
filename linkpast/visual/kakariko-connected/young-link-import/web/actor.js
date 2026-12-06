@@ -7,6 +7,7 @@ const actions={
  draw:[oot+'normal_fighter2free'],
  stow:[oot+'normal_fighter2free'],
  roll:[oot+'normal_landing_roll_free'],
+ land:[oot+'normal_short_landing_free'],
  swing:[oot+'fighter_normal_kiru',oot+'fighter_normal_kiru_end'],
  raise:[oot+'normal_defense'],guard:[oot+'normal_defense_wait'],
  lower:[oot+'normal_defense_end'],block:[oot+'normal_defense_hit'],
@@ -15,7 +16,7 @@ const clips={
  idle:'gPlayerAnim_link_normal_wait_free',
  walk:'gPlayerAnim_link_normal_walk_free',
  run:'gPlayerAnim_link_normal_run_free',
- drop:'gPlayerAnim_link_normal_landing_roll_free',
+ drop:'gPlayerAnim_link_normal_fall',
 };
 // Young Link's sword-and-shield item change: reverse for draw, forward for put-away.
 const ready={idle:oot+'normal_wait',walk:oot+'normal_walk',run:oot+'fighter_run'};
@@ -97,7 +98,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
  function begin(key,next=[]){
   const list=[...actions[key],...next];mode=key;
   const entries=list.map((n,i)=>{
-   const reverse=key==='draw',speed=reverse?-2:key==='stow'?1.2:1;
+   const reverse=key==='draw',speed=reverse?-2:key==='stow'?1.2:key==='roll'?2:key==='land'?2.65:1;
    const source=names.get(n).duration,duration=source/Math.abs(speed);
    const mark=key==='draw'?{at:(source-.36)/2,event:'sword.draw'}:
     key==='stow'?{at:.40/1.2,event:'sword.stow'}:key==='swing'&&i===0?{at:.132,event:'sword.contact'}:null;
@@ -117,6 +118,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
    if(on===held)return;held=on;override='';
    if(!['draw','stow','roll'].includes(mode))begin(on?'raise':'lower');
   },
+  land(){sequence=null;mode='';override='';begin('land');},
   block(){if(held&&!['draw','stow','roll'].includes(mode))begin('block');},
   cancelAction(){held=false;sequence=null;mode='';override='';},
   action(key){
@@ -129,7 +131,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
    const shot=sequence?.entries[0],locomotion=grip.drawn?ready:clips;
    const wanted=override||(drop?clips.drop:shot?.n||(held?actions.guard[0]:locomotion[moving?(running?'run':'walk'):'idle']));
    const shotStarted=shot&&shot.id!==selectedId;
-   select(wanted,override?null:shot,shot?Math.min(.10,Math.max(.045,shot.duration*.5)):.17);
+   select(wanted,override?null:shot,drop||mode==='roll'||mode==='land'?.065:shot?Math.min(.10,Math.max(.045,shot.duration*.5)):.17);
    const dt=shotStarted?0:elapsed;
    if(shotStarted&&mode==='swing'&&shot.n===actions.swing[0])onEvent?.('sword.swish');
    if(shotStarted&&mode==='raise')onEvent?.('shield.raise');
@@ -181,7 +183,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
     gl.drawArrays(gl.TRIANGLES,a.start,a.count);
    }
    gl.uniform1f(use,0);gl.disableVertexAttribArray(coord);gl.activeTexture(gl.TEXTURE0);restore();tick++;
-   return {clip:name,floor:y,frames:tick,swordDrawn:grip.drawn,swordPlacement:swordActive?'hand':'scabbard',shieldPlacement:shieldActive?'hand':'back',phase:mode||'locomotion'};
+   return {clip:name,floor:y,frames:tick,swordDrawn:grip.drawn,swordPlacement:swordActive?'hand':'scabbard',shieldPlacement:shieldActive?'hand':'back',phase:drop?'fall':mode||'locomotion'};
   }
  };
 }

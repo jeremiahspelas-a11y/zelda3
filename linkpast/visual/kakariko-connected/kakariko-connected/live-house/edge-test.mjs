@@ -4,18 +4,18 @@ const built=JSON.parse(html.slice(html.indexOf('const data=')+11).split(';const 
 const builtCliff=built.find(p=>p[0]==='east bank vertical cliff'),builtLake=built.find(p=>p[0]==='east lake');
 const terrain=JSON.parse(fs.readFileSync('kakariko-reference/verify-data.json','utf8'));
 const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overlay=new RegExp(html.match(/const terrainOverlay=\/(.*?)\//)[1]);
-class El{style={};addEventListener(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
+class El{style={};listeners={};addEventListener(e,f){(this.listeners[e]??=[]).push(f);}fire(e,props){for(const f of this.listeners[e]??[])f({preventDefault(){},...props});}setPointerCapture(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
 const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return els.get(id)};
 let stepClock=1500;
 const saved=new Map();
 const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
-const c=vm.createContext({gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const c=vm.createContext({gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
  'treeArtStatus=fitAtlasForest(parts,NATIVE_FOREST,buildWalkWorld(parts,new Set()).height,atlasForestDimensions);liveVillageTrees=villageTreeParts(parts);const walkWorld=buildWalkWorld(parts,new Set());',
- "let walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
- 'function setCameraMode(m){cameraMode=m;} function clearCameraInput(){} function updateGroundCamera(){}',
+ "let joy={x:0,z:0},walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
+ 'function cameraMotion(x,z,y,dt,s){return {dx:x*dt*s,dz:z*dt*s};} function setCameraMode(m){cameraMode=m;} function clearCameraInput(){} function updateGroundCamera(){}',
  'const btnThird=new (document.body.constructor)();'
 ].join('\n');
 const checks=`
@@ -266,7 +266,7 @@ for(const id of [16,17,34,40,41,50]){
  if(mesh.length<1000||mesh.some(x=>!Number.isFinite(x)))throw Error('Invalid exterior mesh '+id);
  if(!mesh.some((x,i)=>i%10===1&&x>1.4))throw Error('Missing vertical landmarks '+id);
 }
-for(const p of CONNECTED_WORLD.portals.filter(p=>p.id!==126&&p.id!==75)){
+for(const p of CONNECTED_WORLD.portals.filter(p=>p.id!==126&&p.id!==75&&p.id!==128)){
  if(!conn.doorOutside(p)||!conn.enter(p))throw Error('unplaced '+p.name);
  const s=conn.getScene('room',p.room,p);if(!conn.exitsFor(s).length)throw Error('no escape '+p.name);
  if(!conn.leave(conn.exitsFor(s)[0]))throw Error('cannot return '+p.name);
@@ -279,8 +279,30 @@ for(const t of conn.tracks){
 // Exercise the actual scene integration and input action, not only the model.
 if(!conn.readyExplore('well'))throw Error('Well approach button stopped working');
 const approach={...walker};
-if(!conn.action()||!conn.wellDebug().inWell||!walker.drop)throw Error('Well drop action did not enter the shaft');
-tick(450);
+if(conn.action()||conn.wellDebug().inWell||walker.drop)throw Error('Well entrance must not teleport on A');
+const trajectories=[];
+for(const speed of [2.6,4.4]){
+ conn.readyExplore('well');
+ for(let i=0;i<60&&!walker.drop;i++){
+  if(conn.startWell({dx:0,dz:speed/60},1/60))break;
+  const q=conn.walk(walker,0,speed/60);
+  if(q.reason||q.drop)throw Error('Well lip failed '+JSON.stringify(q));
+  walker=q;tick(1000/60);
+ }
+ if(!walker.drop||conn.wellDebug().inWell)throw Error('No airborne exterior approach');
+ const takeoff={...walker};let prior=walker.z,transfer=null;
+ for(let i=0;i<90&&walker.drop;i++){
+  if(conn.action())throw Error('Actions open during shaft fall');
+  tick(1000/60);conn.tickAir(1/60);
+  if(!transfer&&conn.wellDebug().inWell)transfer={...walker};
+  if(!transfer&&walker.z<prior-1e-8)throw Error('Reversed the run');
+  prior=walker.z;
+ }
+ if(!transfer||walker.drop||!conn.wellDebug().inWell||walker.y!==.06||Math.abs(walker.x+9.44)>.001)throw Error('Bad landing '+JSON.stringify({takeoff,transfer,walker}));
+ trajectories.push({speed,takeoff:takeoff.z,transfer:transfer.z,end:walker.z});
+}
+if(!(trajectories[1].transfer>trajectories[0].transfer+.025))throw Error('Run and walk need distinct horizontal travel '+JSON.stringify(trajectories));
+
 const wellId=CONNECTED_WORLD.portals.find(p=>p.id===128);
 const well=conn.getScene('room',47,wellId);
 const before=conn.mesh(well);
@@ -308,10 +330,25 @@ const exit=CONNECTED_WORLD.portals.find(x=>x.id===57);
 if(!steps(p=>Math.hypot(p.x-8,p.z-12.78)<.70)||!conn.action()||conn.wellDebug().inWell)throw Error('Western Well exit failed');
 const expected=conn.doorOutside(exit);
 if(Math.hypot(walker.x-expected.x,walker.z-expected.z)>.001||Math.hypot(walker.x-approach.x,walker.z-approach.z)<2)throw Error('Exited at drop-in instead of the east entrance');
-window.wellAudit={rupees:conn.wellDebug().saved.data.rupees,exit:{x:walker.x,z:walker.z},geometryVertices:after.length/10};
+window.wellAudit={rupees:conn.wellDebug().saved.data.rupees,exit:{x:walker.x,z:walker.z},geometryVertices:after.length/10,trajectories};
+
+conn.readyExplore('village');
+const [A,B,R,C]=conn.testPad;
+const input=[];
+touchActor={action(k){input.push(k);return .62;},guard(on){input.push(on?'guard on':'guard off');},cancelAction(){}};
+joy={x:0,z:-1};
+A.fire('pointerdown',{button:0,pointerId:2,isPrimary:false,pointerType:'touch'});
+if(!conn.rollStep(performance.now(),1/60)?.dz)throw Error('Second-finger A did not enter roll motion');
+A.onclick({detail:1});
+tick(650);if(conn.rollStep(performance.now(),1/60))throw Error('Roll did not end');
+B.fire('pointerdown',{button:0,pointerId:2,isPrimary:false,pointerType:'touch'});B.onclick({detail:1});
+R.fire('pointerdown',{button:0,pointerId:3,isPrimary:false,pointerType:'touch'});
+R.fire('pointerup',{pointerId:3});C.onclick({detail:1});
+if(input.join(',')!=='roll,swing,guard on,guard off'||cameraMode!=='fps')throw Error('Touch controls failed '+JSON.stringify(input));
 window.results=results;
+
 `;
-vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

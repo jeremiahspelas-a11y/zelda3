@@ -5,8 +5,8 @@
  const ph=document.createElement('h2');ph.textContent='Paused · Touch controls';
  const help=document.createElement('p');help.textContent='Left stick: tip to walk, push to run. Drag the scene to look. A: use the nearby door or trail, or roll while moving. Z: center behind Link. C↑: look around without moving. B and R play the sword and guard poses; combat, enemy lock-on and C-button items are not in this build.';
  padMenu.append(ph,help,btn('Resume','Resume game',()=>padMenu.close()),btn('Animation library','Open Young Link’s animation library',()=>{padMenu.close();$('oot-menu')?.click();}));document.body.append(padMenu);
- const allowed=()=>handset&&cameraMode==='third'&&!referenceOpen();
- let rollingUntil=0,rollYaw=0,guardPointer=null,looking=false,stash=null;
+ const allowed=()=>cameraMode==='third'&&!referenceOpen();
+ let rollingUntil=0,rollStart=0,rollYaw=0,guardPointer=null,looking=false,stash=null;
  function stopGuard(){if(guardPointer===null)return;guardPointer=null;if(touchActor)touchActor.guard(false);rBtn.setAttribute('aria-pressed','false');dirty=true;}
  function cancelPad(){
   rollingUntil=0;stopGuard();touchActor?.cancelAction();dirty=true;
@@ -70,12 +70,25 @@
   const requested=Math.hypot(joy.x,joy.z)>.2?cameraMotion(joy.x,joy.z,yaw,1,1):null;
   rollYaw=requested?Math.atan2(-requested.dx,-requested.dz):linkYaw-Math.PI;
   const duration=touchActor.action('roll',true);
-  if(duration){rollingUntil=performance.now()+Math.min(520,duration*1000);dirty=true;msg('Roll');}
+  if(duration){rollStart=performance.now();rollingUntil=rollStart+duration*1000;linkYaw=rollYaw+Math.PI;dirty=true;msg('Roll');}
  });
  function rollStep(now,dt){
   if(!rollingUntil)return null;
   if(now>=rollingUntil||!allowed()||walker.drop){rollingUntil=0;return null;}
-  return cameraMotion(0,-1,rollYaw,dt,4.4);
+  const t=(now-rollStart)/(rollingUntil-rollStart);
+  return cameraMotion(0,-1,rollYaw,dt,5.3-3.2*t);
  }
+ // Pointer-down consumes the second thumb directly (a native click may never fire
+ // for a non-primary touch while the stick pointer is still held).
+ for(const button of [aBtn,bBtn]){
+  const eventAction=button.onclick;
+  button.onclick=e=>{if(e.detail===0)eventAction(e);};
+  button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();eventAction(e);});
+ }
+ window.addEventListener('keydown',e=>{
+  if(e.repeat||!allowed()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(e.target?.tagName??''))return;
+  const button={Space:aBtn,KeyX:bBtn,KeyC:rBtn,KeyZ:zBtn}[e.code];
+  if(button){e.preventDefault();button.click();}
+ });
  pad.append(statusLine);
  if(handset){$('fpsControls').append(pad);document.body.classList.add('oot-touch');}

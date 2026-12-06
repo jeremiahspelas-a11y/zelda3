@@ -1,5 +1,5 @@
  /* The world atlas is a live reference, not another gameplay scene. */
- const handset=new URLSearchParams(location.search).get('play')!==null;
+ const handset=new URLSearchParams(location.search).get('play')!==null||globalThis.matchMedia?.('(pointer: coarse)').matches===true;
  const romPixel=(x,z)=>[(x+32)*16,(z+128)*16];
  const mobileHUD=document.createElement('div');mobileHUD.id='explore-controls';mobileHUD.hidden=true;
  const btn=(label,name,fn)=>{
@@ -21,8 +21,8 @@
  const miniCtx=miniCanvas.getContext?.('2d');const miniImage=handset?new Image():null;
  let miniKey='',miniCaptionKey='';
  function syncExplore(force=false){
-  if(!handset)return;
   syncPad();
+  if(!handset)return;
   mobileHUD.hidden=cameraMode==='map';
   if(btnThird.hidden===mobileHUD.hidden)btnThird.hidden=!mobileHUD.hidden;
   if(mobileHUD.hidden)return;

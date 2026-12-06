@@ -65,5 +65,10 @@ try{
  actor.guard(true);advance(.85);assert.equal(info.shieldPlacement,'hand');assert.equal(info.swordPlacement,'scabbard');assert.equal(triangles,stowedTriangles);
  actor.guard(false);advance(.85);assert.equal(info.shieldPlacement,'back');assert.equal(triangles,stowedTriangles);
  assert.deepEqual(events,['sword.draw','sword.swish','sword.contact','shield.raise','shield.lower','sword.stow','shield.raise','shield.lower']);
+ const dur=actor.action('roll');
+ assert(dur>.55&&dur<.67);assert.match(advance(.20).clip,/landing_roll_free/);
+ assert.equal(advance(.12,{drop:true}).phase,'fall');assert.match(info.clip,/normal_fall$/);
+ actor.land();assert.equal(advance(.10).phase,'land');assert.match(info.clip,/short_landing_free/);
+ assert.equal(advance(.30,{moving:true}).phase,'locomotion');assert.match(info.clip,/normal_walk_free$/);
  console.log('Real GLB/mixer passed: draw, carry during walk/run, slash, guard, interrupted stow, and completed stow.');
 }finally{await rm(tmp,{recursive:true,force:true});}
