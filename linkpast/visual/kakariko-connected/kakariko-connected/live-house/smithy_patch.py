@@ -1,0 +1,76 @@
+"""Apply ROM-measured mechanic footprints to the live overworld; inferred heights stay explicit."""
+from pathlib import Path
+import json
+from environment.smithy import make_smithy
+
+def install_smithy(s,out):
+ here=Path(__file__).resolve().parent
+ def one(a,b):
+  nonlocal s
+  assert s.count(a)==1,(a[:160],s.count(a))
+  s=s.replace(a,b,1)
+ e=json.loads((here.parent/'elevation/evidence.json').read_text())
+ data=make_smithy(here.parent/'data',out.parent/'world',e)
+ one("const ANNEX_MODULE=","const SMITHY_MODULE="+data+";\nconst SMITHY_BITS=new Uint8Array(CONNECTED_WORLD.areas[34].grid.match(/../g).map(x=>parseInt(x,16)));\nconst ANNEX_MODULE=")
+ # Use the independently decoded ROM staircase rectangles instead of hand approximations.
+ current=json.loads(s.split('const ANNEX_MODULE=',1)[1].split(';\nconst MAZE_MODULE=',1)[0])
+ current['stairs']=[[(x+u)/2,z,u-x,w-z] for [x,z,u,w] in (q['box'] for q in e['41']['classes']['stairs'])]
+ one("const ANNEX_MODULE="+s.split('const ANNEX_MODULE=',1)[1].split(';\nconst MAZE_MODULE=',1)[0], "const ANNEX_MODULE="+json.dumps(current,separators=(',',':')))
+ one("function areaHeight(s,x,z){\n  if(s.id===41)","function areaHeight(s,x,z){\n  if(s.id===34)return smithyHeight(x,z);\n  if(s.id===41)")
+ one(" function annexHeight(x,z){",(here/'environment/smithy.js').read_text()+'\n function annexHeight(x,z){')
+ one(" function outdoorStep(p,dx,dz){"," function outdoorStep(p,dx,dz){\n  if(p.drop&&performance.now()-p.drop.t0<320)return {...p,reason:''};")
+ one("if(s){\n    const next=free(s,x,z);","""if(s){
+    if(s.id===34){
+     const q2=smithyTransition(s,q,x,z,dx,dz);
+     if(q2)return q2;
+     if([0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f].includes(tile(s,x,z)))return {...q,reason:'Ledge · use the stairs'};
+    }
+    const next=free(s,x,z);""")
+ one("if(s.type==='area'&&(s.id===40||s.id===41)){","if(s.type==='area'&&(s.id===34||s.id===40||s.id===41)){")
+ one("if(s.id===MAZE_MODULE.id||s.id===ANNEX_MODULE.id)continue;","if(s.id===34||s.id===MAZE_MODULE.id||s.id===ANNEX_MODULE.id)continue;")
+ one("const author=s.id===40?MAZE_MODULE:s.id===41?ANNEX_MODULE:null;","const author=s.id===34?SMITHY_MODULE:s.id===40?MAZE_MODULE:s.id===41?ANNEX_MODULE:null;")
+ one("annexArchitecture(s,v,put,box);","annexArchitecture(s,v,put,box);smithyRavine(s,v,put,box);")
+ one("(s.id===40||s.id===41?[]:OUTDOOR_FORMS","(s.id===34||s.id===40||s.id===41?[]:OUTDOOR_FORMS")
+ one("if(s.id!==40&&s.id!==41)return;","if(s.id!==34&&s.id!==40&&s.id!==41)return;")
+ one("const houses=s.id===40?[ANNEX_MODULE.mazeBuilding]:ANNEX_MODULE.buildings;","const houses=s.id===34?[SMITHY_MODULE.shop]:s.id===40?[ANNEX_MODULE.mazeBuilding]:ANNEX_MODULE.buildings;")
+ one("   if(g.sign==='book' || g.sign==='game'){","""   if(g.sign==='smithy'){
+    box(door-.28,w+.032,.56,.08,.30,beam,base+1.52);
+    const ore=rgb('#b9a78d'),y=base+1.63;
+    box(door-.194,w+.108,.385,.033,.052,ore,y);
+    box(door-.045,w+.108,.10,.033,.095,ore,y-.075);
+    box(x+.78,m-.63,.48,.46,.75,stone,peak-.41);
+    box(x+.734,m-.676,.574,.552,.108,shade(stone,.78),peak+.31);
+   }
+   if(g.sign==='book' || g.sign==='game'){""")
+ one("const mask=s.type==='area'&&(s.id===40||s.id===41)&&!MAZE_PIXELS;","const mask=s.type==='area'&&(s.id===34||s.id===40||s.id===41)&&!MAZE_PIXELS;")
+ one("const fitted=s&&(s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANNEX_MODULE.mazeBuilding].find(b=>b.id===p.id):null;","const fitted=s&&(s.id===34||s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANNEX_MODULE.mazeBuilding,SMITHY_MODULE.shop,SMITHY_MODULE.cave].find(b=>b.id===p.id):null;")
+ # At the Smithy's west gate, use the village's world-space green and worn ground palette.
+ one("  float ramp=(1.-smoothstep","""  if(connArea<35.){
+    float wear=noise(uv*1.8),meadow=noise(uv*.43);
+    vec3 turf=mix(vec3(.30,.40,.21),vec3(.39,.49,.25),meadow);
+    turf*=.87+.23*wear+.12*filteredNoise(uv*9.)+.07*filteredNoise(uv*34.);
+    turf=mix(turf,vec3(.36,.35,.22),.17*smoothstep(.54,.82,wear));
+    col=mix(col,turf,1.-smoothstep(.025,1.75,world.x-connRect.x));
+  }
+  float ramp=(1.-smoothstep""")
+ one("if(s)return !laneAt(x,z)&&hard(tile(s,x,z),false)&&y<areaHeight(s,x,z)+1.22;", """if(s){
+   // A descending camera should clear the surveyed rock lip, not hit an invisible
+   // 1.22 m column over every rock tile and collapse into Link's head.
+   const lip=s.id===34&&walker.y<.30&&walker.x>46.80&&walker.x<48.12&&walker.z>=14.90&&walker.z<=17.20&&x>46.4&&x<48.36&&z>=10.60&&z<=15.66&&z<walker.z;
+   if(lip)return false;
+   return !laneAt(x,z)&&hard(tile(s,x,z),false)&&y<areaHeight(s,x,z)+1.22;
+  }""")
+ one(" function section(h,actions)", """ function smithyProof(kind){
+  const s=getScene('area',34),x=kind==='ledge'?47.26:46,z=kind==='ledge'?12.455:15.17;
+  return set(s,{x,z,y:areaHeight(s,x,z)},kind==='ledge'?Math.PI:0);
+ }
+ function section(h,actions)""")
+ one("  const mapNote=document.createElement('p');", """  if(scene?.type==='area'&&scene.id===34)section('Smithy elevation',[['Foot of the stairs',()=>smithyProof('stairs')],['Top of the south ledge',()=>smithyProof('ledge')]]);
+  const mapNote=document.createElement('p');""")
+ one("openTrail,active:","openTrail,smithyProof,releaseElevationInput:()=>{heldSmithyLedge=null;},active:")
+ one("if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){","if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){conn.releaseElevationInput();")
+ one("const requestedTrail = new URLSearchParams(location.search).get('trail');","""const smithyHint = new URLSearchParams(location.search).get('smithy');
+if((smithyHint==='stairs'||smithyHint==='ledge')&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
+const requestedTrail = new URLSearchParams(location.search).get('trail');""")
+ one("Village · Maze · South Annex refined. Smithy, Fortune Teller and Lost Woods remain earlier blockouts.","Village · Maze · South Annex · Smithy refined. Fortune Teller and Lost Woods remain earlier blockouts.")
+ return s

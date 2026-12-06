@@ -1,0 +1,91 @@
+from pathlib import Path
+import json
+from pixel_fit import apply as fit_pixels
+here=Path(__file__).resolve().parent
+site=here.parent.parent/'kakariko-reference/private-site/dist'
+base=here/'baseline.html'
+out=site/'connected-village/index.html'
+s=base.read_text()
+def one(a,b):
+ global s
+ assert s.count(a)==1,(a[:150],s.count(a))
+ s=s.replace(a,b,1)
+fit=fit_pixels(json.loads((site/'house-fit/fit-data.js').read_text()[16:-2])['sweeper'],out.parent)
+one('const conn=(()=>{','const SWEEPER_FIT='+json.dumps(fit,separators=(',',':'))+';\n'+(here/'house.js').read_text()+'\nconst conn=(()=>{')
+one("const n=data.parts[id][0];return n.startsWith('Interior ')===interior","const n=data.parts[id][0];return (interior||nativeHouse.visible(n))&&n.startsWith('Interior ')===interior")
+one("function doorOutside(p){\n  if(doorCache","function doorOutside(p){\n  if(p.id===75)return nativeHouse.anchor();\n  if(doorCache")
+one("function enter(p){const s=getScene('room',p.room,p);","function enter(p){if(p.id===75){const ok=nativeHouse.begin(walker);if(ok){clearCameraInput();$('cameraHint').textContent='Walking through the front door';}return ok;}const s=getScene('room',p.room,p);")
+one("function select(){\n  if(indoors()){","function select(){\n  if(!scene&&nativeHouse.inside(walker)){\n   if(!nativeHouse.opened()&&nativeHouse.nearSecret(walker))return {label:'Open cracked wall',call:()=>{nativeHouse.toggle();dirty=true;refresh();return true;}};\n   return null;\n  }\n  if(indoors()){")
+one("label:(p.hole?'Drop into ':'Enter ')+p.pretty","label:p.id===75?'Walk through the front door':(p.hole?'Drop into ':'Enter ')+p.pretty")
+one("function refresh(){if(!worldReady)return;focus=select();","function refresh(){if(!worldReady)return;if(!scene){const inHouse=nativeHouse.insideCheck(walker);const title=inHouse===1?'Sweeper Lady’s house':inHouse===2?'Hidden annex':names[0];if(sceneBadge.textContent!==title){sceneBadge.textContent=title;$('cameraHint').textContent=title+' · left stick moves · drag to orbit';}}focus=select();")
+one("if(!scene)return walkWorld.step(p,dx,dz);","if(!scene)return nativeHouse.step(p,dx,dz,walkWorld.step);")
+one("if(performance.now()-lastEnter<700||cameraMode==='fly'||indoors())return false;","if(performance.now()-lastEnter<700||cameraMode==='fly'||indoors()||!scene&&nativeHouse.inside(walker))return false;")
+one("function reset(){zoom=1;tx=tz=0;", "function reset(){zoom=1;tx=tz=0;")
+one("scene=null;sceneBadge.textContent=names[0];refresh();","scene=null;nativeHouse.stopAssist();nativeHouse.insideCheck({x:99,z:99});sceneBadge.textContent=names[0];playBtn.hidden=true;")
+one('   let radius=3.9;', '   const release=conn.active()?0:nativeHouse.cameraRelease(walker);\n   let radius=3.9;')
+one('for(let d=.45;d<=3.9;d+=.23){','for(let d=.45;release<1&&d<=3.9;d+=.23){')
+one('   eye={x:walker.x+b.back[0]*radius','   radius+=(3.9-radius)*release;\n   eye={x:walker.x+b.back[0]*radius')
+one("if(cameraMode==='map'||!dt)return;const has=","if(cameraMode==='map'||!dt)return;const has=")
+one("(fastMode||has('shift')?4.4:2.6);if(!x&&!z&&!(up&&cameraMode==='fly')){","(fastMode||has('shift')?4.4:2.6);if(x||z)nativeHouse.stopAssist();const houseAssist=(cameraMode==='third'&&!conn.active())?nativeHouse.assistStep(walker,dt):null;if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){")
+one("}const m=cameraMotion(x,z,yaw,dt,speed);if(cameraMode==='fly')","}const m=houseAssist||cameraMotion(x,z,yaw,dt,speed);if(cameraMode==='fly')")
+one("if(!conn.render(gl,p,attr,bindMain))drawVisible();","if(!conn.render(gl,p,attr,bindMain)){if(!cottageCutaway)drawVisible();if(!interior)nativeHouse.render(gl,p,attr,bindMain,cottageCutaway,yaw);}")
+one("window.connectedVillage=conn.debug;","window.connectedVillage=conn.debug;\nwindow.playableCottage=()=>({room:nativeHouse.inside(walker),scene:conn.debug().scene??null,camera:{yaw,pitch,mode:cameraMode},opened:nativeHouse.opened(),player:{x:walker.x,y:walker.y,z:walker.z},assistComplete:nativeHouse.done()});")
+one("</title>","</title><style>#inside,#secret{display:none!important}</style>")
+# Link sets the player's approach in the same scene (no routing away on entry).
+one("window.playableCottage=()=>",'''if(new URLSearchParams(location.search).get('house')==='sweeper'&&gl)requestAnimationFrame(()=>{
+ setCameraMode('third');walker=nativeHouse.anchor();yaw=0;linkYaw=Math.PI;pitch=-.31;updateGroundCamera();conn.refresh();dirty=true;
+});
+window.playableCottage=()=>''')
+# Only visibility changes on the very same third-person camera and character path.
+one("const now=performance.now(),clock=now*.001;if(document", "const now=performance.now(),clock=now*.001,cottageCutaway=!conn.active()&&cameraMode!=='map'&&cameraMode!=='fly'&&!!nativeHouse.inside(walker);if(document")
+one("if(!interior&&weatherPreset>0&&now-lastCloudFrame", "if(!interior&&!cottageCutaway&&weatherPreset>0&&now-lastCloudFrame")
+one("if(sm&&shadowsOn&&shadowKey!==key)", "if(!cottageCutaway&&sm&&shadowsOn&&shadowKey!==key)")
+one("interior||conn.indoors()?0:weatherPreset", "interior||conn.indoors()||cottageCutaway?0:weatherPreset")
+one("if(!conn.indoors())drawSky(sun,skyTop,fog,w,h,clock);else{gl.clearColor(.105,.070,.049,1);", "if(!conn.indoors()&&!cottageCutaway)drawSky(sun,skyTop,fog,w,h,clock);else{if(cottageCutaway)cv.style.background='';gl.clearColor(.105,.070,.049,1);")
+s=s.replace(";ref.style.display=show?'block':'none';ref.style.width", ";ref.style.display=show&&!cottageCutaway?'block':'none';ref.style.width",1)
+one("uniform float linkSkin;uniform vec4 linkRoot;", "uniform float linkSkin;uniform float linkWorldScale;uniform vec4 linkRoot;")
+one("p=actorYaw((a*vec4(p,1.)).xyz)+linkRoot.xyz;", "p=actorYaw((a*vec4(p,1.)).xyz*linkWorldScale)+linkRoot.xyz;")
+one("const linkSkinLoc=gl.getUniformLocation(p,'linkSkin'),", "const linkScaleLoc=gl.getUniformLocation(p,'linkWorldScale'),linkSkinLoc=gl.getUniformLocation(p,'linkSkin'),")
+one("gl.uniform1f(linkSkinLoc,1);gl.uniform4f(linkRootLoc,walker.x,visualHeight(walker)+.014+Math.min(.19,-low),walker.z,linkYaw);", "gl.uniform1f(linkSkinLoc,1);gl.uniform1f(linkScaleLoc,LINK_PROFILE.scale);gl.uniform4f(linkRootLoc,walker.x,visualHeight(walker)+LINK_PROFILE.scale*(.014+Math.min(.19,-low)),walker.z,linkYaw);")
+one("1.50 m (4 ft 11 in) to the cap tip. A scale choice, not an official height.", "1.26 m (4 ft 2 in) to the cap tip in game. The separate source model remains 1.50 m; neither is a canon height. The cottage door clears 2.08 m at the arch peak.")
+one("player:{x:walker.x,y:walker.y,z:walker.z},assistComplete", "player:{x:walker.x,y:walker.y,z:walker.z},door:nativeHouse.measure(),assistComplete")
+one("else if(kind>28.5){gl_FragColor=vec4(texture2D(connSampler,(world.xz-connRect.xy)/connRect.zw).rgb,1.);return;}", "else if(kind>28.5){vec3 original=texture2D(connSampler,(world.xz-connRect.xy)/connRect.zw).rgb;gl_FragColor=vec4(original,1.);return;}")
+one("const escapeBtn=document.createElement('button');", '''const pixBtn=document.createElement('button'), outlineBtn=document.createElement('button');pixBtn.id='cottage-pixel';outlineBtn.id='cottage-outline';pixBtn.hidden=outlineBtn.hidden=true;
+ function syncPixels(inHouse){pixBtn.hidden=!inHouse||cameraMode==='map';outlineBtn.hidden=!inHouse||cameraMode!=='third';const px=nativeHouse.pixels(),ol=nativeHouse.outlines();const p=px?'Pixel floor: on':'Pixel floor: off',o=ol?'Base outlines: on':'Base outlines: off';if(pixBtn.textContent!==p){pixBtn.textContent=p;pixBtn.setAttribute('aria-pressed',String(px));}if(outlineBtn.textContent!==o){outlineBtn.textContent=o;outlineBtn.setAttribute('aria-pressed',String(ol));}if(ol&&inHouse){const p=nativeHouse.nearestProp(walker);$('cameraHint').textContent=p?p.label+' · '+p.dims.map(x=>x.toFixed(2)).join(' × ')+' m (W × D × H)':'Base outlines · orange: floor pivot · gold: contact points';}}
+ pixBtn.onclick=()=>{nativeHouse.flipPixels();syncPixels(!scene&&nativeHouse.inside(walker));dirty=true;};
+ outlineBtn.onclick=()=>{const on=nativeHouse.flipOutlines();syncPixels(!scene&&nativeHouse.inside(walker));if(!on)$('cameraHint').textContent='Sweeper Lady’s house · left stick moves · drag to orbit';dirty=true;};
+ $('fpsControls').append(pixBtn,outlineBtn);
+ const escapeBtn=document.createElement('button');''')
+one("focus=select();const label=focus?.label", "syncPixels(!scene&&nativeHouse.inside(walker));focus=select();const label=focus?.label")
+one("sceneBadge.textContent=names[0];playBtn.hidden=true;", "sceneBadge.textContent=names[0];playBtn.hidden=true;pixBtn.hidden=outlineBtn.hidden=true;")
+one("#inside,#secret{display:none!important}", "#inside,#secret{display:none!important}#cottage-pixel,#cottage-outline{position:absolute;left:12px;top:104px;pointer-events:auto;min-height:42px;background:#253e31;color:#fbebcb;border:1px solid #909978}#cottage-outline{left:134px}#cottage-pixel[aria-pressed=true],#cottage-outline[aria-pressed=true]{border-color:#e8c76f;background:#41583c}")
+one("door:nativeHouse.measure(),assistComplete", "door:nativeHouse.measure(),pixels:nativeHouse.pixels(),assistComplete")
+from expand_east import prepare_east,place_east
+s,east=prepare_east(s,out)
+from edges_patch import stitch
+s=stitch(s,out.parent/'world')
+from modular_patch import install
+s=install(s,out)
+from annex_patch import install_annex
+s=install_annex(s,out)
+from smithy_patch import install_smithy
+s=install_smithy(s,out)
+from atlas_patch import register_atlas
+s=register_atlas(s,out)
+from world_atlas_patch import add_world
+s=add_world(s)
+from tree_patch import reuse_trees
+s=reuse_trees(s,out)
+s=place_east(s,east)
+from hydro_patch import stitch_surfaces
+s=stitch_surfaces(s)
+from kakariko_recipe_patch import apply_recipe
+s=apply_recipe(s,out,base.read_text())
+from quarry import apply_quarry
+s=apply_quarry(s,out)
+from explore_patch import explore
+s=explore(s)
+from young_patch import young_link
+s=young_link(s,out)
+out.write_text(s)
+print('Patched',out)

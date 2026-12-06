@@ -1,0 +1,66 @@
+ function quarryAt(z){
+  if(z<QUARRY[0][0]||z>QUARRY.at(-1)[0])return null;
+  let lo=0,hi=QUARRY.length-1;
+  while(hi-lo>1){const m=(hi+lo)>>1;if(QUARRY[m][0]>z)hi=m;else lo=m;}
+  const a=QUARRY[lo],b=QUARRY[hi],u=(z-a[0])/(b[0]-a[0]);
+  return [a[3]+(b[3]-a[3])*u,a[4]+(b[4]-a[4])*u];
+ }
+ function quarryInterior(x,z){
+  if(x<32||x>40)return false;
+  const a=quarryAt(z);
+  return !!a&&x<a[0]-1e-7;
+ }
+ function quarryGrade(x,z,y){
+  if(x<31.99||x>42)return y;
+  const data=quarryAt(z);if(!data)return y;
+  const [xR,crest]=data,d=x-xR;
+  if(d<-.00001)return HYDRO.surfaces[3]-.26;
+  const lip=crest+.022;
+  // Infill the former slope outside the crisp drop. Leaving that eroded
+  // grade in place would create a moat and a raised ribbon around the rim.
+  const cap=y+(lip-y)*(1-smooth(Math.max(0,d)/1.16));
+  const grade=lip-.11*Math.max(0,d-2.35);
+  const infill=y+(grade-y)*(1-smooth((d-2.4)/1.34));
+  return Math.max(cap,infill);
+ }
+ function emitQuarryGround(s,v,put,mat){
+  const zz=Array.from({length:65},(_,i)=>s.oz+i*.5);
+  for(const [z] of QUARRY)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
+  zz.sort((a,b)=>a-b);
+  const h=(x,z)=>areaHeight(s,x,z)-.022;
+  const cache=new Map();
+  function vertex(x,z){
+   const key=x+'/'+z;
+   if(cache.has(key))return cache.get(key);
+   const R=quarryAt(z),inside=R&&x-.14<R[0];
+   const x0=inside?x:x-.14;
+   const n=[h(x0,z)-h(x+.14,z),x+.14-x0,
+    (h(x,z-.14)-h(x,z+.14))*(x+.14-x0)/.28];
+   const d=Math.hypot(...n)||1;
+   const packed=[x,h(x,z),z,1,1,1,mat,...n.map(k=>k/d)];
+   cache.set(key,packed);return packed;
+  }
+  for(let j=0;j<zz.length-1;j++){
+   const z=zz[j],Z=zz[j+1],A=quarryAt(z)?.[0]??32,B=quarryAt(Z)?.[0]??32;
+   for(let i=0;i<64;i++){
+    const x=s.ox+i*.5,X=x+.5;
+    // Clip a cell against the shared bank segment, without adding patches or
+    // putting green pixels underneath the wall (also clips reference mode).
+    if(X<=Math.min(A,B))continue;
+    const q=[[x,z],[x,Z],[X,Z],[X,z]];
+    const distance=([a,b])=>a-(A+(B-A)*(b-z)/(Z-z));
+    const outline=[];
+    for(let k=0;k<4;k++){
+     const p=q[k],r=q[(k+1)%4],u=distance(p),w=distance(r);
+     if(u>=-1e-9)outline.push(p);
+     if((u<0)!==(w<0)){
+      const t=u/(u-w);
+      outline.push([p[0]+t*(r[0]-p[0]),p[1]+t*(r[1]-p[1])]);
+     }
+    }
+    if(outline.length<3)continue;
+    const points=outline.map(p=>vertex(...p));
+    for(let k=1;k<points.length-1;k++)for(const V of [points[0],points[k],points[k+1]])v.push(...V);
+   }
+  }
+ }

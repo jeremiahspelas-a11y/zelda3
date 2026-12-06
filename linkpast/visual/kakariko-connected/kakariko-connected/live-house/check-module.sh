@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Prepublication gate; no remote writes. Visual sign-off remains separate.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+python kakariko-connected/live-house/patch.py
+node kakariko-connected/atlas/verify-world.mjs
+node kakariko-connected/live-house/edge-test.mjs
+node kakariko-connected/live-house/test.mjs
+printf '\nData and movement gates passed. Inspect the changed module in browser and approve the appearance before publishing.\n'

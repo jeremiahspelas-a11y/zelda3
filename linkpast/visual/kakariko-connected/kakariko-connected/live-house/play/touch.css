@@ -1,0 +1,31 @@
+.oot-touch #explore-tap{display:none}
+.oot-touch #fastMode{display:none}
+.oot-touch #stick{bottom:calc(23px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left))}
+.oot-touch #explore-actions{top:calc(109px + env(safe-area-inset-top));bottom:auto;left:9px;right:auto;max-width:51%;justify-content:flex-start}
+.oot-touch #explore-controls #explore-help{max-width:50%}
+.oot-touch #explore-controls #explore-mini{touch-action:manipulation}
+.oot-touch #conn-action{bottom:calc(195px + env(safe-area-inset-bottom));right:calc(11px + env(safe-area-inset-right))}
+.oot-touch #fpsControls>.conn-exit{bottom:calc(244px + env(safe-area-inset-bottom));right:calc(11px + env(safe-area-inset-right))}
+.oot-touch #cottage-pixel,.oot-touch #cottage-outline{top:210px}
+#oot-pad{position:absolute;inset:auto calc(9px + env(safe-area-inset-right)) calc(15px + env(safe-area-inset-bottom)) calc(9px + env(safe-area-inset-left));height:168px;pointer-events:none;z-index:3;user-select:none}
+#oot-pad[hidden],#oot-pad [hidden]{display:none!important}
+#oot-pad button{position:absolute;pointer-events:auto;touch-action:none;min-width:46px;min-height:46px;padding:3px 6px;font-weight:700;font-size:18px;line-height:1;border:1px solid #ece0aa99;box-shadow:0 2px 7px #0006}
+#oot-pad button small{display:block;font-size:9px;white-space:nowrap;margin-top:2px}
+#oot-pad button small:empty{display:none}
+#oot-pad button:active,#oot-pad button[aria-pressed=true]{outline:2px solid ivory;filter:brightness(1.24)}
+#oot-pad .oot-a{right:0;bottom:18px;width:60px;height:60px;border-radius:50%;background:#254995ed}
+#oot-pad .oot-b{right:65px;bottom:43px;width:54px;height:54px;border-radius:50%;background:#276643ec}
+#oot-pad .oot-c{right:0;bottom:91px;background:#795510ec;color:#fff1a9}
+#oot-pad .oot-r{right:59px;bottom:105px;background:#344748ed}
+#oot-pad .oot-z{left:0;bottom:116px;background:#344748ed}
+#oot-pad .oot-start{bottom:0;left:50%;transform:translateX(-50%);height:46px;background:#783433ed;font-size:13px}
+#oot-pad-status{position:absolute;bottom:-11px;right:0;font-size:10px;text-align:right;max-width:54%;color:#fff8dc;background:#14231fe7;border-radius:6px;padding:2px 4px}
+#oot-pad-status:empty{display:none}
+#oot-pad.looking{height:94px}
+#oot-pad.looking .oot-c{bottom:22px}
+.oot-touch:has(#oot-pad.looking) #stick{visibility:hidden}
+@media(max-height:560px) and (orientation:landscape){
+ .oot-touch #explore-actions{left:80px;top:53px}
+ .oot-touch #conn-action{bottom:calc(174px + env(safe-area-inset-bottom))}
+ .oot-touch #cottage-pixel,.oot-touch #cottage-outline{top:99px}
+}
