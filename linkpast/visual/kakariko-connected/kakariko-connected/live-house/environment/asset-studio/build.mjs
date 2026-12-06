@@ -244,12 +244,13 @@ const doorPalette=[...new Map(doorStamp.filter(c=>doorWood(c)||c[0]===c[2]&&c[1]
  .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
 assert.equal(doorPalette.length,5);
 const [outline,shadow,board,arch,ivory]=doorPalette;
+const doorJoint={x:-.422,z:.079,degrees:90,gap:.012};
 function ovalDoor(){
  // Read the crop as elevations, not depth: the rim has an oval rise,
  // and the leaf is a separate solid recessed into the dark opening.
  const cx=18.5,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5},
  into={rx:9.0,rise:3.6,shoulder:16.6,base:33.5},
- leaf={rx:7.6,rise:2.5,shoulder:17.5,base:29.2};
+ leaf={rx:7.6,rise:2.5,shoulder:17.5,base:33.5-doorJoint.gap/.053};
  const p=[],c=[],valid=new Set(doorPalette.map(c=>c.join(',')));
  function x(o,y,k){return cx+k*o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2));}
  const stamp=(x,y)=>doorStamp[Math.min(37,Math.max(0,y))*36+Math.min(35,Math.max(0,x))];
@@ -278,7 +279,7 @@ function ovalDoor(){
   }
   return out;
  }
- function frontRange(top,bottom,interval,z,paint){
+ function frontRange(top,bottom,interval,z,paint,reverse=false){
   // Cells keep the palette and the sprite's own locations for the carved
   // crown, vertical boards, heart recess and offset latch. Analytic edges
   // clip the cells to a smooth ellipse rather than extruding a pixel grid.
@@ -292,7 +293,7 @@ function ovalDoor(){
     q=clip(q,([u,v])=>u-edge(v,0));if(q.length<3)continue;
     q=clip(q,([u,v])=>edge(v,1)-u);if(q.length<3)continue;
     const a=paint(u,Math.floor((y+Y)/2));
-    tris(q.map(([u,v])=>surface(u,v,z(u,v))),a);
+    tris(q.map(([u,v])=>surface(u,v,z(u,v))),a,reverse);
    }
   }
  }
@@ -304,15 +305,6 @@ function ovalDoor(){
  }
  frontRange(top,innerTop,bounds(outer),frontZ,(u,v)=>color(u,v,arch));
  for(const k of [-1,1])frontRange(innerTop,outer.base,y=>k<0?[x(outer,y,-1),x(into,y,-1)]:[x(into,y,1),x(outer,y,1)],frontZ,(u,v)=>color(u,v,board));
- // Dark jamb reveal closes the depth behind the trim. A matching shaded
- // door opening behind it also keeps any clipping gaps dark.
- frontRange(innerTop,29.83,bounds(into),()=>-.028,()=>outline);
- frontRange(leafTop,leaf.base,bounds(leaf),(u,y)=>{
-  const [r,g,b]=stamp(Math.floor(u),Math.floor(y));
-  if(u>15&&u<23&&y>17&&y<23&&r===b&&g-r===8)return .002;
-  if(u>20&&u<25&&y>23&&y<28)return .049;
-  return .021;
- },(u,v)=>color(u,v,board));
  function wall(a,b,Z,z,tone,reverse=false){
   tris([surface(...a,Z),surface(...b,Z),surface(...b,z),surface(...a,z)],tone,reverse);
  }
@@ -321,18 +313,70 @@ function ovalDoor(){
   a.push(o.base);return a.map(y=>[x(o,y,k),y]);
  }
  for(const k of [-1,1]){
-  const O=path(outer,k),I=path(into,k),L=path(leaf,k);
+  const O=path(outer,k),I=path(into,k);
   for(let j=0;j+1<O.length;j++){
    wall(O[j],O[j+1],.104,-.135,shadow,k>0);
    wall(I[j],I[j+1],.104,-.02,outline,k<0);
-   wall(L[j],L[j+1],.021,-.015,shadow,k>0);
   }
   wall(O.at(-1),I.at(-1),.104,-.135,shadow,k>0);
  }
- wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],.021,-.015,shadow);
  frontRange(top,innerTop,bounds(outer),()=>-.135,()=>shadow);
  for(const k of [-1,1])frontRange(innerTop,outer.base,y=>k<0?[x(outer,y,-1),x(into,y,-1)]:[x(into,y,1),x(outer,y,1)],()=>-.135,()=>shadow);
- return {p,c,n:meshNormals(p)};
+ // A low sill ends at floor level. Both hinge pins share the same
+ // vertical axis; each fixed pair of knuckles traps a moving middle one.
+ function box(x,X,y,Y,z,Z,tone){
+  const pts=[[x,y,z],[X,y,z],[X,Y,z],[x,Y,z],[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]];
+  for(const face of [[3,2,1,0],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[3,0,4,7]])
+   tris(face.map(k=>pts[k]),tone);
+ }
+ const hingeY=[.285,.795],J=doorJoint;
+ function pin(y,Y,r,tone,xx=J.x,zz=J.z){
+  const center=h=>[xx,h,zz],point=(h,k)=>[xx+r*Math.cos(k*Math.PI/6),h,zz+r*Math.sin(k*Math.PI/6)];
+  for(let j=0;j<12;j++){
+   const a=point(y,j),b=point(y,j+1),c=point(Y,j),d=point(Y,j+1);
+   tris([a,c,d,b],tone);tris([center(y),a,b],tone);tris([center(Y),d,c],tone);
+  }
+ }
+ box(-.475,.475,-.032,0,-.14,.136,shadow);
+ for(const h of hingeY){
+  box(-.553,-.428,h-.051,h+.051,.096,.121,outline);
+  box(-.462,-.423,h-.042,h+.042,.071,.108,outline);
+  pin(h-.051,h-.021,.018,outline);pin(h+.021,h+.051,.018,outline);
+  pin(h+.051,h+.056,.013,board);pin(h-.056,h-.051,.013,shadow);
+  pin(h-.022,h+.022,.008,shadow);
+ }
+ const movingStart=p.length;
+ const srcY=y=>y<18?y:18+(y-18)*(29.2-18)/(leaf.base-18);
+ frontRange(leafTop,leaf.base,bounds(leaf),(u,y)=>{
+  const v=srcY(y),[r,g,b]=stamp(Math.floor(u),Math.floor(v));
+  if(u>15&&u<23&&v>17&&v<23&&r===b&&g-r===8)return .002;
+  if(u>20&&u<25&&v>23&&v<28)return .049;
+  return .021;
+ },(u,v)=>color(u,Math.floor(srcY(v)),board));
+ frontRange(leafTop,leaf.base,bounds(leaf),()=>-.018,()=>board,true);
+ for(const k of [-1,1]){
+  const L=path(leaf,k);
+  for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],.021,-.018,shadow,k>0);
+ }
+ wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],.021,-.018,shadow);
+ const leafEnd=p.length;
+ for(const h of hingeY){
+  box(-.427,-.298,h-.018,h+.018,.020,.086,outline);
+  pin(h-.019,h+.019,.018,shadow);
+ }
+ // Check physical clearance of the door panel from the outer front trim
+ // through the outward sweep, and its floor gap across both hinge poses.
+ for(let i=movingStart;i<leafEnd;i+=3){
+  assert(p[i+1]>=J.gap-1e-6,'panel clears threshold');
+  const Y=outer.base-p[i+1]/.053;
+  const limit=into.rx*.052*Math.sqrt(Math.max(0,1-(Math.max(0,into.shoulder-Y)/into.rise)**2));
+  for(let k=0;k<=18;k++){
+   const a=k*Math.PI/36,X=p[i]-J.x,Z=p[i+2]-J.z;
+   const px=J.x+X*Math.cos(a)-Z*Math.sin(a),pz=J.z+X*Math.sin(a)+Z*Math.cos(a);
+   assert(pz>.106||Math.abs(px)<=limit+.0002,'swing clears frame');
+  }
+ }
+ return {p,c,n:meshNormals(p),movingStart};
 }
 const spriteDoor=ovalDoor();
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
@@ -356,7 +400,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,note:'A broad half-oval crown with its original carved pattern, inset boards, heart and latch. The trim and door use the five exact sprite swatches.',crop:doorCrop,at:[19,31],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The door closes just above its sill. Two pinned hinges share a vertical axis. Open it to see the leaf move independently of the frame.',crop:doorCrop,at:[19,31],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){

@@ -52,6 +52,15 @@ for count,(id,obj) in enumerate(study.items()):
   for tag,view in boxes.items():
    render=draw(obj[version],*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
+   if version=='trial' and 'hinge' in obj:
+    m=obj[version]; h=obj['hinge']; first=m['movingStart']//3
+    p=np.array(m['p']).reshape(-1,3).copy(); n=np.array(m['n']).reshape(-1,3).copy()
+    X=p[first:,0].copy()-h['x']; Z=p[first:,2].copy()-h['z']
+    angle=math.radians(h['degrees']); c=math.cos(angle);s=math.sin(angle)
+    p[first:,0]=h['x']+X*c-Z*s;p[first:,2]=h['z']+X*s+Z*c
+    nx=n[first:,0].copy();nz=n[first:,2].copy()
+    n[first:,0]=nx*c-nz*s;n[first:,2]=nx*s+nz*c
+    draw(dict(p=p.ravel(),n=n.ravel(),c=m['c']),*view).save(out/f'{id}-trial-open-{tag}.png',optimize=True)
  if count<4:
   y=46+count*222
   factor=int(min(172/sprite.width,172/sprite.height)) or 1

@@ -21,6 +21,24 @@ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:
 const cams=['sprite','front','side','top','orbit'];
 let active='bush',version='trial',mode='sprite',yaw=0,pitch=0,mesh=null,cache=new Map(),opacity=0,token=0;
 const requests=new Map();
+let doorAngle=0,doorOpen=false,swingToken=0;
+const showHinge=()=>version==='trial'&&Boolean(data[active]?.hinge);
+function swing(open,animate=true){
+ if(!showHinge())return;
+ const run=++swingToken,from=doorAngle,target=open?data[active].hinge.degrees*Math.PI/180:0;
+ doorOpen=open;$('swingDoor').textContent=open?'Close door':'Open door';
+ $('swingDoor').setAttribute('aria-pressed',String(open));
+ if(window.requestAnimationFrame&&animate&&r&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  let start;
+  function step(t){
+   if(run!==swingToken)return;
+   start??=t;const u=Math.min(1,(t-start)/420);
+   doorAngle=from+(target-from)*(u*u*(3-2*u));draw();
+   if(u<1)window.requestAnimationFrame(step);
+  }
+  window.requestAnimationFrame(step);
+ }else{doorAngle=target;draw();}
+}
 function dims(a){return version==='trial'&&a.hasTrial?a.trialDim:a.dim;}
 function load(id){
  if(!requests.has(id))requests.set(id,fetch('./'+id+'-geometry.json').then(r=>{if(!r.ok)throw Error('Asset unavailable');return r.json();}).catch(e=>{requests.delete(id);throw e;}));
@@ -36,7 +54,7 @@ function look(name){
  draw();
 }
 function overlay(){
- const on=mode==='sprite'&&opacity>0&&sprite.complete&&sprite.naturalWidth>0;
+ const on=mode==='sprite'&&!doorOpen&&opacity>0&&sprite.complete&&sprite.naturalWidth>0;
  ghost.hidden=!on;
  if(!on)return;
  const w=ghost.clientWidth,h=ghost.clientHeight,d=window.devicePixelRatio||1;
@@ -55,7 +73,7 @@ function draw(){
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
   const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'?mode:'sprite';
-  $('proof').src='./'+active+'-'+version+'-'+pose+'.png';return;
+  $('proof').src='./'+active+'-'+version+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
  r.setSize(w,h,false);
@@ -65,7 +83,7 @@ function draw(){
  camera.updateProjectionMatrix();
  const focus=H*.39,s=Math.cos(pitch)*16;
  camera.position.set(Math.sin(yaw)*s,focus+Math.sin(pitch)*16,Math.cos(yaw)*s);camera.lookAt(0,focus,0);
- if(mesh)mesh.scale.set(1,Y(),1);
+ if(mesh){mesh.scale.set(1,Y(),1);if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;}
  r.render(S,camera);overlay();
 }
 function remember(key){try{return localStorage.getItem('kakariko-asset-notes:'+key)||'';}catch{return '';}}
@@ -75,6 +93,8 @@ async function show(id,v,keep=false){
  const a=data[id];
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
+ ++swingToken;doorOpen=false;doorAngle=0;
+ $('doorControls').hidden=!showHinge();$('swingDoor').textContent='Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+id+'.png';$('origin').textContent=a.ref;
  $('note').textContent=a.note;$('notes').value=remember(id);
  $(version).setAttribute('aria-pressed','true');$(version==='trial'?'base':'trial').setAttribute('aria-pressed','false');
@@ -91,16 +111,30 @@ async function show(id,v,keep=false){
     $('status').textContent='The interactive mesh did not load. See the comparison sheet below.';return;
    }
    if(run!==token)return;
-   const m=parts[version],geo=new T.BufferGeometry();
-   geo.setAttribute('position',new T.Float32BufferAttribute(m.p,3));
-   geo.setAttribute('normal',new T.Float32BufferAttribute(m.n,3));
-   // A sampled palette is stored as exact sRGB paint.
+   const m=parts[version];
+   // Sampled palettes are sRGB paint. Three.js expects linear vertex color.
    const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
    const c=version==='trial'&&a.palette?m.c.map(linear):m.c;
-   geo.setAttribute('color',new T.Float32BufferAttribute(c,3));
-   geo.computeBoundingSphere();cache.set(hash,geo);
+   const geo=(start,end)=>{
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(m.p.slice(start,end),3));
+    g.setAttribute('normal',new T.Float32BufferAttribute(m.n.slice(start,end),3));
+    g.setAttribute('color',new T.Float32BufferAttribute(c.slice(start,end),3));
+    g.computeBoundingSphere();return g;
+   };
+   if(showHinge()&&m.movingStart){
+    const fixed=geo(0,m.movingStart),leaf=geo(m.movingStart,m.p.length);
+    leaf.translate(-a.hinge.x,0,-a.hinge.z);
+    cache.set(hash,{fixed,leaf});
+   }else cache.set(hash,{fixed:geo(0,m.p.length)});
   }
-  mesh=new T.Mesh(cache.get(hash),material);S.add(mesh);$('status').textContent='';
+  const {fixed,leaf}=cache.get(hash);
+  mesh=new T.Mesh(fixed,material);
+  if(leaf){
+   const pivot=new T.Group();pivot.position.set(a.hinge.x,0,a.hinge.z);
+   pivot.add(new T.Mesh(leaf,material));mesh.add(pivot);mesh.userData.pivot=pivot;
+  }
+  S.add(mesh);$('status').textContent='';
  }
  draw();
 }
@@ -109,6 +143,7 @@ for(const [id,a] of Object.entries(data)){
 }
 for(const c of cams)$(c).onclick=()=>look(c);
 $('trial').onclick=()=>show(active,'trial',true);$('base').onclick=()=>show(active,'base',true);
+$('swingDoor').onclick=()=>swing(!doorOpen);
 $('height').oninput=draw;$('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;draw();};
 $('reset').onclick=()=>{$('height').value=100;$('opacity').value=0;opacity=0;look('sprite');};
 $('notes').oninput=()=>{try{localStorage.setItem('kakariko-asset-notes:'+active,$('notes').value);}catch{}};
@@ -121,5 +156,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);
-const requested=new URLSearchParams(location.search).get('asset');
-show(Object.hasOwn(data,requested)?requested:'bush','trial');
+const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
+await show(Object.hasOwn(data,requested)?requested:'bush','trial');
+if(cams.includes(v))look(v);
+if(query.get('open')==='1')swing(true,false);

@@ -43,6 +43,10 @@ assert.equal(paint.size,5);
 const doorSample=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,sys; a=Image.open(sys.argv[1]).convert("RGB"); print(json.dumps(sorted({(r,g,b) for r,g,b in a.getdata() if (r>g and g>b+11) or (r==b and g-r==8)})))',rel+'door.png'],{encoding:'utf8'}));
 assert.deepEqual([...paint].sort(),doorSample.map(c=>c.join(',')).sort(),'exact door and trim palette sampled from the crop');
 assert(doorData.trialDim[0][1]-doorData.trialDim[0][0]>1.55,'wide oval frame');
+assert(door.movingStart>0&&door.movingStart%9===0);
+const leafY=door.p.slice(door.movingStart).filter((_,i)=>i%3===1);
+assert.equal(Math.min(...leafY),.012,'closed leaf sits just above sill');
+for(const angle of ['sprite','front','side','top','orbit'])assert(fs.existsSync(rel+'door-trial-open-'+angle+'.png'));
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
@@ -63,13 +67,13 @@ let buttons;
 for(const ready of [true,false]){
  buttons=[]; const nodes=new Map(),get=k=>{if(!nodes.has(k))nodes.set(k,new Stub(k));return nodes.get(k);};
  get('height').value=100;get('opacity').value=0;
- const queried=[],snapshots=[],prefs=new Map();
+ const queried=[],snapshots=[],prefs=new Map(),frames=[];
  class Renderer{
   constructor(){if(!ready)throw Error('No WebGL');}
   setPixelRatio(){}setSize(){}
-  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y});}
+  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot});}
  }
- const context=vm.createContext({console,URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){}},
+ const context=vm.createContext({console,URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){},requestAnimationFrame(fn){frames.push(fn)}},
  document:{getElementById:get,createElement:()=>new Stub(),querySelectorAll:()=>buttons},
  localStorage:{getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)},
  fetch:async url=>{queried.push(url);return {ok:true,json:async()=>JSON.parse(fs.readFileSync(rel+url.slice(2),'utf8'))};}
@@ -104,5 +108,25 @@ for(const ready of [true,false]){
  assert.equal(get('notes').value,'');
  await buttons.find(b=>b.dataset.asset==='bush').onclick();
  assert.equal(get('notes').value,'Try a fuller skirt');
+ await buttons.find(b=>b.dataset.asset==='door').onclick();
+ assert.equal(get('doorControls').hidden,false);
+ assert.equal(get('swingDoor').attrs['aria-pressed'],'false');
+ get('orbit').onclick();
+ get('swingDoor').onclick();
+ assert.equal(get('swingDoor').attrs['aria-pressed'],'true');
+ if(ready){
+  const p=snapshots.at(-1).pivot;
+  assert(p&&p.position.x===doorData.hinge.x&&p.position.z===doorData.hinge.z);
+  for(const t of [100,310])frames.shift()(t);
+  assert.equal(p.rotation.y,-Math.PI/4);
+  frames.shift()(520);assert.equal(p.rotation.y,-Math.PI/2);
+  get('swingDoor').onclick();
+  for(const t of [600,1020])frames.shift()(t);
+  assert(p.rotation.y===0);
+ }else{
+  assert.equal(get('proof').src,'./door-trial-open-orbit.png');
+  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-orbit.png');
+ }
+ await get('base').onclick();assert.equal(get('doorControls').hidden,true);
 }
 console.log('Seven assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');
