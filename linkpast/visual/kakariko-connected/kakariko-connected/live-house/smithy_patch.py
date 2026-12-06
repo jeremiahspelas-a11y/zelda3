@@ -25,7 +25,7 @@ def install_smithy(s,out):
      if(mouth){if(mouth.smithyPortal)return mouth;q=mouth;continue;}
      const q2=smithyTransition(s,q,x,z,dx,dz);
      if(q2)return q2;
-     if([0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f].includes(tile(s,x,z)))return {...q,reason:'Ledge · use the stairs'};
+     if([0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f].includes(tile(s,x,z))&&!smithyProjectedFace(s,x,z,tile(s,x,z)))return {...q,reason:'Ledge · use the stairs'};
     }
     const next=free(s,x,z);""")
  one("if(s.type==='area'&&(s.id===40||s.id===41)){","if(s.type==='area'&&(s.id===34||s.id===40||s.id===41)){")
@@ -56,24 +56,27 @@ def install_smithy(s,out):
   }
   float ramp=(1.-smoothstep""")
  one("if(s)return !laneAt(x,z)&&hard(tile(s,x,z),false)&&y<areaHeight(s,x,z)+1.22;", """if(s){
-   // A descending camera should clear the surveyed rock lip, not hit an invisible
-   // 1.22 m column over every rock tile and collapse into Link's head.
-   const lip=s.id===34&&walker.y<.30&&walker.x>46.80&&walker.x<48.12&&walker.z>=14.90&&walker.z<=17.20&&x>46.4&&x<48.36&&z>=10.60&&z<=15.66&&z<walker.z;
-   if(lip)return false;
-   return !laneAt(x,z)&&hard(tile(s,x,z),false)&&y<areaHeight(s,x,z)+1.22;
+   const k=tile(s,x,z);
+   if(s.id===34&&smithyFaceRun(x-s.ox)){
+    const edge=s.oz+smithyFaceZ(),d=z-edge, [mouthX]=SMITHY_MODULE.cave.door;
+    if(Math.abs(d)<.12&&y<smithyLocalHeight(x,edge,true)-.02&&y>.025&&
+       !(Math.abs(x-s.ox-mouthX)<.48&&y<.97))return true;
+    if(smithyProjectedFace(s,x,z,k))return false;
+   }
+   return !laneAt(x,z)&&hard(k,false)&&y<areaHeight(s,x,z)+1.22;
   }""")
  one(" function section(h,actions)", """ function smithyProof(kind){
-  const s=getScene('area',34),x=kind==='ledge'?47.26:kind==='cave'?48.99:kind==='well'?51:46;
-  const z=kind==='ledge'?12.455:kind==='cave'?17.22:kind==='well'?17.42:15.17;
+  const s=getScene('area',34),x=kind==='ledge'?51.6:kind==='toe'?51.6:kind==='cave'?48.99:kind==='well'?51:46;
+  const z=kind==='ledge'?12.18:kind==='toe'?14.0:kind==='cave'?17.22:kind==='well'?17.42:15.17;
   return set(s,{x,z,y:areaHeight(s,x,z)},kind==='ledge'?Math.PI:0);
  }
  function section(h,actions)""")
- one("  const mapNote=document.createElement('p');", """  if(scene?.type==='area'&&scene.id===34)section('Smithy elevation',[['Foot of the stairs',()=>smithyProof('stairs')],['Top of the south ledge',()=>smithyProof('ledge')],['Cave approach',()=>smithyProof('cave')],['Open well shaft',()=>smithyProof('well')]]);
+ one("  const mapNote=document.createElement('p');", """  if(scene?.type==='area'&&scene.id===34)section('Smithy elevation',[['Foot of the stairs',()=>smithyProof('stairs')],['Top of the south ledge',()=>smithyProof('ledge')],['Foot of the dirt cliff',()=>smithyProof('toe')],['Cave approach',()=>smithyProof('cave')],['Open well shaft',()=>smithyProof('well')]]);
   const mapNote=document.createElement('p');""")
  one("openTrail,active:","openTrail,smithyProof,releaseElevationInput:()=>{heldSmithyLedge=null;},active:")
  one("if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){","if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){conn.releaseElevationInput();")
  one("const requestedTrail = new URLSearchParams(location.search).get('trail');","""const smithyHint = new URLSearchParams(location.search).get('smithy');
-if((['stairs','ledge','cave','well'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
+if((['stairs','ledge','toe','cave','well'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
 const requestedTrail = new URLSearchParams(location.search).get('trail');""")
  one("Village · Maze · South Annex refined. Smithy, Fortune Teller and Lost Woods remain earlier blockouts.","Village · Maze · South Annex · Smithy refined. Fortune Teller and Lost Woods remain earlier blockouts.")
  return s

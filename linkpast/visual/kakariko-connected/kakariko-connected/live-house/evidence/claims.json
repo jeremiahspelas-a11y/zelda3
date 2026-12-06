@@ -286,7 +286,7 @@
           "wiki": "https://zeldawiki.wiki/wiki/Blacksmith%27s_House",
           "sprite": "The Smithy dirt bank separates two heights, with stairs, a cave mouth, and a nearby open shaft.",
           "rom": "The native side entrance 17 and drop 126 both enter root room 227.",
-          "decision": "Split high and low terrain along the original ledge and reuse the village-sized cave opening and well shaft. Keep the staircase, directional drop rules and regional seams.",
+          "decision": "Split high and low terrain along the original ledge and reuse the village-sized cave opening and well shaft. Keep the staircase, directional drop rules and regional seams. The toe and lip meet both walking surfaces at the same face plane; remove old projected terrain blockers only within its surveyed footprint.",
           "checks": [
             "edge-test.mjs"
           ]

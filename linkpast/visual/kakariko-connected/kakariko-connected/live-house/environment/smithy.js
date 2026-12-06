@@ -26,27 +26,44 @@
   if(X>l-.24&&X<r+.24&&Z>t-.24&&Z<b+.24&&p.y<.30)return {x,z,y:0,reason:''};
   return null;
  }
+ // Area-owned projected dirt tiles are the face in the 2.5D view,
+ // not a corridor-width invisible blocker on the lower 3D ground.
+ function smithyFaceRun(X){
+  return (X>=12&&X<13)||(X>=15&&X<21);
+ }
+ function smithyProjectedFace(s,x,z,k){
+  const X=x-s.ox,Z=z-s.oz;
+  if(s.type!=='area'||s.id!==34||!smithyFaceRun(X))return false;
+  const lip=smithyFaceZ(),toe=Z>=lip&&Z<15&&(k===0x29||k===1||k===2);
+  // The top half-tile east of the fence is the original drawn rock
+  // crown. Our 3D turf covers it up to the top edge, not the fence row.
+  const crown=X>=19.5&&Z>=lip-.5&&Z<lip&&k===1;
+  return toe||crown;
+ }
  let heldSmithyLedge=null;
  function smithyTransition(s,p,x,z,dx,dz){
-  const ix=x-s.ox,iz=z-s.oz,prevZ=p.z-s.oz,y=p.y;
-  // Keep the original rock face out of ordinary walking; exact 0x22 stair tiles are separate.
-  const atFace=iz>=12.45&&iz<12.65;
-  const cliff=(ix>=12&&ix<21.0&&atFace&&!(ix>=13.5&&ix<=14.5))||
-   (ix>=15&&ix<20.9&&iz>=12.48&&iz<14.83);
-  const upper=y>.65&&prevZ<=12.51;
-  if(!cliff){heldSmithyLedge=null;return null;}
-  const marked=tile(s,x,Math.max(z,s.oz+12.51))===0x29;
+  const ix=x-s.ox,iz=z-s.oz,prevZ=p.z-s.oz,y=p.y,lip=smithyFaceZ();
+  // Low ground remains walkable up to Link's normal body clearance.
+  // On the upper side the same Z is the end of the walking surface.
+  if(!smithyFaceRun(ix)){heldSmithyLedge=null;return null;}
+  const upper=y>.65&&prevZ<=lip;
+  if(upper&&iz<lip){if(iz<lip-.08)heldSmithyLedge=null;return null;}
+  if(!upper&&iz>=lip+.16){heldSmithyLedge=null;return null;}
+  if(!upper&&prevZ<lip)return null;
+  const at=p.z-s.oz;
+  const stop=upper?lip-.012:lip+.16;
+  const q=upper&&at<stop||!upper&&at>stop?{...p,z:s.oz+stop}:p;
+  const marked=ix>=15.04&&ix<15.97&&tile(s,x,s.oz+lip+.01)===0x29;
   if(upper&&marked&&dz>0&&Math.abs(dz)>Math.abs(dx)*1.7){
    const now=performance.now(),key=Math.floor(ix*2);
    if(!heldSmithyLedge||heldSmithyLedge.key!==key)heldSmithyLedge={key,since:now,last:now};
    else heldSmithyLedge.last=now;
-   if(now-heldSmithyLedge.since<315)return {...p,reason:'Hold forward to hop down'};
-   // Real grid checks all around the landing point; never land on the pit,
-   // wall, or under the elevated roof. Enable only the tested west lip.
-   const land=ix>=15.04&&ix<15.97?free(s,x,s.oz+15.27,.155):null;
+   if(now-heldSmithyLedge.since<315)return {...q,reason:'Hold forward to hop down'};
+   // Keep the original tested hop and landing; no extra shortcuts.
+   const land=free(s,x,s.oz+15.27,.155);
    if(land&&land.y<y-.35){heldSmithyLedge=null;return {...land,reason:'',drop:{fromY:y,t0:now}};}
   }
-  return {...p,reason:'Rock face · use the stairs'};
+  return {...q,reason:'Rock face · use the stairs'};
  }
  function enterSmithyOpening(next,m,dt){
   const p=CONNECTED_WORLD.portals.find(p=>p.id===next.smithyPortal);
@@ -94,7 +111,10 @@
   };
   let spans=[[10.5,13.5],[14.5,cx-half],[cx+half,22.5]];
   for(const [l,r] of spans){
-   const n=Math.ceil((r-l)/.25);for(let i=0;i<n;i++)face(l+(r-l)*i/n,l+(r-l)*(i+1)/n);
+   // Use the same half-unit vertices as the upper and lower terrain.
+   // Only split further at the two exact sides of the cave opening.
+   const limits=[l];for(let u=(Math.floor(l*2)+1)/2;u<r-1e-9;u+=.5)limits.push(u);
+   limits.push(r);for(let j=1;j<limits.length;j++)face(limits[j-1],limits[j]);
   }
   // Open portal: real floor, sidewalls, barrel vault; no exterior back-card.
   const arch=(t,Z)=>[x+Math.cos(t)*half,spring+Math.sin(t)*rise,Z];
