@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LinkPast",
   "base_sha": "ad64140b127a118a4e358bd4490190f0851573fb",
-  "registry_revision": 2,
+  "registry_revision": 3,
   "approved_release": null,
   "baseline_candidates": [
     "kakariko-v32-door-shadow-bank",
@@ -530,8 +530,8 @@
     }
   ],
   "blockers": [
-    "ROM not located; source verification pending",
-    "Cloud Blender and Dot execution not verified",
+    "Dot reports private ROM extraction; independent source evidence handoff pending",
+    "Dot Blender probe structure verified; independent execution and Claude environment pending",
     "No approved Kakariko baseline yet",
     "No automatic dispatch or CI configured"
   ],
@@ -541,6 +541,36 @@
     "task": "LP-002",
     "handoff": "HANDOFFS/PLAYABLE-LINK.md",
     "status": "awaiting_director_activation_and_claim",
-    "notes": "Review LP-000/LP-001 and verify Blender before LP-006. Dot access probe LP-005 may run separately; no agents activated."
-  }
+    "notes": "Claude should reuse Dot's existing candidate and verified structural probe; review exact commits and run audit before compiler or arena changes. Dot should provide private model and playable evidence. No automatic promotions."
+  },
+  "external_checkpoints": [
+    {
+      "agent": "Dot",
+      "task": "LP-005",
+      "commit": "b5ce954859ebe95c5d8ba7de0b97d4439d1794d3",
+      "status": "candidate_review",
+      "evidence": "Independent GLB structural readback passed; execution reported by Dot."
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-004",
+      "commit": "3aa85fe4ab3ade50ce5feeb10080ead2c4272286",
+      "status": "private_evidence_pending",
+      "evidence": "Dot reports verified original ROM and composed frames; private source access not independently verified."
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-007",
+      "commit": "db309d8d8ec689d9b598684f9586bb5d08487c79",
+      "status": "candidate_review"
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-012",
+      "commit": "1e57a4d5ba2a75ef5bff5f71e154c8af985de214",
+      "status": "experimental_candidate",
+      "evidence": "Private playable village trial, no combat or device approval."
+    }
+  ],
+  "latest_audit": "runs/LP-013-20261205-cross-agent-audit-01.json"
 }
