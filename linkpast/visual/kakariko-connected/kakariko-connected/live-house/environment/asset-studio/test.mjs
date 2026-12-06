@@ -115,6 +115,9 @@ for(let i=door.movingStart;i<door.p.length;i+=9){
 assert(heartX.length>0&&Math.abs(Math.min(...heartX)+Math.max(...heartX))<.0002,'visible heart centered on the frame');
 for(const angle of ['sprite','front','side','top','orbit','inside'])assert(fs.existsSync(rel+'door-trial-open-'+angle+'.png'));
 assert(fs.existsSync(rel+'door-trial-inside.png'));
+assert(fs.existsSync(rel+'door-trial-cel-orbit.png'));
+assert.notDeepEqual(fs.readFileSync(rel+'door-trial-orbit.png'),fs.readFileSync(rel+'door-trial-cel-orbit.png'));
+assert(fs.existsSync(rel+'door-trial-cel-open-inside.png'));
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -143,7 +146,7 @@ for(const ready of [true,false]){
  class Renderer{
   constructor(){if(!ready)throw Error('No WebGL');}
   setPixelRatio(){}setSize(){}
-  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot});}
+  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot,material:scene.children.at(-1).material});}
  }
  const context=vm.createContext({console,URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){},requestAnimationFrame(fn){frames.push(fn)}},
  document:{getElementById:get,createElement:()=>new Stub(),querySelectorAll:()=>buttons},
@@ -182,6 +185,15 @@ for(const ready of [true,false]){
  assert.equal(get('notes').value,'Try a fuller skirt');
  await buttons.find(b=>b.dataset.asset==='door').onclick();
  assert.equal(get('doorControls').hidden,false);
+ assert.equal(get('doorFinish').attrs['aria-pressed'],'true');
+ if(ready){
+  assert.equal(snapshots.at(-1).material.type,'ShaderMaterial');
+  assert.equal(snapshots.at(-1).pivot.children[0].material,snapshots.at(-1).material);
+ }else assert.equal(get('proof').src,'./door-trial-cel-sprite.png');
+ get('doorFinish').onclick();
+ if(ready)assert.equal(snapshots.at(-1).material.type,'MeshStandardMaterial');
+ else assert.equal(get('proof').src,'./door-trial-sprite.png');
+ get('doorFinish').onclick();
  assert.equal(get('swingDoor').attrs['aria-pressed'],'false');
  get('inside').onclick();
  if(ready)assert(snapshots.at(-1).pose[2]<-14);
@@ -197,8 +209,8 @@ for(const ready of [true,false]){
   for(const t of [600,1020])frames.shift()(t);
   assert(p.rotation.y===0);
  }else{
-  assert.equal(get('proof').src,'./door-trial-open-inside.png');
-  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-inside.png');
+  assert.equal(get('proof').src,'./door-trial-cel-open-inside.png');
+  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-cel-inside.png');
  }
  await get('base').onclick();assert.equal(get('doorControls').hidden,true);
 }

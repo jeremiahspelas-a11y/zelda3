@@ -18,6 +18,43 @@ catch{
  $('status').textContent='WebGL did not start. The reference and rendered views still work.';
 }
 const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.DoubleSide});
+// The studio's door gets adjustable toon lighting without changing its
+// source colors, mesh, or hinge. The grain stays in each part's space.
+const celMaterial=new T.ShaderMaterial({name:'Kakariko door cel finish',vertexColors:true,side:T.DoubleSide,
+ vertexShader:`
+ varying vec3 paintBase,pLocal,nLocal,nView,keyView,fillView;
+ void main(){
+  paintBase=color;pLocal=position;nLocal=normal;nView=normalMatrix*normal;
+  keyView=(viewMatrix*vec4(-.47,.74,.48,0.)).xyz;
+  fillView=(viewMatrix*vec4(.67,.52,-.52,0.)).xyz;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 paintBase,pLocal,nLocal,nView,keyView,fillView;
+ void main(){
+  vec3 n=normalize(nView)*(gl_FrontFacing?1.:-1.);
+  float light=max(dot(n,normalize(keyView)),.72*dot(n,normalize(fillView)));
+  float tone=.48+.18*step(.22,light)+.22*step(.43,light)+.24*step(.73,light);
+  float u=mix(pLocal.x,pLocal.z,abs(normalize(nLocal).x));
+  float grainUV=41.*u+.22*sin(9.*pLocal.y+10.*u)+.15*sin(27.*pLocal.y-3.*u);
+  float grain=smoothstep(.70,.99,sin(6.283185*grainUV));
+  float fading=1.-smoothstep(.28,.68,fwidth(grainUV));
+  float inkMask=smoothstep(.038,.085,max(paintBase.r,max(paintBase.g,paintBase.b)));
+  float fleck=.70+.30*sin(13.*pLocal.y+17.*u);
+  vec3 lit=paintBase*tone*(1.-.17*inkMask*grain*fading*fleck);
+  gl_FragColor=vec4(lit,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`
+});
+let cel=true;
+const hasCel=()=>active==='door'&&version==='trial';
+function setFinish(enabled,redraw=true){
+ cel=enabled;
+ $('doorFinish').textContent=cel?'Cel finish: on':'Cel finish: off';
+ $('doorFinish').setAttribute('aria-pressed',String(cel));
+ if(redraw)draw();
+}
 const cams=['sprite','front','side','top','orbit','inside'];
 let active='bush',version='trial',mode='sprite',yaw=0,pitch=0,mesh=null,cache=new Map(),opacity=0,token=0;
 const requests=new Map();
@@ -73,7 +110,7 @@ function draw(){
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
   const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'||mode==='inside'?mode:'sprite';
-  $('proof').src='./'+active+'-'+version+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
+  $('proof').src='./'+active+'-'+version+(hasCel()&&cel?'-cel':'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
  r.setSize(w,h,false);
@@ -83,7 +120,12 @@ function draw(){
  camera.updateProjectionMatrix();
  const focus=H*.39,s=Math.cos(pitch)*16;
  camera.position.set(Math.sin(yaw)*s,focus+Math.sin(pitch)*16,Math.cos(yaw)*s);camera.lookAt(0,focus,0);
- if(mesh){mesh.scale.set(1,Y(),1);if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;}
+ if(mesh){
+  mesh.scale.set(1,Y(),1);
+  const finish=hasCel()&&cel?celMaterial:material;
+  if(mesh.material!==finish)mesh.traverse(o=>{if(o.isMesh)o.material=finish;});
+  if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;
+ }
  r.render(S,camera);overlay();
 }
 function remember(key){try{return localStorage.getItem('kakariko-asset-notes:'+key)||'';}catch{return '';}}
@@ -94,6 +136,7 @@ async function show(id,v,keep=false){
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
  $('inside').hidden=id!=='door';
+ $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent='Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+id+'.png';$('origin').textContent=a.ref;
@@ -145,6 +188,7 @@ for(const [id,a] of Object.entries(data)){
 for(const c of cams)$(c).onclick=()=>look(c);
 $('trial').onclick=()=>show(active,'trial',true);$('base').onclick=()=>show(active,'base',true);
 $('swingDoor').onclick=()=>swing(!doorOpen);
+$('doorFinish').onclick=()=>setFinish(!cel);
 $('height').oninput=draw;$('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;draw();};
 $('reset').onclick=()=>{$('height').value=100;$('opacity').value=0;opacity=0;look('sprite');};
 $('notes').oninput=()=>{try{localStorage.setItem('kakariko-asset-notes:'+active,$('notes').value);}catch{}};
@@ -158,6 +202,7 @@ cv.onpointermove=e=>{
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);
 const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
+cel=query.get('finish')!=='classic';
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
 if(cams.includes(v)&&(v!=='inside'||active==='door'))look(v);
 if(query.get('open')==='1')swing(true,false);

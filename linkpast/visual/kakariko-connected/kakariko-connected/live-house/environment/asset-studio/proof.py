@@ -7,10 +7,11 @@ from PIL import Image,ImageDraw,ImageFont
 out=Path(sys.argv[1])
 a=Image.open(sys.argv[2]).convert('RGB')
 study=json.loads((out/'studio.json').read_text())
-def draw(m,tilt,yaw,Sx=240):
+def draw(m,tilt,yaw,Sx=240,cel=False):
  W=H=Sx
  p=np.array(m['p']).reshape(-1,3)
  C=np.array(m['c']).reshape(-1,3)
+ if cel:C=np.where(C<=.04045,C/12.92,((C+.055)/1.055)**2.4)
  n=np.array(m['n']).reshape(-1,3)
  x,y,z=p.T
  h=max(y)-min(y)
@@ -20,9 +21,20 @@ def draw(m,tilt,yaw,Sx=240):
  s=W/(max(np.ptp(x),np.ptp(y),np.ptp(z),1)*1.44)
  Q=np.column_stack((W/2+xx*s,H/2+(zz*np.sin(tilt)-y*np.cos(tilt))*s,y*np.sin(tilt)+zz*np.cos(tilt)))
  im=np.empty((H,W,3),np.uint8);im[:]=[27,48,40]
- L=np.clip(n@np.array([-.35,.84,.42]),0,1)
- C=C*np.expand_dims(.68+.44*L,1)*255
+ if cel:
+  eye=np.array([math.cos(tilt)*math.sin(yaw),math.sin(tilt),math.cos(tilt)*math.cos(yaw)])
+  n=n*np.where(n@eye>=0,1.,-1.)[:,None]
+  K=np.array([-.47,.74,.48]);F=np.array([.67,.52,-.52])
+  L=np.maximum(n@(K/np.linalg.norm(K)),.72*(n@(F/np.linalg.norm(F))))
+  S=.48+.18*(L>=.22)+.22*(L>=.43)+.24*(L>=.73)
+  C=C*S[:,None]
+ else:
+  L=np.clip(n@np.array([-.35,.84,.42]),0,1)
+  C=C*np.expand_dims(.68+.44*L,1)*255
  depth=np.full((H,W),-100.)
+ if cel:
+  grain_pos=np.asarray(m.get('grainP',p)).reshape(-1,3)
+  grain_norm=np.asarray(m.get('grainN',n)).reshape(-1,3)
  for i in range(0,len(Q),3):
   q=Q[i:i+3];A,B,C0=q
   lo=np.maximum(0,np.floor(q[:,:2].min(axis=0)).astype(int))
@@ -37,6 +49,17 @@ def draw(m,tilt,yaw,Sx=240):
   old=depth[r];ok=(f>=0)&(g>=0)&(b>=0)&(z>old)
   old[ok]=z[ok]
   vals=f[...,None]*C[i]+g[...,None]*C[i+1]+b[...,None]*C[i+2]
+  if cel:
+   pts=grain_pos[i:i+3]
+   gn=grain_norm[i:i+3]
+   P0=f[...,None]*pts[0]+g[...,None]*pts[1]+b[...,None]*pts[2]
+   U=P0[...,0]*(1-abs(gn[0,0]))+P0[...,2]*abs(gn[0,0]);Y0=P0[...,1]
+   w=41*U+.22*np.sin(9*Y0+10*U)+.15*np.sin(27*Y0-3*U)
+   grain=np.clip((np.sin(6.283185*w)-.70)/.29,0,1)
+   gate=np.clip((np.max(vals,axis=-1)-.022)/.045,0,1)
+   fleck=.70+.30*np.sin(13*Y0+17*U)
+   vals*=1-(.115*grain*gate*fleck)[...,None]
+   vals=np.where(vals<=.0031308,12.92*vals,1.055*np.maximum(vals,0)**(1/2.4)-.055)*255
   im[r][ok]=np.clip(vals[ok],0,255).astype(np.uint8)
  return Image.fromarray(im)
 board=Image.new('RGB',(792,936),'#17251f');d=ImageDraw.Draw(board)
@@ -54,6 +77,7 @@ for count,(id,obj) in enumerate(study.items()):
    render=draw(obj[version],*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
    if version=='trial' and 'hinge' in obj:
+    draw(obj[version],*view,cel=True).save(out/f'{id}-trial-cel-{tag}.png',optimize=True)
     m=obj[version]; h=obj['hinge']; first=m['movingStart']//3
     p=np.array(m['p']).reshape(-1,3).copy(); n=np.array(m['n']).reshape(-1,3).copy()
     X=p[first:,0].copy()-h['x']; Z=p[first:,2].copy()-h['z']
@@ -61,7 +85,9 @@ for count,(id,obj) in enumerate(study.items()):
     p[first:,0]=h['x']+X*c-Z*s;p[first:,2]=h['z']+X*s+Z*c
     nx=n[first:,0].copy();nz=n[first:,2].copy()
     n[first:,0]=nx*c-nz*s;n[first:,2]=nx*s+nz*c
-    draw(dict(p=p.ravel(),n=n.ravel(),c=m['c']),*view).save(out/f'{id}-trial-open-{tag}.png',optimize=True)
+    posed=dict(p=p.ravel(),n=n.ravel(),c=m['c'],grainP=m['p'],grainN=m['n'])
+    draw(posed,*view).save(out/f'{id}-trial-open-{tag}.png',optimize=True)
+    draw(posed,*view,cel=True).save(out/f'{id}-trial-cel-open-{tag}.png',optimize=True)
  if count<4:
   y=46+count*222
   factor=int(min(172/sprite.width,172/sprite.height)) or 1
