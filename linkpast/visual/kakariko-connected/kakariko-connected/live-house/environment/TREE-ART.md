@@ -51,3 +51,6 @@ The render-only root outline no longer exposes the square steps of the private s
 
 
 The current radial view emits only the outer shell (joined crown, trunk and roots). The neck loop is shared geometrically across its two render materials, without internal caps or branch faces. The original three visible root groups stay registered; the five inferred behind the trunk use the same sculpted taper and remain within native blocked cells in each Castle placement. Compare the earlier branch-containing version with `roots=radial-smooth`.
+
+
+The latest radial view uses eight sweeps from one family, not eight radial copies. Every sweep is a rounded raised root with its own bend, peak position, width and height, varied reproducibly by the native placement seed. Keep the three observed front toe placements; the five inferred rear silhouettes can bend but remain within the same collision footprint. The loft is still one exterior shell. Use `roots=radial-outer` for the previous straighter sweep.

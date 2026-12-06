@@ -245,3 +245,54 @@ for(const [a,r] of rootDirs){
  assert(Math.max(...crest.map(([x,z])=>Math.hypot(x,z)))>=r-.05,'full rear root reach at each of five radial directions');
 }
 console.log('Oak exterior: one closed shell, no interior branch geometry, three exact front roots and five extended rear roots within native collision.');
+
+const sculpt=vm.runInNewContext(fs.readFileSync('kakariko-connected/live-house/environment/radial-oak.js','utf8')+'\nsculptOakRootProfile;');
+const frontDirs=p.tips.map(([x,z])=>[Math.atan2(z,x),Math.hypot(x,z)/16]);
+const profile=sculpt([...frontDirs,...rootDirs],seeds[0]);
+assert.equal(profile.length,8);
+assert.equal(new Set(profile.map(r=>r.swell.toFixed(3))).size,8,'eight different swell centers');
+assert(profile.some(r=>r.off(.5)<-.10)&&profile.some(r=>r.off(.5)>.10),'both directions of curl');
+assert(profile.every(r=>r.off(0)===0&&r.off(1)===0&&r.radius(r.swell)>.24&&r.rise>.13));
+const curved=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>curved.push([q,n,c,k]),'writhe',seeds[0]);
+const carvedEdges=new Map(),carvedVerts=new Set();let carvedFaces=0;
+for(const [q,n] of curved){
+ assert(n.every(a=>Math.abs(Math.hypot(...a)-1)<1e-6));
+ for(const t of [[0,1,2],[0,2,3]]){
+  const a=t.map(i=>key(q[i]));if(new Set(a).size!==3)continue;
+  carvedFaces++;
+  a.forEach(k=>carvedVerts.add(k));
+  for(let j=0;j<3;j++){const e=[a[j],a[(j+1)%3]].sort().join('|');carvedEdges.set(e,(carvedEdges.get(e)??0)+1);}
+ }
+}
+assert([...carvedEdges.values()].every(n=>n===2),JSON.stringify([...carvedEdges.entries()].filter(e=>e[1]!==2).slice(0,12)));
+assert.equal(carvedVerts.size-carvedEdges.size+carvedFaces,2,'no split or internal surfaces');
+assert.deepEqual(curved.filter(q=>q[3]===8),external.filter(q=>q[3]===8),'existing canopy not altered');
+const rootBefore=contact(external).filter(([q])=>q.every(v=>v[2]>.12)).map(a=>a[0]);
+const rootAfter=contact(curved).filter(([q])=>q.every(v=>v[2]>.12)).map(a=>a[0]);
+assert.deepEqual(rootAfter,rootBefore,'front ground anchors and geometry unchanged');
+const curvedRear=contact(curved).map(([q])=>[q.reduce((t,v)=>t+v[0],0)/4,q.reduce((t,v)=>t+v[2],0)/4]).filter(v=>v[1]<0);
+for(const {base:[px,pz]} of p.instances)for(const [x,z] of curvedRear)
+ assert(field.solid(field.at(px/16-32+x,pz/16-128+z)),'curved rear root remains within native blocked ground');
+for(const [a,r] of rootDirs){
+ const crest=curvedRear.filter(([x,z])=>Math.abs(Math.atan2(Math.sin(Math.atan2(z,x)-a),Math.cos(Math.atan2(z,x)-a)))<.105);
+ assert(Math.max(...crest.map(([x,z])=>Math.hypot(x,z)))>=r-.10,`still reaches rear toe ${a}: ${Math.max(...crest.map(([x,z])=>Math.hypot(x,z)))} vs ${r}`);
+}
+console.log('Eight distinct curved roots with bulbous middle lobes, exact front contact, and a single closed exterior.');
+for(const [i,{base:[px,pz]}] of p.instances.entries()){
+ if(i===0)continue;
+ const seed=(Math.imul(px-32,73856093)^Math.imul(pz-61,19349663))>>>0;
+ const edges=new Map(), verts=new Set();let count=0;
+ root(p,0,0,0,()=>0,(q,n,c,k)=>{
+  if(k===5&&q.every(v=>v[1]===-.023)){
+   const [x,z]=[0,2].map(j=>q.reduce((a,p)=>a+p[j],0)*.25);
+   if(z<0)assert(field.solid(field.at(px/16-32+x,pz/16-128+z)),`rear collision at instance ${i}`);
+  }
+  for(const t of [[0,1,2],[0,2,3]]){
+   const a=t.map(j=>key(q[j]));if(new Set(a).size!==3)continue;
+   count++;a.forEach(k=>verts.add(k));
+   for(let j=0;j<3;j++){const e=[a[j],a[(j+1)%3]].sort().join('|');edges.set(e,(edges.get(e)??0)+1);}
+  }
+ },'writhe',seed);
+ assert([...edges.values()].every(v=>v===2)&&verts.size-edges.size+count===2,`single outside shell for instance ${i}`);
+}

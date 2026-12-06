@@ -1,8 +1,27 @@
+// One family of eight root sweeps. The traced toes keep the same heading and
+// reach. Curvature changes sign across the sweep and goes to zero at each tip.
+function sculptOakRootProfile(directions,seed){
+ const salt=(i,j)=>{
+  const n=Math.sin((seed+31)*.17321+i*31.359+j*49.13)*47961.317;
+  return n-Math.floor(n);
+ };
+ return directions.map(([a,r],i)=>{
+  const curve=(i%3===1?-1:1)*(.115+.086*salt(i,0));
+  const swell=[.55,.71,.61,.48,.64,.76,.57,.69][i]+(salt(i,1)-.5)*.07;
+  const width=.239+.055*salt(i,2),rise=.136+.096*salt(i,3);
+  const off=t=>t<=0||t>=1?0:curve*Math.sin(Math.PI*t)*(.75+(t-.5)*1.0)
+   +.042*Math.sin(t*Math.PI*2+salt(i,4)*Math.PI)*Math.sin(Math.PI*t);
+  const radius=t=>{const peak=Math.exp(-((t-swell)**2)/.039);
+   return Math.max(.049, (.055+width*peak)*Math.min(1,Math.max(0,(1.04-t)/.14)));
+  };
+  return {a,r,swell,width,rise,off,radius};
+ });
+}
 // Shared Castle West oak. Native bark tips and crown profile are generated
 // privately from one registered tree stamp. Root depth on the back is inferred.
 function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const outer=style==="outer", rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
+ const writhe=style==="writhe", outer=style==="outer"||writhe, rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  // Low-frequency, coherent variation in world-placement seeded local space.
@@ -32,6 +51,23 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const rear=outer?[[3.39,1.21],[4.02,1.24],[4.68,1.30],[5.35,1.23],[5.98,1.15]]:
   tapered?[[3.39,.85],[4.02,.94],[4.68,.94],[5.35,.9],[5.98,.82]]:[];
  const wrap=[...directions,...rear];
+ const roots=writhe?sculptOakRootProfile(wrap,seed):null;
+ function rootSample(root,U,V){
+  const c=Math.cos(root.a),s=Math.sin(root.a),t=(U*c+V*s)/root.r;
+  return [t,Math.abs(-U*s+V*c-root.off(t))/root.radius(t)];
+ }
+ function rearSwept(U,V){
+  return roots.slice(3).some(root=>{const [t,d]=rootSample(root,U,V);return t>=.21&&t<=1.02&&d<=1;});
+ }
+ function sculptRelief(U,V){
+  return Math.max(0,...roots.map(root=>{
+   const [t,d]=rootSample(root,U,V);
+   if(t<=.23||t>=1.01||d>=1.35)return 0;
+   const along=Math.exp(-((t-root.swell)**2)/.051)*smooth((1.015-t)/.20)*smooth((t-.23)/.17);
+   const cross=Math.max(0,1-(d/1.35)**2)**1.45;
+   return root.rise*along*cross;
+  }));
+ }
  const lo=profile.bark.map(c=>c/255), crown=profile.leaf.map(rgb=>rgb.map(c=>c/255));
  const mix=(a,b,w)=>a.map((c,i)=>c+(b[i]-c)*w);
  function lobe(a,h=0){
@@ -155,7 +191,29 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    for(let V=outer?-24:-19;V<0;V++)for(let U=-22;U<22;U++){
     const key=U+","+V;if(cells.has(key))continue;
     const u=U+.5,v=V+.5,a=Math.atan2(v,u),r=Math.hypot(u,v)/16;
-    if(r<=.450+.92*lobe(a,.02)||Math.max(Math.abs(u),Math.abs(v))<=7.5){cells.add(key);coords.push([U,V]);}
+    if((writhe? r<=.56||rearSwept(u/16,v/16):r<=.450+.92*lobe(a,.02))||Math.max(Math.abs(u),Math.abs(v))<=7.5){cells.add(key);coords.push([U,V]);}
+   }
+   if(writhe){
+    const nbr=([u,v])=>[[u+1,v],[u-1,v],[u,v+1],[u,v-1]];
+    const flood=(queue,pass)=>{
+     const reached=new Set(queue.map(p=>p.join(",")));
+     for(let k=0;k<queue.length;k++)for(const p of nbr(queue[k])){
+      const id=p.join(",");if(!reached.has(id)&&pass(p,id)){reached.add(id);queue.push(p);}
+     }
+     return reached;
+    };
+    // The curved toes can enclose a one-pixel basin in the source-resolution
+    // grid. Fill only enclosed rear silence; never edit the traced front.
+    const exterior=flood([[-23,-25]],([u,v],id)=>u>=-23&&u<=23&&v>=-25&&v<=1&&!cells.has(id));
+    for(let v=-24;v<0;v++)for(let u=-22;u<22;u++){
+     const k=u+","+v;
+     if(!exterior.has(k)&&!cells.has(k)){cells.add(k);coords.push([u,v]);}
+    }
+    const live=flood([[0,0]],(_,id)=>cells.has(id));
+    for(let i=coords.length-1;i>=0;i--){
+     const k=coords[i].join(",");
+     if(!live.has(k)){cells.delete(k);coords.splice(i,1);}
+    }
    }
    const has=(u,v)=>cells.has(u+","+v), block=7;
    const inner=(u,v)=>has(u,v)&&has(u-1,v)&&has(u,v-1)&&has(u-1,v-1);
@@ -203,7 +261,7 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
     const [pu,pv]=outline.get(u+","+v)??[u,v];
     const X=x+pu/16+Math.cos(a)*spreadWarp,Z=z+pv/16+Math.sin(a)*spreadWarp;
     const spread=.49+1.06*lobe(a,.17), body=clamp(1-r/Math.max(.55,spread));
-    const g=inner(u,v)?(.065+.38*body+.032*warp(a,r,29)):0;
+    const g=inner(u,v)?(.065+.38*body+.032*warp(a,r,29)+(writhe?sculptRelief(u/16,v/16):0)):0;
     const surface=joined&&inner(u,v)?g+( .296+.11*ridge-g)*easing:g+.009;
     const local=top?(seam?.296+(joined?.11*ridge:0):surface):-.023;
     const color=joined?bark(a,Math.max(0,local),knots(a,local),smooth(local/.36)):
