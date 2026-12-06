@@ -15,6 +15,7 @@ const h=m=>m[1][1]-m[1][0],bush=data.bush;
 assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
 assert(bush.trialDim[1][1]>.78,'lifted crown');
+assert(bush.trialDim[0][1]-bush.trialDim[0][0]>1.11,'wider shoulder');
 assert.equal(G('bush').trial.p.length, 2*12*64*9,'closed ring shell, no separate blades');
 for(const id in data){
  const spec=data[id],m=G(id);

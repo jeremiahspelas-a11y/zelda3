@@ -60,6 +60,10 @@ function spriteBush(){
  // Centers of the four directional leaf masses, traced in sprite pixels.
  // Opposite backs are inferred, but take their bearings from the same motif.
  const leaves=[[4.5,6],[11.5,6],[4.5,10.2],[11.5,10.2]].map(([x,z])=>Math.atan2(z-cz,x-cx));
+ // The little green tips on either shoulder of each primary mass get
+ // their own shallow lobes, but share edges with the main surface.
+ const offsets=[[.31,-.34],[.29,-.35],[.32,-.33],[.35,-.30]];
+ const sprays=leaves.flatMap((a,k)=>offsets[k].map((d,j)=>[a+d,.79+.12*Math.sin(k*3.1+j*1.7),k,j]));
  const p=[],f=[],c=[];
  function add(x,y,z,r,a,t,lobe){
   const u=cx+Math.cos(a)*r*16,v=cz+Math.sin(a)*r*16;
@@ -83,10 +87,16 @@ function spriteBush(){
   [.49,.625,.071,.09],[.34,.679,.04,.065],[.22,.753,.017,.023],[.11,.785,.005,.006]
  ];
  for(const [j,[rad,y,push,relief]] of rings.entries())for(const [k,a] of angles.entries()){
-  const lobe=Math.max(...leaves.map(b=>Math.pow(Math.max(0,Math.cos(a-b)),35)));
-  const r=rad*(.61*edge[k]+.39*.47)+push*(lobe-.28);
-  const t=j/(rings.length-1),rise=relief*(lobe-.29);
-  add(r*Math.cos(a),y+rise,r*Math.sin(a),r,a,t,lobe);
+  const t=j/(rings.length-1);
+  const lobe=Math.max(...leaves.map(b=>Math.pow(Math.max(0,Math.cos(a-b)),44)));
+  const small=Math.max(...sprays.map(([b,w,i,j])=>{
+   const tier=Math.exp(-((t-(.38+.16*j+.027*Math.sin(i*1.9)))**2)/.045);
+   return w*tier*Math.pow(Math.max(0,Math.cos(a-b+(t-.42)*.13)),96);
+  }));
+  const flare=1+.225*Math.sin(Math.PI*t)**1.35;
+  const r=rad*(.61*edge[k]+.39*.47)*flare+push*(lobe-.28)+.174*small*Math.sin(Math.PI*t);
+  const rise=relief*(lobe-.29)+.116*small*Math.sin(Math.PI*t);
+  add(r*Math.cos(a),y+rise,r*Math.sin(a),r/flare,a,t,clamp(lobe+.98*small));
  }
  for(let j=0;j<rings.length-1;j++)for(let k=0;k<n;k++){
   const a=j*n+k,b=j*n+(k+1)%n;f.push([a,a+n,b+n],[a,b+n,b]);
@@ -163,7 +173,7 @@ const dims=m=>[0,1,2].map(k=>{
 const [tx,tz]=wide.trees[27].find(d=>d[0]===wide.radialOak.placement[0]&&d[1]===wide.radialOak.placement[1]).slice(5);
 const [bx,bz,bw]=props.sources.bush;
 const B={
- bush:{name:'Bush',ref:'Original green bush stamp',note:'Four broad leaf lobes fan out from the raised center. The outline and light/dark green pattern come from the original stamp; depth is inferred. The foliage is one continuous mesh.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
+ bush:{name:'Bush',ref:'Original green bush stamp',note:'Smaller leaf lobes fan out around the four broad ones, with more spread across the shoulder. The planted base and green sprite pattern stay in place. All the leaf shapes share one continuous surface.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'Keep the source post spacing. The new rail matches the single visible crosspiece in this stamp; the current kit has two rails.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:fence('studioFenceKit')},
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',note:'The original separates the warm arch from darker upright jambs. The study makes the uprights taller, separates the boards and models the little heart and latch visible in the sprite. The existing doorway is untouched.',crop:[189,1890,225,1928],at:[19,31],angle:46,base:door(false),trial:door(true)},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
@@ -176,6 +186,7 @@ for(const k of ['small','large','pile']){
 assert(B.bush.trial.p.length>B.bush.base.p.length);
 assert(dims(bush)[1][1]>.65&&dims(bush)[1][0]===dims(b0)[1][0]);
 assert(dims(bush)[1][1]>.78);
+assert(dims(bush)[0][1]-dims(bush)[0][0]>1.11,'wider fan');
 assert(Math.max(...bush.p.filter((_,i)=>i%3===2))>.43);
 assert(B.fence.trial.p.length<B.fence.base.p.length);
 assert(B.door.trial.p.length>B.door.base.p.length);
