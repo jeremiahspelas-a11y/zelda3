@@ -16,7 +16,8 @@ assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
 assert(bush.trialDim[1][1]>.78,'lifted crown');
 assert(bush.trialDim[0][1]-bush.trialDim[0][0]>1.11,'wider shoulder');
-assert.equal(G('bush').trial.p.length, 2*12*64*9,'closed ring shell, no separate blades');
+assert.equal(G('bush').trial.p.length, (2*12*64+38*2*11*10)*9,'closed crown core and 38 thick leaf blades');
+assert(fs.statSync(rel+'bush-geometry.json').size<2_200_000,'lazy-loaded phone preview budget');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
