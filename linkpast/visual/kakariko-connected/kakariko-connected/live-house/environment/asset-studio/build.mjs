@@ -245,10 +245,11 @@ const doorPalette=[...new Map(doorStamp.filter(c=>doorWood(c)||c[0]===c[2]&&c[1]
 assert.equal(doorPalette.length,5);
 const [outline,shadow,board,arch,ivory]=doorPalette;
 const doorJoint={x:-.462,z:.142,degrees:90,gap:.012,leafFace:.103,trimFace:.104};
+const frameCenter=18.5;
 function ovalDoor(){
  // Read the crop as elevations, not depth: the rim has an oval rise,
  // and the leaf is a separate solid inset one hairline from the jamb.
- const cx=18.5,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5},
+ const cx=frameCenter,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5},
  into={rx:9.0,rise:3.6,shoulder:16.6,base:33.5},
  leaf={rx:9-doorJoint.gap/.052,rise:3.6-doorJoint.gap/.053,shoulder:16.6,base:33.5-doorJoint.gap/.053};
  const p=[],c=[],valid=new Set(doorPalette.map(c=>c.join(',')));
@@ -299,7 +300,7 @@ function ovalDoor(){
   }
   return out;
  }
- function frontRange(top,bottom,interval,z,paint,reverse=false){
+ function frontRange(top,bottom,interval,z,paint,reverse=false,projectColumn=null){
   // Cells keep the palette and the sprite's own locations for the carved
   // crown, vertical boards, heart recess and offset latch. Analytic edges
   // clip the cells to a smooth ellipse rather than extruding a pixel grid.
@@ -308,8 +309,12 @@ function ovalDoor(){
    const y=rows[j],Y=rows[j+1],A=interval(y),B=interval(Y);
    const edge=(v,k)=>A[k]+(B[k]-A[k])*(v-y)/(Y-y);
    for(const [k,a] of A.entries())for(const [u,v] of [[a,y],[B[k],Y]])assert(Number.isFinite(u+v));
-   for(let u=Math.floor(Math.min(A[0],B[0]));u<=Math.ceil(Math.max(A[1],B[1]));u++){
-    let q=[[u,Y],[u+1,Y],[u+1,y],[u,y]];
+   const first=projectColumn?0:Math.floor(Math.min(A[0],B[0]));
+   const last=projectColumn?35:Math.ceil(Math.max(A[1],B[1]));
+   for(let u=first;u<=last;u++){
+    const L=projectColumn?projectColumn(u):u,R=projectColumn?projectColumn(u+1):u+1;
+    if(L>Math.max(A[1],B[1])||R<Math.min(A[0],B[0]))continue;
+    let q=[[L,Y],[R,Y],[R,y],[L,y]];
     q=clip(q,([u,v])=>u-edge(v,0));if(q.length<3)continue;
     q=clip(q,([u,v])=>edge(v,1)-u);if(q.length<3)continue;
     const a=paint(u,Math.floor((y+Y)/2));
@@ -390,15 +395,27 @@ function ovalDoor(){
  box(.462,.493,.262,.303,-.159,-.137,shadow);
  const movingStart=p.length;
  const srcY=y=>y<18?15+(y-leafTop)*(3/(18-leafTop)):18+(y-18)*(29.2-18)/(leaf.base-18);
- const srcX=u=>cx+(u-cx)*(7.6/leaf.rx);
+ // Center the sprite's actual heart pixels (not the crop width) on
+ // the shared jamb/arch centerline. Project the original column edges as
+ // well as the samples, so a shifted half-pixel can't skew the pattern.
+ const heart=[];
+ for(let v=18;v<22;v++)for(let u=15;u<23;u++)if(stamp(u,v).join(',')===outline.join(','))heart.push(u+.5);
+ assert(heart.length>0);
+ const sourceCenter=(Math.min(...heart)+Math.max(...heart))/2;
+ const srcX=u=>sourceCenter+(u-cx)*(7.6/leaf.rx);
+ const projectColumn=u=>cx+(u-sourceCenter)*leaf.rx/7.6;
+ assert(Math.abs(projectColumn(sourceCenter)-cx)<1e-9);
+ assert(Math.abs(x(leaf,leaf.base,-1)+x(leaf,leaf.base,1)-2*cx)<1e-9);
+ assert(Math.abs(x(into,leaf.base,1)-x(leaf,leaf.base,1)-J.gap/.052)<1e-9);
+ assert(Math.abs(x(leaf,leaf.base,-1)-x(into,leaf.base,-1)-J.gap/.052)<1e-9);
  function leafFront(u,y){
   const v=srcY(y),s=srcX(u),[r,g,b]=stamp(Math.floor(s),Math.floor(v));
   if(s>15&&s<23&&v>17&&v<23&&r===b&&g-r===8)return .085;
   if(s>20&&s<25&&v>23&&v<28)return .127;
   return J.leafFace;
  }
- const paint=(u,v)=>color(Math.floor(srcX(u+.5)),Math.floor(srcY(v+.5)),board);
- matchedFaces((at,reverse)=>frontRange(leafTop,leaf.base,bounds(leaf),at,paint,reverse),
+ const paint=(u,v)=>color(u,Math.floor(srcY(v+.5)),board);
+ matchedFaces((at,reverse)=>frontRange(leafTop,leaf.base,bounds(leaf),at,paint,reverse,projectColumn),
   leafFront,(u,v)=>.059-(leafFront(u,v)-J.leafFace));
  for(const k of [-1,1]){
   const L=path(leaf,k);
@@ -452,7 +469,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The same sprite-traced arch, boards, heart and latch appear on both faces of the door. The frame stays fixed while the leaf swings.',crop:doorCrop,at:[19,31],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The heart and door leaf share the centerline of the oval arch, with equal gaps at both jambs. Both faces keep the same sprite pattern.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
