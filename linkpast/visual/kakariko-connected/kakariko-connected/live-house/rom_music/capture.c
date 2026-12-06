@@ -6,7 +6,8 @@
 #include "snes/apu.h"
 static unsigned songptr(Apu *a){return a->ram[0x40]|a->ram[0x41]<<8;}
 int main(int argc,char **argv){
- if(argc!=7)return 2;
+ if(argc!=7&&argc!=8)return 2;
+ int port=argc==8?atoi(argv[7]):0;if(port<0||port>3)return 2;
  FILE *in=fopen(argv[1],"rb"), *pcm=fopen(argv[5],"wb"), *trace=fopen(argv[6],"w");
  if(!in||!pcm||!trace)return 3;
  int which=atoi(argv[3]), secs=atoi(argv[4]);unsigned pc=strtoul(argv[2],0,16);
@@ -18,7 +19,7 @@ int main(int argc,char **argv){
  // Let the original driver initialize its registers before putting the track
  // number on SPC port zero, just as the SNES does.
  for(unsigned i=0;i<131072;i++){apu_cycle(a);a->dsp->sampleOffset=0;}
- a->inPorts[0]=which;
+ a->inPorts[port]=which;
  for(unsigned int i=0;i<(unsigned)secs*1024000u;i++){
   apu_cycle(a);
   unsigned cur=songptr(a);

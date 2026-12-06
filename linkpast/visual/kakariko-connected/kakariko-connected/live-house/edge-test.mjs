@@ -7,8 +7,9 @@ const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overl
 class El{style={};addEventListener(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
 const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return els.get(id)};
 let stepClock=1500;
-const c=vm.createContext({gl:null,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const c=vm.createContext({gl:null,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
+const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
  'const walkWorld=buildWalkWorld(parts,new Set());',
  "let walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
@@ -19,7 +20,7 @@ const checks=`
 const results=[];
 const [romX,romZ]=conn.romPixel(32,19.5);
 if(romX!==1024||romZ!==2360)throw Error('HUD map registration drift');
-const [layouts,treeAssets]=conn.inspectTrees(), oldTrees=inspectVillage(data.parts), occupied=[...layouts.values()].flat();
+const [layouts,treeAssets]=conn.inspectTrees(), oldTrees=liveVillageTrees, occupied=[...layouts.values()].flat();
 if(layouts.size!==7||occupied.length<100||!oldTrees.length)throw Error('Missing connected scenery');
 for(const a of occupied){
  const scene=conn.getScene('area',a.id);
@@ -27,9 +28,9 @@ for(const a of occupied){
  for(const b of occupied)if(a!==b&&Math.hypot(a.x-b.x,a.z-b.z)-a.radius-b.radius<.0999)throw Error('Shared tree overlap');
  for(const b of oldTrees)if(Math.hypot(a.x-b.X,a.z-b.Z)-a.radius-b.radius<.0999)throw Error('Village tree overlap at a join');
 }
-const prototype=oldTrees.find(a=>a.b[3][1]>a.b[3][0]);
-if(treeAssets.mesh.length!==3*(prototype.a[2].length+prototype.b[2].length)||
-   treeAssets.mesh.at(-1)[1].some((v,i)=>v!==prototype.b[3][i]/255))throw Error('Original tree mesh or palette replaced');
+const [trunk,crown]=treeModel(false,.46,true);
+if(treeAssets.mesh.length!==3*(trunk[1].length+crown[1].length)||
+   !treeAssets.mesh.some(v=>v[2]===5)||!treeAssets.mesh.some(v=>v[2]===8))throw Error('Shared sculpted tree kit missing');
 window.treeReuse=[...layouts].map(([id,t])=>[id,t.length]);
 
 const ms=conn.getScene('area',40),mesh=conn.mesh(ms);let ground=0,rock=0,fol=0,wood=0,blockedTread=0;
@@ -228,7 +229,7 @@ for(const t of conn.tracks){
 }
 window.results=results;
 `;
-vm.runInContext(html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+html.slice(html.indexOf(' function villageTreeParts('),html.indexOf(' function villageTreeAsset(')).replace('villageTreeParts','inspectVillage')+checks,c);
+vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,22);
 console.log('Verified eleven two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

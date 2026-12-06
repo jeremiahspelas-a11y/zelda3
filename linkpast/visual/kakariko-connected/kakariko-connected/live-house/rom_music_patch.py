@@ -18,6 +18,13 @@ def add_rom_music(s,out):
         f=r['file']
         assert f==f'track-{r["id"]:02}.opus'
         shutil.copyfile(source/f,d/f)
+    fxdir=here.parent.parent/'work-rom-effects'
+    fx=json.loads((fxdir/'manifest.json').read_text())
+    assert fx['romSha1']==data['romSha1']
+    assert {k:(v['apuPort'],v['command'],v['file']) for k,v in fx['cues'].items()}=={
+        'sword.swish':(2,1,'sword-swish.opus'),'shield.block':(2,6,'shield-block.opus')}
+    (d/'effects.json').write_text(json.dumps(fx,separators=(',',':'))+'\n')
+    for r in fx['cues'].values():shutil.copyfile(fxdir/r['file'],d/r['file'])
     scene='return {referenceOpen,'
     init='window.connectedVillage=conn.debug;'
     assert s.count(scene)==1 and s.count(init)==1
@@ -31,5 +38,6 @@ def add_rom_music(s,out):
     assert s.count(anchor)==1
     s=s.replace(anchor,anchor+"document.querySelector('dialog[aria-label=\"Original SNES soundtrack\"][open]')||",1)
     code='const SNES_MUSIC='+json.dumps(data,separators=(',',':'))+';\n'
-    code+=(music/'player.js').read_text()+'\n'+(music/'ui.js').read_text()
+    code+='const SNES_EFFECTS='+json.dumps(fx['cues'],separators=(',',':'))+';\n'
+    code+=(music/'player.js').read_text()+'\n'+(music/'effects.js').read_text()+'\n'+(music/'ui.js').read_text()
     return s.replace(init,init+'\n'+code,1)

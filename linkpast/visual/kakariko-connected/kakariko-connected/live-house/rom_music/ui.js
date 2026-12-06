@@ -15,8 +15,23 @@
  const cueById=new Map(SNES_MUSIC.tracks.map(t=>[t.id,t]));
  for(const t of SNES_MUSIC.tracks){if(!t.file)continue;const op=document.createElement('option');op.value=String(t.id);op.textContent=String(t.id).padStart(2,'0')+' · '+t.name;selector.append(op);}
  selector.value='7';
- let player=null,manual=null,armed=true,busy=false,pendingKey='',pendingSince=0;
- try{armed=localStorage.getItem('kakariko-rom-music')!=='muted';}catch{}
+ let player=null,effects=null,audio=null,fxEnabled=true,manual=null,armed=true,busy=false,pendingKey='',pendingSince=0;
+ try{armed=localStorage.getItem('kakariko-rom-music')!=='muted';fxEnabled=localStorage.getItem('kakariko-rom-fx')!=='muted';}catch{}
+ const fxButton=ctl('',()=>{
+  fxEnabled=!fxEnabled;effects?.setEnabled(fxEnabled);updateFx();
+  try{localStorage.setItem('kakariko-rom-fx',fxEnabled?'on':'muted');}catch{}
+ });
+ function updateFx(){fxButton.textContent=fxEnabled?'Effects on':'Effects muted';fxButton.setAttribute('aria-pressed',String(fxEnabled));}
+ fxButton.setAttribute('aria-label','Toggle game sound effects');updateFx();d.insertBefore(fxButton,d.lastChild);
+ const bytes=async file=>{const r=await fetch('./rom-audio/'+file);if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();};
+ async function audioReady(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return false;
+  if(!audio){audio=new Audio();effects=makeRomEffects(audio,SNES_EFFECTS,bytes);effects.setEnabled(fxEnabled);void effects.preload();}
+  if(audio.state!=='running')await audio.resume();
+  return true;
+ }
+ document.addEventListener('link-action-cue',e=>effects?.play(e.detail));
  const label=(s=player?.status())=>{
   const name=cueById.get(s?.played||s?.wanted)?.name??'Game ambience';
   const title=s?.error||((s?.loading?'Loading ':'')+name);
@@ -34,13 +49,10 @@
  }
  async function start(){
   if(busy||player?.status().enabled)return;
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio){toggle.textContent='Music unavailable';toggle.disabled=true;return;}
   busy=true;armed=true;
   try{
-   if(!player){player=makeRomPlayer(new Audio(),SNES_MUSIC.tracks,async file=>{
-    const r=await fetch('./rom-audio/'+file);if(!r.ok)throw Error('Music asset unavailable');return r.arrayBuffer();
-   },label);}
+   if(!await audioReady()){toggle.disabled=true;return;}
+   if(!player)player=makeRomPlayer(audio,SNES_MUSIC.tracks,bytes,label);
    markCue(true);
    if(await player.play()){try{localStorage.setItem('kakariko-rom-music','on');}catch{}}
   }catch{plain.textContent='Tap Music again to start sound.';}
@@ -54,11 +66,12 @@
  };
  browse.onclick=()=>{clearCameraInput();d.showModal();};
  function unlock(e){
-  if(!armed||busy||player?.status().enabled||!e.isTrusted||e.repeat||e.button>0||toggle.contains(e.target))return;
-  void start();
+  if(!e.isTrusted||e.repeat||e.button>0)return;
+  if(armed&&!busy&&!player?.status().enabled&&!toggle.contains(e.target))void start();
+  else if(audio?.state!=='running')void audioReady().catch(()=>{});
  }
  window.addEventListener('pointerup',unlock,true);window.addEventListener('keydown',unlock,true);
  const timer=setInterval(()=>markCue(),200);
- window.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(timer);player?.dispose();}});
+ window.addEventListener('pagehide',e=>{if(!e.persisted){clearInterval(timer);if(player)player.dispose();else void audio?.close();}});
  label();
 })();

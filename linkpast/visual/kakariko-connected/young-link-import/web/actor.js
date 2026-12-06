@@ -1,7 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {advanceShot,swordGrip} from './equipment.js';
 const oot='gPlayerAnim_link_';
 const actions={
+ draw:[oot+'normal_fighter2free'],
+ stow:[oot+'normal_fighter2free'],
  roll:[oot+'normal_landing_roll_free'],
  swing:[oot+'fighter_normal_kiru',oot+'fighter_normal_kiru_end'],
  raise:[oot+'normal_defense'],guard:[oot+'normal_defense_wait'],
@@ -13,7 +16,9 @@ const clips={
  run:'gPlayerAnim_link_normal_run_free',
  drop:'gPlayerAnim_link_normal_landing_roll_free',
 };
-export async function importYoungLink(gl,program,attributes,restore){
+// Young Link's sword-and-shield item change: reverse for draw, forward for put-away.
+const ready={idle:oot+'normal_wait',walk:oot+'normal_walk',run:oot+'fighter_run'};
+export async function importYoungLink(gl,program,attributes,restore,height){
  const loader=new GLTFLoader();
  const source=await loader.loadAsync(new URL('oot-22deba2f42229ddd.glb',import.meta.url).href);
  const root=source.scene,skinned=[];
@@ -21,7 +26,7 @@ export async function importYoungLink(gl,program,attributes,restore){
  if(!skinned.length||source.animations.length!==573||skinned[0].skeleton.bones.length!==21)throw Error('Unexpected Young Link source');
  root.updateMatrixWorld(true);
  const mix=new T.AnimationMixer(root), names=new Map(source.animations.map(a=>[a.name,a]));
- if([...Object.values(clips),...Object.values(actions).flat()].some(n=>!names.has(n)))throw Error('Source movement clips missing');
+ if([...Object.values(clips),...Object.values(ready),...Object.values(actions).flat()].some(n=>!names.has(n)))throw Error('Source movement clips missing');
  const origin=skinned[0].skeleton.bones.find(x=>x.name==='bone000_gLinkChildRootLimb');
  const textures=new Map();
  const region=(tex)=>{
@@ -49,55 +54,91 @@ export async function importYoungLink(gl,program,attributes,restore){
   return {o,p,n,uv,index,count,start,map:region(tex),color:m.color?.toArray()??[1,1,1],a:m.alphaTest??0};
  });
  if(tri!==696||!origin||!Number.isFinite(max-min)||textures.size<10)throw Error('Young Link geometry or textures incomplete');
- const S=1.26/(max-min);
+ if(!Number.isFinite(height)||height<=0)throw Error('Invalid player scale');
+ const S=height/(max-min);
  const baseParts=parts.length;
- addTrainingGear(T,parts,skinned[0].skeleton.bones,S);
+ addTrainingGear(T,parts,skinned[0].skeleton.bones,1.26/(max-min));
  for(const entry of parts.slice(baseParts)){entry.start=total;total+=entry.count;}
  const buffer=gl.createBuffer(),data=new Float32Array(total*12),P=new T.Vector3(),N=new T.Vector3(),B=new T.Vector3(),temp=new T.Vector3();
  const coord=gl.getAttribLocation(program,'ootUv'),mapLoc=gl.getUniformLocation(program,'ootTex'),use=gl.getUniformLocation(program,'ootMapOn'),cut=gl.getUniformLocation(program,'ootAlpha');
  const startX=origin.getWorldPosition(B).x,startZ=B.z,FLOOR=.012;
  let active=null,name='',override='',last=0,tick=0,floor=0,held=false,sequence=null,mode='',sequenceId=0,selectedId=-1;
- const retiring=new Map();
- function select(next,once=false,restart=false,fade=.13){
-  if(next===name&&!restart)return;
+ const grip=swordGrip(),weights=new Map();
+ let blend=null;
+ function select(next,shot=null,fade=.13){
+  if(next===name&&next&&(shot?shot.id===selectedId:selectedId===-1))return;
   const src=names.get(next);if(!src)return;
-  const a=mix.clipAction(src);
-  a.reset().setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.setEffectiveWeight(1).play();
-  retiring.delete(a);
-  if(active&&active!==a){active.crossFadeTo(a,fade,false);retiring.set(active,fade);}
-  name=next;active=a;
+  const a=mix.clipAction(src),previous=names.get(name);
+  const locomotion=n=>[clips.run,clips.walk,ready.run,ready.walk].includes(n);
+  const phase=active&&previous&&locomotion(name)&&locomotion(next)?active.time/previous.duration:0;
+  const reverse=shot?.reverse??false;
+  a.reset().setLoop(shot?T.LoopOnce:T.LoopRepeat,shot?1:Infinity);
+  a.clampWhenFinished=!!shot;a.time=reverse?src.duration:phase*src.duration;
+  a.setEffectiveTimeScale(shot?.speed??1).setEffectiveWeight(weights.get(a)??0).play();
+  if(!active||a===active){weights.set(a,1);a.setEffectiveWeight(1);if(!active)blend=null;}
+  else blend={elapsed:0,fade,from:new Map(weights),target:a};
+  name=next;active=a;selectedId=shot?.id??-1;
+ }
+ function updateBlend(dt){
+  if(!blend)return;
+  blend.elapsed+=dt;
+  const t=Math.min(1,blend.elapsed/blend.fade),smooth=t*t*(3-2*t);
+  const {target,from}=blend;
+  for(const a of new Set([...from.keys(),target])){
+   const w=(from.get(a)??0)*(1-smooth)+(a===target?smooth:0);
+   if(t===1&&a!==target){a.stop();weights.delete(a);}
+   else{a.setEffectiveWeight(w);weights.set(a,w);}
+  }
+  if(t===1)blend=null;
  }
  function begin(key,next=[]){
-  const list=[...actions[key],...next];mode=key;const entries=list.map(n=>({n,left:names.get(n).duration,id:sequenceId++}));
-  sequence={entries};return entries.reduce((t,v)=>t+v.left,0);
+  const list=[...actions[key],...next];mode=key;
+  const entries=list.map((n,i)=>{
+   const reverse=key==='draw',speed=reverse?-2:key==='stow'?1.2:1;
+   const source=names.get(n).duration,duration=source/Math.abs(speed);
+   const mark=key==='draw'?{at:(source-.36)/2,event:'sword.draw'}:
+    key==='stow'?{at:.40/1.2,event:'sword.stow'}:key==='swing'&&i===0?{at:.132,event:'sword.contact'}:null;
+   return {n,time:0,duration,reverse,speed,mark,id:sequenceId++};
+  });
+  sequence={entries};return entries.reduce((t,v)=>t+v.duration,0);
  }
  select(clips.idle);
  return {
   animations:source.animations.map(a=>a.name),
-  stats:{bones:21,animations:573,triangles:tri,textures:textures.size},
+  stats:{bones:21,animations:573,triangles:tri,textures:textures.size,height},
+  get swordDrawn(){return grip.drawn;},
+  get guardReady(){return held&&(!sequence||mode==='block');},
+  get canStow(){return grip.drawn&&!held&&!sequence&&!override;},
   preview(n){held=false;sequence=null;mode='';override=names.has(n)?n:'';},
-  guard(on){if(on===held)return;held=on;override='';begin(on?'raise':'lower');},
-  block(){if(held)begin('block');},
-  cancelAction(){held=false;sequence=null;mode='';},
-  action(key){
-   if(held||sequence||!actions[key])return 0;
-   override='';return begin(key,key==='guard'?actions.lower:[]);
+  guard(on){
+   if(on===held)return;held=on;override='';
+   if(!['draw','stow','roll'].includes(mode))begin(on?'raise':'lower');
   },
-  draw(clock,{x,y,z,yaw,moving,running,drop}){
+  block(){if(held&&!['draw','stow','roll'].includes(mode))begin('block');},
+  cancelAction(){held=false;sequence=null;mode='';override='';},
+  action(key){
+   if(held||sequence||!actions[key]||key==='stow'&&!grip.drawn||key==='draw'&&grip.drawn)return 0;
+   override='';return begin(key==='swing'&&!grip.drawn?'draw':key,key==='guard'?actions.lower:[]);
+  },
+  draw(clock,{x,y,z,yaw,moving,running,drop,onEvent}){
    const elapsed=last?Math.min(.10,Math.max(0,clock-last)):0;last=clock;
    if(drop){sequence=null;mode='';}
-   const shot=sequence?.entries[0],wanted=override||(drop?clips.drop:shot?.n||(held?actions.guard[0]:clips[moving?(running?'run':'walk'):'idle']));
-   const changed=Boolean(shot&&shot.id!==selectedId);
-   if(changed)selectedId=shot.id;
-   select(wanted,Boolean(shot),changed,shot?Math.min(.09,Math.max(.03,names.get(wanted).duration*.55)):.13);
-   const swordActive=mode==='swing'&&!!shot||Boolean(override&&actions.swing.includes(override));
-   const shieldActive=held||['raise','lower','guard','block'].includes(mode)&&!!shot||Boolean(override&&Object.values(actions).slice(2).flat().includes(override));
-   if(shot){shot.left-=elapsed;if(shot.left<=0){sequence.entries.shift();if(!sequence.entries.length){sequence=null;mode='';}}}
-   for(const [old,left] of retiring){if(left<=elapsed){old.stop();retiring.delete(old);}else retiring.set(old,left-elapsed);}
-
+   const shot=sequence?.entries[0],locomotion=grip.drawn?ready:clips;
+   const wanted=override||(drop?clips.drop:shot?.n||(held?actions.guard[0]:locomotion[moving?(running?'run':'walk'):'idle']));
+   const shotStarted=shot&&shot.id!==selectedId;
+   select(wanted,override?null:shot,shot?Math.min(.10,Math.max(.045,shot.duration*.5)):.17);
+   const dt=shotStarted?0:elapsed;
+   if(shotStarted&&mode==='swing'&&shot.n===actions.swing[0])onEvent?.('sword.swish');
+   if(shot&&advanceShot(shot,dt,event=>{grip.transfer(event);onEvent?.(event);})){
+    sequence.entries.shift();if(!sequence.entries.length){sequence=null;mode='';}
+   }
+   updateBlend(elapsed);
+   const swordActive=override?actions.swing.includes(override)||Object.values(ready).includes(override):grip.drawn;
+   const shieldActive=held||['raise','lower','guard','block'].includes(mode)&&!!shot||
+    Boolean(override&&['raise','lower','guard','block'].some(k=>actions[k].includes(override)));
    // Keep the imported clips as authored; remove only X/Z root translation
    // at the bridge so gameplay's accepted walk is the only position source.
-   mix.update(elapsed);root.updateMatrixWorld(true);
+   mix.update(dt);root.updateMatrixWorld(true);
    origin.getWorldPosition(B);
    const cx=B.x-startX,cz=B.z-startZ;
    const sy=Math.sin(yaw),cy=Math.cos(yaw);floor=Infinity;
@@ -135,7 +176,7 @@ export async function importYoungLink(gl,program,attributes,restore){
     gl.drawArrays(gl.TRIANGLES,a.start,a.count);
    }
    gl.uniform1f(use,0);gl.disableVertexAttribArray(coord);gl.activeTexture(gl.TEXTURE0);restore();tick++;
-   return {clip:name,floor:y,frames:tick};
+   return {clip:name,floor:y,frames:tick,swordDrawn:grip.drawn,phase:mode||'locomotion'};
   }
  };
 }

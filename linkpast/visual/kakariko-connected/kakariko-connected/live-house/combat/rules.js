@@ -4,7 +4,7 @@ function createSparring(target){
  const facing=(p,yaw,reach,cos)=>{const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);return d<=reach&&Math.abs(p.y-target.y)<.55&&(d<.06||(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/d>=cos);};
  const done=()=>hits>=3&&blocks>=2;
  return {
-  queue(now){if(due||done())return false;due=now+132;return true;},
+  queue(now,delay=132){if(due||done())return false;due=now+delay;return true;},
   cancelSwing(){due=0;},
   suspend(){due=0;windup=0;next=0;},
   status(now){return {hits,blocks,hearts,telegraph:windup>now,flash:flash>now,result,done:done()};},

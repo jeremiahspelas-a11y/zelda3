@@ -1,0 +1,7 @@
+# Kakariko tree shapes
+
+Reference: the original 1024² village map used by the existing overlay. Inspect the isolated green tree left of the north hall (roughly source pixels x=347–419, y=122–209), and the first cherry in the two-column garden east of the weathercock (x=638–673, y=349–387). They have different branch silhouettes, not merely different palettes. The green canopy is rounded with uneven concentric crowns and dark edges, and its trunk splays into several blunt roots. The cherry has a pink flower-like crown over finer split stems.
+
+The shared procedural kit translates the green sprite into a continuous rounded crown with nested raised rings and broad flared buttresses, and the cherry into its own irregular petaled canopy above four visible branches. Cherries are 52% taller, with wider crowns where spacing permits. The model geometry and palette are newly authored; the source pixel maps stay private. The exact existing trunk ground anchors and tree IDs are retained. Village movement uses the existing solid trunk bounds with the new visible trunk vertices, while connected regions keep their authored ROM ground blockers. The forest instance uses the same green shape at lower radial resolution.
+
+Run `node kakariko-connected/live-house/environment/village-trees-test.mjs` to verify retained anchors/IDs, watertight meshes, cherry growth, a thicker green trunk silhouette than cherry, visible trunk collision, and crown spacing.

@@ -21,7 +21,7 @@ const ocarinaReadout=document.createElement('span');
  loadYoungLink=()=>{
  if(ocarinaState!=='waiting')return;
  ocarinaState='loading';window.linkRigVerification={state:ocarinaState};b.textContent='Loading Young Link…';b.disabled=true;
- import('./young/actor.js').then(m=>m.importYoungLink(gl,p,attr,bindMain)).then(a=>{
+ import('./young/actor.js').then(m=>m.importYoungLink(gl,p,attr,bindMain,LINK_PROFILE.height)).then(a=>{
   ocarinaActor=a;touchActor=a;ocarinaState='ready';window.linkRigVerification={state:ocarinaState,...a.stats};
   const find=(k)=>a.animations.find(n=>n.endsWith(k));
   const favorites=[['Idle','_normal_wait_free'],['Walk','_normal_walk_free'],['Run','_normal_run_free'],['Roll','_normal_landing_roll_free'],['Sword swing','_fighter_normal_kiru'],['Guard','_fighter_normal_defense_wait']];

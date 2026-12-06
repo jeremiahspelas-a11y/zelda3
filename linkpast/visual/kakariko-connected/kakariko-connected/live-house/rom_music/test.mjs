@@ -42,3 +42,18 @@ test('a late download cannot overwrite a return to the current cue',async()=>{
  player.choose(2);player.choose(7);tasks.get('track-02.opus')(0);await tick();
  assert.equal(player.status().played,7);assert.equal(sources.length,1);
 });
+test('original effects use an independent bus and only play validated, enabled cues',async()=>{
+ const makeFx=vm.runInNewContext(fs.readFileSync(new URL('effects.js',import.meta.url),'utf8')+';makeRomEffects;');
+ const manifestFx=JSON.parse(fs.readFileSync(new URL('effects.json',dir)));
+ const cues=manifestFx.cues;
+ assert.equal(manifestFx.romSha1,manifest.romSha1);
+ assert.deepEqual(Object.values(cues).map(r=>[r.apuPort,r.command]),[[2,1],[2,6]]);
+ assert.notEqual(cues['sword.swish'].pcmHash,cues['shield.block'].pcmHash);
+ const {ctx,sources}=harness(),effects=makeFx(ctx,cues,async file=>{
+  const d=fs.readFileSync(new URL(file,dir));assert.ok(d.length>300);assert.equal(d.subarray(0,4).toString(),'OggS');return d;
+ });
+ await effects.preload();assert.equal(effects.play('sword.swish'),false);
+ await ctx.resume();assert.equal(effects.play('sword.draw'),false);assert.equal(effects.play('sword.swish'),true);
+ effects.setEnabled(false);assert.equal(effects.play('shield.block'),false);
+ effects.setEnabled(true);assert.equal(effects.play('shield.block'),true);assert.equal(sources.length,2);
+});

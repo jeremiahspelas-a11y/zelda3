@@ -1,7 +1,7 @@
 /* Sweeper Lady: an in-place room in the unchanged village coordinate system. */
 // One scale reference for the on-screen rig, floor correction, and door checks.
-// Model source remains 1.50 m; this effective size is for the current placeholder only.
-const LINK_PROFILE=Object.freeze({scale:.84,height:1.26,walkHeight:1.30,halfWidth:.482,headRadius:.425});
+// The town keeps its adult door frame; the in-game child model is 75% of the prior pass.
+const LINK_PROFILE=Object.freeze({scale:.63,height:.945,walkHeight:.975,halfWidth:.3615,headRadius:.31875});
 const nativeHouse=(()=>{
  const fit=SWEEPER_FIT,[main,annex]=fit.shells;
  const mid=-6.97,front=main.z1,seam=main.x1,join=fit.join;

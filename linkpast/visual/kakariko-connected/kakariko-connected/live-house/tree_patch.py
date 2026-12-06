@@ -50,7 +50,31 @@ def reuse_trees(s,out):
     start=s.index('   // Native canopy pattern')
     end=s.index('   annexArchitecture',start)
     s=s[:start]+'   drawSharedTrees(s,v);\n'+s[end:]
-    at=s.index(' function geom(s){')
+    # Declare the shared kit at script scope and rebuild only the tree meshes
+    # before the normal, static shadow and trunk collision buffers are built.
+    # All part IDs, anchors, building geometry and ROM tile blockers survive.
+    after=" // V32: split actual sill boxes"
     module=Path(__file__).with_name('environment')/'village-trees.js'
-    s=s[:at]+module.read_text()+'\n'+s[at:]
+    art=module.read_text()
+    start=art.index(' let treeAssets,treeLayouts;')
+    at=s.index(' function geom(s){')
+    s=s[:at]+art[start:]+'\n'+s[at:]
+    assert s.count(after)==1
+    s=s.replace(after,art[:start]+"""
+ const treeArtStatus=updateVillageTrees(data.parts);
+ const liveVillageTrees=villageTreeParts(data.parts);
+ window.treeArtStatus=()=>({...treeArtStatus,spacing:auditTreeSpacing()});
+"""+after,1)
+    # Keep per-vertex palette modulation on the solid/sculpted tree's lobes.
+    a="let roofCaps=0;for(const [id,[name,v,f,c]] of data.parts.entries())"
+    b="...renderColor.map(x=>x/255)"
+    assert s.count(a)==s.count(b)==1
+    s=s.replace(a,"let roofCaps=0;for(const [id,[name,v,f,c,treeColors,treeMaterials]] of data.parts.entries())",1)
+    s=s.replace(b,"...(treeColors?.[i]??renderColor).map(x=>x/255)",1)
+    a=":material(name,c),...vn);}}ranges.push"
+    assert s.count(a)==1
+    s=s.replace(a,":treeMaterials?.[i]??material(name,c),...vn);}}ranges.push",1)
+    a="x=(Math.min(...vx)+Math.max(...vx))/2,z=(Math.min(...vz)+Math.max(...vz))/2;let r=0;"
+    assert s.count(a)==1
+    s=s.replace(a,"x=p[6]?.[0]??(Math.min(...vx)+Math.max(...vx))/2,z=p[6]?.[2]??(Math.min(...vz)+Math.max(...vz))/2;let r=0;",1)
     return s

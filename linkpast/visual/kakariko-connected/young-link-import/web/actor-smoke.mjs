@@ -1,0 +1,61 @@
+// Real Three.js mixer + ROM-derived GLB, no UI. WebGL transport and bitmap decoding
+// are stubbed only here; the renderer's branch/draw counts are still exercised.
+import assert from 'node:assert/strict';
+import {cp,mkdtemp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const source=new URL('../../kakariko-reference/private-site/dist/connected-village/young/',import.meta.url);
+const tmp=await mkdtemp(join(tmpdir(),'kakariko-actor-'));
+try{
+ await cp(source,tmp,{recursive:true});
+ await writeFile(join(tmp,'package.json'),'{"type":"module"}');
+ const alias=join(tmp,'node_modules/three');await mkdir(alias,{recursive:true});
+ for(const rel of ['three.module.min.js','three.core.min.js'])await cp(join(tmp,'vendor',rel),join(alias,rel));
+ await writeFile(join(alias,'package.json'),'{"type":"module","exports":"./three.module.min.js"}');
+ const nativeFetch=globalThis.fetch;
+ globalThis.fetch=async (input,opts)=>{
+  const url=input.url??input.toString();
+  return url.startsWith('file:')?new Response(await readFile(new URL(url))):nativeFetch(input,opts);
+ };
+ globalThis.self=globalThis;
+ globalThis.createImageBitmap=async()=>({width:64,height:64});
+ globalThis.ProgressEvent=class{constructor(type,props){Object.assign(this,{type,...props});}};
+ let triangles=0;
+ const gl=new Proxy({drawArrays(m,start,verts){triangles+=verts/3;},getAttribLocation(){return 4;}},{
+  get(obj,key){return obj[key]??(/^[A-Z]/.test(key)?0:()=>({}));}
+ });
+ const {importYoungLink}=await import(pathToFileURL(join(tmp,'actor.js')).href);
+ const actor=await importYoungLink(gl,{},[],()=>{},.945);
+ assert.equal(actor.stats.height,.945);
+ assert.equal(actor.stats.animations,573);
+ let clock=1,info;
+ const events=[];
+ function advance(seconds,opts={}){
+  for(let i=0;i<Math.ceil(seconds*30);i++){
+   clock+=1/30;triangles=0;
+   info=actor.draw(clock,{x:0,y:0,z:0,yaw:0,moving:false,running:false,drop:false,onEvent:e=>events.push(e),...opts});
+  }
+  return info;
+ }
+ const stowedClip=advance(.1).clip,stowedTriangles=triangles;
+ assert.equal(actor.swordDrawn,false);
+ assert(actor.action('swing')>0);advance(.1);assert.equal(actor.swordDrawn,false);
+ const heldClip=advance(.5).clip,drawnTriangles=triangles;
+ assert.equal(actor.swordDrawn,true);assert.equal(actor.canStow,true);
+ assert.notEqual(heldClip,stowedClip);assert(drawnTriangles>stowedTriangles);
+ assert.match(advance(.26,{moving:true}).clip,/normal_walk$/);
+ assert.match(advance(.25,{moving:true,running:true}).clip,/fighter_run$/);
+ assert.equal(triangles,drawnTriangles);
+ assert(actor.action('swing')>0);advance(.55);
+ assert.deepEqual(events,['sword.draw','sword.swish','sword.contact']);
+ assert.equal(triangles,drawnTriangles);
+ actor.guard(true);advance(.85);assert.equal(actor.guardReady,true);
+ assert(triangles>drawnTriangles);actor.guard(false);advance(.85);assert.equal(triangles,drawnTriangles);
+ assert(actor.action('stow')>0);advance(.12);actor.cancelAction();
+ advance(.24);assert.equal(actor.canStow,true);assert.equal(triangles,drawnTriangles);
+ assert(actor.action('stow')>0);advance(.85);
+ assert.equal(actor.canStow,false);assert.equal(triangles,stowedTriangles);
+ assert.deepEqual(events,['sword.draw','sword.swish','sword.contact','sword.stow']);
+ console.log('Real GLB/mixer passed: draw, carry during walk/run, slash, guard, interrupted stow, and completed stow.');
+}finally{await rm(tmp,{recursive:true,force:true});}

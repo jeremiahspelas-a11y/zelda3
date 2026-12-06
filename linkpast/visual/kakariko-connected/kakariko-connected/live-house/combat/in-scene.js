@@ -23,9 +23,9 @@
   if(!trainingVisible()){trainingHud.hidden=true;training?.rules.suspend();return;}
   if(!touchActor){trainingHud.hidden=false;if(trainingHud.textContent!=='Loading Young Link for practice…')trainingHud.textContent='Loading Young Link for practice…';return;}
   const w={...walker,y:visualHeight(walker)};
-  training.rules.tick(now,w,linkYaw,!walker.drop&&(guardPointer!==null||now<keyboardGuardUntil));
+  training.rules.tick(now,w,linkYaw,!walker.drop&&touchActor.guardReady);
   const a=training.rules.status(now);
-  if(trainingState&&a.blocks>trainingState.blocks)touchActor?.block();
+  if(trainingState&&a.blocks>trainingState.blocks){touchActor?.block();linkEvent('shield.block');}
   trainingState=a;
   const summary=a.done?'Drill complete · 3 hits and 2 blocks. Restart from Start.':
    a.telegraph?'Incoming! Hold R':'Sparring · Sword '+a.hits+'/3 · Blocks '+a.blocks+'/2 · Hearts '+a.hearts+'/3'+(a.result?' · '+a.result:'');
