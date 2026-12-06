@@ -1,0 +1,10 @@
+# Light World prop audit
+
+Run `python kakariko-connected/live-house/overworld/rom_objects.py --out /tmp/light-props-review` in the private working tree. This is an inspection tool, not a game patch. Do not publish its generated coordinates, images, collision data or ROM input to GitHub.
+
+* Source background map: ROM Map32 → Map16 → Map8, preserving original art tile IDs and their independent interaction behavior. Test each single block or multi-block pattern and compare the decoded collision grid byte-for-byte against the registered 64-screen build. The original game keys its lift/hammer logic on distinct Map16 patterns. A rock pile is one 2-by-2 pattern, not four rocks. Counts are initial placements, not a statement about the current game state.
+* Layout uses global atlas pixels, not the logical owner's local tile coordinate. Record the native block center independently from the center of the 3D ground contact. The latter still needs a per-family pivot and local height. Props never move a walkable corridor on their own.
+* A railing candidate requires the known Kakariko post signature in both ROM tile words and sprite pixels. A rail requires two confirmed post candidates and visible rail pixels between them, separately for each direction. Collision at the rail center is stored for review, not used as evidence that a plank exists. Other stone or wood styles still need templates; don't use these counts as totals for all fences/walls.
+* The existing tree scan and root fits are separate. Do not count decorative background foliage as liftable bushes. Spawn tables vary by story phase and should be kept separate from scenery; secret records identify what is revealed rather than the visual prop. Some entrances and obstacles change during play.
+
+This audited 970 exact ROM background placements across eight families: 794 bushes, 22 dry bushes, 87 light liftable rocks, 25 dark liftable rocks, 19 signs, 13 large light boulders, two large dark boulders and eight rock piles. One reusable fence family yielded 458 post and 265 connector candidates. These aren't yet new 3D placements.
