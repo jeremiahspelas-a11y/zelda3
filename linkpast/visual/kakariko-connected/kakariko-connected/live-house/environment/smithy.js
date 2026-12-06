@@ -13,17 +13,26 @@
   }
  }
  function smithyToeAt(x){return smithyProfileAt(x,SMITHY_MODULE.cliff.toeLine)[0];}
- function smithyFaceWeight(X){return smooth((X-8)/.75)*(1-smooth((X-26.5)/.75));}
- function smithyHeight(x,z,bankSide,stairSide){
+ function smithyFaceWeight(X){return smooth((X-2)/.7);}
+ function smithyEastAt(z){return smithyProfileAt(z,SMITHY_MODULE.cliff.eastBank);}
+ function smithyRimRadius(x){
+  const [a,,b]=SMITHY_MODULE.stairs[0],c=SMITHY_MODULE.cave.door[0];
+  const seam=Math.min(Math.abs(x-a),Math.abs(x-b),Math.abs(x-c+.55),Math.abs(x-c-.55));
+  return SMITHY_MODULE.cliff.rimRadius*smooth(seam/.42);
+ }
+ function smithyRoundDepth(inland,r){
+  const d=Math.max(0,Math.min(r,inland));return r-Math.sqrt(Math.max(0,r*r-(r-d)**2));
+ }
+ function smithyHeight(x,z,bankSide,stairSide,landOnly){
   const X=x-32,a=SMITHY_MODULE.stairs[0],h=1.16;
   if((stairSide??(X>=a[0]&&X<=a[2]))&&z>=a[1]&&z<=a[3])return smithyStairGrade(z);
   const edge=X<7.8?9.65:X<11.75?9.65+(X-7.8)*.637:X<21.1?12.16:Math.max(9.25,12.16-(X-21.1)*.57);
-  const crest=h*smooth((X-.37)/1.30)*(1-smooth((X-26.65)/2.2));
+  const crest=h*smooth((X-.37)/1.30);
   const weight=smithyFaceWeight(X),above=bankSide??z<smithyToeAt(X);
   const top=crest*((1-weight)*(1-smooth((z-edge)/2.38))+weight*Number(above));
   const tx=Math.max(0,Math.min(63,Math.floor(X*2))),tz=Math.max(0,Math.min(63,Math.floor(z*2)));
   const k=SMITHY_BITS[tz*64+tx];
-  return k===8?-.49:k===9?-.18:top;
+  return !landOnly&&k===8?-.49:!landOnly&&k===9?-.18:top;
  }
  function smithyShaft(s,x,z){
   return SMITHY_MODULE.pits.some(({box:[l,t,r,b]})=>x>s.ox+l+1e-7&&x<s.ox+r-1e-7&&z>s.oz+t+1e-7&&z<s.oz+b-1e-7);
@@ -46,17 +55,24 @@
  // Area-owned projected dirt tiles are the face in the 2.5D view,
  // not a corridor-width invisible blocker on the lower 3D ground.
  function smithyFaceRun(X){
-  return X>=8.45&&X<26.85&&(X<13||X>=15);
+  return X>=2.48&&X<28.50&&(X<13||X>=15);
  }
  function smithyProjectedFace(s,x,z,k){
   const X=x-s.ox,Z=z-s.oz;
-  if(s.type!=='area'||s.id!==34||!smithyFaceRun(X))return false;
+  if(s.type!=='area'||s.id!==34)return false;
+  const projected=k===1||k===2||k>=0x28&&k<=0x2f||k>=0x10&&k<=0x13||k>=0x18&&k<=0x1b;
+  if(!projected)return false;
+  if(Z>=0&&Z<=21.35){
+   const [x]=smithyEastAt(Z);
+   if(X>x-1.8&&X<=x+.14)return true;
+  }
+  if(!smithyFaceRun(X))return false;
   const crest=smithyProfileAt(X,SMITHY_MODULE.cliff.crestLine)[0];
   const cellX=Math.floor(X*2)*.5,cellZ=Math.floor(Z*2)*.5;
   const toe=Math.max(smithyToeAt(cellX),smithyToeAt(cellX+.5));
   // A native half-tile can straddle a diagonal. Release its projected
   // cliff flag on both sides and use the fitted wall instead.
-  return cellZ+.5>=crest-.17&&cellZ<toe-1e-8&&(k===1||k===2||k>=0x28&&k<=0x2f||k>=0x10&&k<=0x13||k>=0x18&&k<=0x1b);
+  return cellZ+.5>=crest-.17&&cellZ<toe-1e-8;
  }
  let heldSmithyLedge=null;
  function smithyTransition(s,p,x,z,dx,dz){
@@ -162,7 +178,7 @@
   // same grid and profile stations as the top/bottom terrain surfaces.
   const face=(a,b)=>{
    const A=s.ox+a,B=s.ox+b,u=smithyToeAt(a),v=smithyToeAt(b);
-   const hi=(X,Z)=>smithyLocalHeight(X,Z,true,false)-.022,lo=(X,Z)=>smithyLocalHeight(X,Z,false,false)-.022;
+   const hi=(X,Z)=>smithyLocalHeight(X,Z,true,false,X>=59.7)-.022-smithyRimRadius(X-s.ox),lo=(X,Z)=>smithyLocalHeight(X,Z,false,false,X>=59.7)-.022;
    const k=Math.hypot(B-A,v-u);
    put([[A,lo(A,u),u],[B,lo(B,v),v],[B,hi(B,v),v],[A,hi(A,u),u]],[(u-v)/k,0,(B-A)/k],rock,11);
   };
@@ -178,6 +194,39 @@
     }
     cuts.sort((a,b)=>a-b);
     for(let k=1;k<cuts.length;k++)if(cuts[k]-cuts[k-1]>1e-8)face(cuts[k-1],cuts[k]);
+   }
+  }
+  // Follow the connected east toe down beside the river. Its foot
+  // tucks below the same flat water plane, never over it.
+  const east=SMITHY_MODULE.cliff.eastBank,river=HYDRO.surfaces[4]-.11;
+  for(let i=1;i<east.length;i++){
+   const [a,x]=east[i-1],[b,X]=east[i],knots=[a,b];
+   for(let t=(Math.floor(a*2)+1)/2;t<b-1e-8;t+=.5)knots.push(t);
+   for(let q=(Math.floor(Math.min(x,X)*2)+1)/2;q<Math.max(x,X)-1e-8;q+=.5)
+    knots.push(a+(q-x)/(X-x)*(b-a));
+   knots.sort((a,b)=>a-b);
+   for(let j=1;j<knots.length;j++){
+    const z=knots[j-1],Z=knots[j],u=s.ox+smithyEastAt(z)[0],v=s.ox+smithyEastAt(Z)[0];
+    const L=Math.hypot(Z-z,v-u);
+    if(L<1e-8)continue;
+    const top=(x,z,side)=>{
+     const end=Math.min(1,Math.max(0,(east.at(-1)[0]-z)/.85));
+     const h=z<.01?areaHeight(s,x,z):smithyLocalHeight(x,z,side,false,true);
+     return h-.022-SMITHY_MODULE.cliff.rimRadius*end;
+    };
+    // At the junction the plateau and yard are distinct vertical levels.
+    const upper=(z+Z)*.5<12;
+    const low=z=>river+(0-river)*(1-smooth((east.at(-1)[0]-z)/.9));
+    put([[u,low(z),z],[u,top(u,z,upper),z],[v,top(v,Z,upper),Z],[v,low(Z),Z]],[(Z-z)/L,0,(u-v)/L],rock,11);
+    // A diagonal can sit just inboard of a native half-tile water edge.
+    // Dark submerged rock joins them under the registered water surface.
+    const row=Math.floor((z+Z)*1.0);
+    let wet=null;
+    for(let k=52;k<64;k++)if(basinAt(34,k,row)===4){wet=s.ox+k*.5+.025;break;}
+    if(wet!==null&&wet>Math.min(u,v)+.02){
+     const U=Math.max(wet,u),V=Math.max(wet,v);
+     put([[u,low(z),z],[v,low(Z),Z],[V,low(Z),Z],[U,low(z),z]],[0,1,0],inside,11);
+    }
    }
   }
   // Open portal: real floor, sidewalls, barrel vault; no exterior back-card.

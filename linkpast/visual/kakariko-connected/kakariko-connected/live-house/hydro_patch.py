@@ -30,13 +30,17 @@ def stitch_surfaces(s):
         nonlocal s
         assert s.count(a)==1,(a[:110],s.count(a))
         s=s.replace(a,b,1)
+    # Allow smooth vertex tint on the existing water lattice: no new primitives.
+    one("v.push(...q[i],...col,k,...n);", "v.push(...q[i],...(typeof col==='function'?col(i):col),k,...n);")
+    # Preserve the original kind-6 lake SFX shading everywhere except the Smithy.
+    one("t=.94+.09*noise(world.xz*6.0);}", "t=.94+.09*noise(world.xz*6.0);\n"+(here/'environment'/'smithy-water.glsl').read_text()+"}")
     d=water_data()
     one('const EAST_IDS=new Set([18,26]), EAST_WATER_Y=1.46;',
         'const EAST_IDS=new Set([18,26]);\nconst HYDRO='+json.dumps(d,separators=(',',':'))+';')
     start=s.index(' function eastHeight(')
     end=s.index('   if(s.id!==18)return;',start)
     s=s[:start]+(here/'environment'/'shoreline.js').read_text()+'\n function eastDetails(s,v,put,box){\n   if(!EAST_IDS.has(s.id))return;\n   drawDrainage(s,put);\n'+s[end:]
-    one(' function smithyHeight(x,z,bankSide,stairSide){',' function smithyLocalHeight(x,z,bankSide,stairSide){')
+    one(' function smithyHeight(x,z,bankSide,stairSide,landOnly){',' function smithyLocalHeight(x,z,bankSide,stairSide,landOnly){')
     one(' let heldSmithyLedge=null;', ''' function smithyHeight(x,z){
   if(z===0)return eastHeight(x,0);
   const X=Math.floor((x-32)*2),Z=Math.floor(z*2),id=basinAt(34,X,Z);

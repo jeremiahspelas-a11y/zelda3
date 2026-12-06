@@ -42,8 +42,8 @@ function smithyPropLayout(grid){
   if(group===2)pts=pts.map((_,i)=>[15.64+(18.25-15.64)*i/(pts.length-1),postCenter]);
   for(let i=0;i<pts.length;i++){
    const [x,z]=pts[i],key=x.toFixed(3)+','+z.toFixed(3);
-   if(!postKeys.has(key)){postKeys.add(key);layout.posts.push([x,z]);addDisc(x,z,.17,.58);}
-   if(i){const rail={a:pts[i-1],b:pts[i],r:.085,h:.46};layout.fences.push(rail);layout.solid.push(rail);}
+   if(!postKeys.has(key)){postKeys.add(key);layout.posts.push([x,z]);addDisc(x,z,.127,.845);}
+   if(i){const rail={a:pts[i-1],b:pts[i],r:.056,h:.536};layout.fences.push(rail);layout.solid.push(rail);}
   }
  }
  for(let j=0;j<64;j+=2)for(let i=0;i<64;i+=2){
@@ -138,17 +138,13 @@ function smithyProps(s,v,put,box){
   const last=rings.at(-1);
   for(let i=1;i<segments-1;i++){const a=point(last,0),b=point(last,i+1),c=point(last,i);for(const p of [a,b,c])v.push(...p,...col,mat,0,1,0);}
  }
- function rail(a,b){
-  const [x,z]=a,[p,q]=b,d=Math.hypot(p-x,q-z),i=-(q-z)/d*.082,j=(p-x)/d*.082;
-  function point(w,h,sign){const X=x+w*(p-x),Z=z+w*(q-z);return [s.ox+X+i*sign,height(X,Z)+h,s.oz+Z+j*sign];}
-  for(const [h,H] of [[.15,.255],[.31,.414]])for(const [col,xyz] of [
-   [shadow,[[0,h,-1],[1,h,-1],[1,H,-1],[0,H,-1]]],
-   [timber,[[1,h,1],[0,h,1],[0,H,1],[1,H,1]]],
-   [warm,[[0,H,-1],[1,H,-1],[1,H,1],[0,H,1]]]
-  ]){const q=xyz.map(a=>point(...a));put(q,N(...q),col,5);}
- }
- for(const q of L.fences)rail(q.a,q.b);
- for(const [x,z] of L.posts)rad(x,z,height(x,z)-.026,[[0,.158],[.45,.151],[.54,.136],[.59,.095]],8,warm,5,x*52+z);
+ // Invert the shared village kit's pixel-anchor transform. The surveyed
+ // world positions remain authoritative for both the wood and its collider.
+ const pixel=([x,z])=>[16*x-4,16*z-13];
+ const timberKit=environmentKit(s,{
+  posts:L.posts.map(pixel),rails:L.fences.map(q=>[pixel(q.a),pixel(q.b)])
+ },v,put,box);
+ timberKit.fence();
  if(!smithyBushKit&&typeof villageBushKit==='function'&&data.parts.some(p=>p[7]==='us-rom-bush'&&p[2].length))smithyBushKit=villageBushKit(data.parts);
  const shrub=environmentKit(s,null,v,put,box);
  for(const {x,z,r,key} of L.bushes){

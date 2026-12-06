@@ -1,4 +1,5 @@
-# Smithy vertical diagonal returns
-- Trace the lower edge of the main cliff in the registered source footprint, including both sloping-in-plan returns. Its middle still meets the original stairs, cave and well. Clip both terrain surfaces to the very same continuous line, and extrude upward with no sideways tilt. Remove the superseded slope meshes in that run.
-- Use the same line for Link collision and for fitting the upper posts around the angled return. Release only the projected cliff flags within the scoped footprint; keep props and adjoining areas intact.
-- Verify source-aligned angled segments with horizontal face normals, exact shared upper/lower terrain vertices, Link walk-up and no reverse climb, and the existing Smithy routes. Android device play not verified.
+# Smithy rounded rim and creek return
+- Follow the lower source trace across the western shoulder and around the eastern creek. Connect the return into the main wall; keep the wall plumb and round only the thin upper rim into the turf. A submerged rock foot closes half-tile gaps by the angled shore.
+- Reuse Kakariko fence timber at the recorded post anchors. Physical contacts use the visible post and rail widths; original stair and well approaches remain open.
+- Render Smithy creek with lighter banks, darker depth tint and animated ripples. Do not change water level, wet cells, lake shader appearance, or collision classes.
+- Automated geometry, water footprint, fence, movement and shader checks. Android device play not verified.

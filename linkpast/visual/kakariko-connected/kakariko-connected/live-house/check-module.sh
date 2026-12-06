@@ -11,6 +11,7 @@ if [ "$#" -gt 0 ]; then python kakariko-connected/live-house/evidence/gate.py "$
 python kakariko-connected/live-house/shader-smoke.py
 node kakariko-connected/atlas/verify-world.mjs
 node kakariko-connected/live-house/environment/smithy-props-test.mjs
+node kakariko-connected/live-house/environment/smithy-water-test.mjs
 node kakariko-connected/live-house/edge-test.mjs
 node kakariko-connected/live-house/test.mjs
 node kakariko-connected/live-house/collision/test.mjs

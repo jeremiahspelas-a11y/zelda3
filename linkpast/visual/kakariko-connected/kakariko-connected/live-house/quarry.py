@@ -122,7 +122,9 @@ def apply_quarry(s,out):
     one("for(const [i,j] of config.stumps){\n    const [x,z]=local(i,j),y=sample(x,z);","for(const [i,j] of config.stumps){\n    const [x,z]=local(i,j),y=sample(x,z);if(quarryInterior(x,z))continue;")
     # Block the new rim conservatively with the same outline as the renderer.
     one("function eastBlocked(s,k){", """function quarryFoot(s,x,z){
-  return s.type==='area'&&(s.id===26||s.id===34)&&quarryInterior(x,z);
+  if(s.type!=='area')return false;
+  if(s.id===34&&z>=s.oz&&z<s.oz+SMITHY_MODULE.cliff.eastBank.at(-1)[0]&&x>=s.ox+smithyEastAt(z-s.oz)[0])return true;
+  return (s.id===26||s.id===34)&&quarryInterior(x,z);
  }
  function eastBlocked(s,k){""")
     one("if(hard(k,s.type==='room')||eastBlocked(s,k))return null;","if(((hard(k,s.type==='room')||eastBlocked(s,k))&&!smithyProjectedFace(s,x+dx,z+dz,k)&&!smithyPropMasksTile(s,x+dx,z+dz,k))||quarryFoot(s,x+dx,z+dz))return null;")

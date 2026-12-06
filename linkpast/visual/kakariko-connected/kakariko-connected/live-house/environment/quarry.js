@@ -26,6 +26,7 @@
  function emitQuarryGround(s,v,put,mat){
   const zz=Array.from({length:65},(_,i)=>s.oz+i*.5);
   for(const [z] of QUARRY_RENDER)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
+  if(s.id===34)for(const [z] of SMITHY_MODULE.cliff.eastBank)if(!zz.includes(z))zz.push(z);
   zz.sort((a,b)=>a-b);
   const xx=Array.from({length:65},(_,i)=>s.ox+i*.5);
   if(s.id===34)for(const [u] of SMITHY_MODULE.cliff.toeLine)if(!xx.includes(s.ox+u))xx.push(s.ox+u);
@@ -43,8 +44,11 @@
    return result;
   }
   function h(x,z,bankSide,stairSide){
-   if(s.id===34&&x>=40&&x<=59.25&&z>=10&&z<=16&&bankSide!==undefined)
-    return smithyLocalHeight(x,z,bankSide,stairSide)-.022;
+   if(s.id===34&&x>=34&&z>=9&&z<=17&&bankSide!==undefined){
+    const X=x-s.ox,[toe,slope]=smithyProfileAt(X,SMITHY_MODULE.cliff.toeLine);
+    const r=stairSide?0:smithyRimRadius(X);
+    return smithyLocalHeight(x,z,bankSide,stairSide,x>=59.7)-.022-(bankSide?smithyRoundDepth((toe-z)/Math.hypot(1,slope),r):0);
+   }
    const R=quarryAt(z,QUARRY_RENDER),N=quarryAt(z);
    if(!R||!N)return areaHeight(s,x,z)-.022;
    const d=Math.max(0,x-R[0]),f=1-smooth(d/1.1);
@@ -56,9 +60,9 @@
   // neighbor gives the turf a dark zig-zag without changing its triangles.
   const dry=(x,z)=>h(Math.max(x,quarryAt(z,QUARRY_RENDER)?.[0]??x),z);
   const cache=new Map();
-  function vertex(x,z,bankSide,stairSide){
+  function vertex(x,z,bankSide,stairSide,eastSide){
    const onFace=s.id===34&&Math.abs(z-smithyToeAt(x-s.ox))<1e-8&&smithyFaceWeight(x-s.ox)>0;
-   const key=x+'/'+z+(s.id===34?'/'+bankSide+'/'+stairSide:'');
+   const key=x+'/'+z+(s.id===34?'/'+bankSide+'/'+stairSide+'/'+eastSide:'');
    if(cache.has(key))return cache.get(key);
    // The terrain on each side is flat here. A centered normal probe
    // crossing the height discontinuity makes a fake stepped shadow.
@@ -68,7 +72,24 @@
    const n=[dry(x0,z)-dry(x+.14,z),x+.14-x0,
     (dry(x,z-.14)-dry(x,z+.14))*(x+.14-x0)/.28];
    const d=Math.hypot(...n)||1;
-   const packed=[x,h(x,z,bankSide,stairSide),z,1,1,1,mat,...(onFace||insideLip?[0,1,0]:n.map(k=>k/d))];
+   let Y=h(x,z,bankSide,stairSide),normal=onFace||insideLip?[0,1,0]:n.map(k=>k/d);
+   const polish=(inland,r,ax,az)=>{
+    if(r>0&&inland>=-1e-6&&inland<r){
+     const t=Math.min(1,1-inland/r);normal=[ax*t,Math.sqrt(1-t*t),az*t];
+    }
+   };
+   if(insideLip&&bankSide&&!stairSide){
+    const [toe,slope]=smithyProfileAt(x-s.ox,SMITHY_MODULE.cliff.toeLine),d=Math.hypot(1,slope);
+    polish((toe-z)/d,smithyRimRadius(x-s.ox),-slope/d,1/d);
+   }
+   if(eastSide){
+    const [toe,slope]=smithyEastAt(z),end=Math.min(1,Math.max(0,(SMITHY_MODULE.cliff.eastBank.at(-1)[0]-z)/.85)),d=Math.hypot(1,slope);
+    if(Math.abs(x-(s.ox+toe))<.18&&z>=.01)Y=smithyLocalHeight(x,z,bankSide,false,true)-.022;
+    const dist=(s.ox+toe-x)/d, r=SMITHY_MODULE.cliff.rimRadius*end;
+    Y-=smithyRoundDepth(dist,r);
+    polish(dist,r,1/d,-slope/d);
+   }
+   const packed=[x,Y,z,1,1,1,mat,...normal];
    cache.set(key,packed);return packed;
   }
   for(let j=0;j<zz.length-1;j++){
@@ -77,18 +98,31 @@
     const x=xx[i],X=xx[i+1];
     if(X<=Math.min(A,B)||s.id===34&&smithyShaft(s,(x+X)*.5,(z+Z)*.5))continue;
     const q=[[x,z],[x,Z],[X,Z],[X,z]];
-    const outline=clip(q,([a,b])=>a-(A+(B-A)*(b-z)/(Z-z)));
+    let outline=clip(q,([a,b])=>a-(A+(B-A)*(b-z)/(Z-z)));
+    const east=s.id===34&&Z<=SMITHY_MODULE.cliff.eastBank.at(-1)[0]&&X>s.ox+26;
+    const eDist=([x,z])=>s.ox+smithyEastAt(z)[0]-x;
+    if(east)outline=clip(outline,eDist);
     if(outline.length<3)continue;
     function emit(poly,bankSide,stair){
      if(poly.length<3)return;
-     const pts=poly.map(p=>vertex(...p,bankSide,stair));
-     for(let k=1;k<pts.length-1;k++)for(const V of [pts[0],pts[k],pts[k+1]])v.push(...V);
+     const pieces=east?nearBands(poly,eDist,[.045,.095,.18]):[poly];
+     for(const item of pieces){
+      if(item.length<3)continue;
+      const pts=item.map(p=>vertex(...p,bankSide,stair,east));
+      for(let k=1;k<pts.length-1;k++)for(const V of [pts[0],pts[k],pts[k+1]])v.push(...V);
+     }
     }
     if(s.id!==34){emit(outline);continue;}
     const stair=x>=s.ox+SMITHY_MODULE.stairs[0][0]&&X<=s.ox+SMITHY_MODULE.stairs[0][2];
-    if(x<s.ox+8||X>s.ox+27.25){emit(outline,z<smithyToeAt((x+X)*.5-s.ox),stair);continue;}
+    if(x<s.ox+2||X>s.ox+28.5){emit(outline,z<smithyToeAt((x+X)*.5-s.ox),stair);continue;}
     const distance=([x,z])=>smithyToeAt(x-s.ox)-z;
-    emit(clip(outline,distance),true,stair);
+    function nearBands(poly,dist,cuts){
+     const out=[];let rest=poly;
+     for(const a of cuts){out.push(clip(rest,p=>a-dist(p)));rest=clip(rest,p=>dist(p)-a);}
+     out.push(rest);return out;
+    }
+    const top=clip(outline,distance);
+    for(const p of (stair?[top]:nearBands(top,distance,[.03,.08,.16])))emit(p,true,stair);
     emit(clip(outline,p=>-distance(p)),false,stair);
    }
   }

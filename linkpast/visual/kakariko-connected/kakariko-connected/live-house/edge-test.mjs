@@ -126,7 +126,7 @@ for(let i=0;i<smithMesh.length;i+=10){
  const k=[round(x),round(y)].join(',');
  const present=rockSeam.get(k)??new Set();present.add(m);rockSeam.set(k,present);
 }
-for(const x of [45.5,46.5,50,50.5,51,51.5,52,52.5,53])for(const y of [-.022,1.138]){
+for(const x of [45.5,46.5,50,50.5,51,51.5,52,52.5,53])for(const y of [-.022,1.138-conn.testSmithyRound(x-ss.ox)]){
  const set=rockSeam.get([round(x),round(y)].join(','));
  assert(set?.has(11)&&[...set].some(v=>v!==11),'rock and ground share the same vertex '+[x,y]);
 }
@@ -175,12 +175,27 @@ for(let i=0;i<smithMesh.length;i+=30){
  const angle=q.every(p=>(p[0]>41.1&&p[0]<43.9||p[0]>53.12&&p[0]<55.60)&&Math.abs(p[2]-toeAt(p[0]-ss.ox))<2e-5);
  if(!angle||q[0][6]!==11||Math.abs(q[0][7])<.2)continue;
  assert(q.every(p=>Math.abs(p[8])<1e-8),'angled in plan, plumb in mesh');
- assert(Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))>1.10);
+ assert(Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))>.97);
  angledFaces++;
  for(const p of q)faceVertices.add(faceKey(p));
 }
 assert(angledFaces>20&&faceVertices.size>24);
 assert([...faceVertices].every(k=>groundVertices.has(k)),'both clipped terrain surfaces share every angled face vertex');
+let outerSide=0,highBank=0,roundedNormals=0;
+for(let i=0;i<smithMesh.length;i+=30){
+ const q=Array.from({length:3},(_,j)=>Array.from(smithMesh.slice(i+10*j,i+10*j+10)));
+ if(q[0][6]===11&&q[0][7]>.5&&q.every(p=>p[0]>59.45&&Math.abs(p[0]-ss.ox-conn.testSmithyEast(p[2])[0])<2e-5)){
+  assert(q.every(p=>Math.abs(p[8])<1e-8),'the creek return stays vertical');
+  outerSide++;
+  if(q.every(p=>p[2]>.5&&p[2]<9.5)&&Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))>1.15)highBank++;
+ }
+ if(q[0][6]===32&&q.every(p=>p[0]>42&&p[0]<43&&p[2]<toeAt(p[0]-ss.ox)+.0001&&p[2]>toeAt(p[0]-ss.ox)-.18)){
+  if(Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))>.008)roundedNormals++;
+ }
+}
+assert(outerSide>35&&highBank>16,'continuous cliff around the creek turn');
+assert(conn.smithyProof('creek')&&walker.x>60.8&&walker.z>17,'creek preview starts on clear dry ground');
+assert(roundedNormals>0,'the top rolls into the edge');
 const cave=SMITHY_MODULE.cave.door,caveX=ss.ox+cave[0],mouthAt=conn.doorOutside(CONNECTED_WORLD.portals.find(p=>p.id===17));
 assert.ok(h(47.2,14.999)>.98&&h(47.2,15.001)<.10,'Smithy cliff still ramps down');
 let caveStep={x:caveX,z:mouthAt.z,y:0};
@@ -535,7 +550,7 @@ window.results=results;
 
 
 `;
-vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 
