@@ -90,7 +90,7 @@ for(const dir of [-1,1]){
  }
  if(hi-lo<1)throw Error('No actual tier change on the stair');
 }
-const ledgeX=47.26,ledgeStart=12.455,high={x:ledgeX,z:ledgeStart,y:h(ledgeX,ledgeStart)};
+const ledgeX=47.26,ledgeStart=14.955,high={x:ledgeX,z:ledgeStart,y:h(ledgeX,ledgeStart)};
 let land,hold=0;
 for(let i=0;i<26;i++){
  const q=conn.walk(high,0,.06);if(q.drop){land=q;break;}
@@ -101,18 +101,18 @@ if(!land||hold<18||land.y>=high.y-.42||land.z<15)throw Error('Smithy hop validat
 const air=conn.walk(land,0,.07);if(air.z!==land.z)throw Error('Control during drop');
 tick(333);
 let reverse=conn.walk({...land,drop:null},0,-3.1);
-if(!reverse.reason||Math.abs(reverse.z-12.66)>.002||reverse.drop)throw Error('Reverse ledge climb allowed');
+if(!reverse.reason||Math.abs(reverse.z-15.16)>.002||reverse.drop)throw Error('Reverse ledge climb allowed');
 for(const [id,b] of [[100,SMITHY_MODULE.shop],[17,SMITHY_MODULE.cave]]){
  const p=CONNECTED_WORLD.portals.find(x=>x.id===id),q=conn.doorOutside(p);
  if(!q||Math.abs(q.x-(ss.ox+b.door[0]))>.46||q.z<=b.door[1])throw Error('Smithy portal fit '+JSON.stringify(q));
 }
 // The two walks terminate at the same bank plane, not at the old
 // several-tiles-deep projection of the face.
-for(const x of [51.20,51.70,52.20]){
- const upper=conn.walk({x,z:12.19,y:h(x,12.19)},0,.65);
- assert.ok(upper.reason&&!upper.drop&&upper.z>12.48&&upper.z<12.50&&upper.y>1.14,'upper ground reaches the lip: '+JSON.stringify(upper));
- const lower=conn.walk({x,z:14.10,y:h(x,14.10)},0,-2.1);
- assert.ok(lower.reason&&!lower.drop&&Math.abs(lower.z-12.66)<.002&&Math.abs(lower.y)<.03,'lower ground reaches the toe: '+JSON.stringify(lower));
+for(const x of [51.70,52.20,52.60]){
+ const upper=conn.walk({x,z:14.64,y:h(x,14.64)},0,.65);
+ assert.ok(upper.reason&&!upper.drop&&Math.abs(upper.z-14.988)<.002&&upper.y>1.14,'upper ground reaches the original bottom of the sprite face: '+JSON.stringify(upper));
+ const lower=conn.walk({x:52.20,z:15.85,y:h(52.20,15.85)},0,-1.15);
+ assert.ok(lower.reason&&!lower.drop&&Math.abs(lower.z-15.16)<.002&&Math.abs(lower.y)<.03,'lower ground meets the same toe: '+JSON.stringify(lower));
  const side=conn.walk(lower,.15,0);
  assert.ok(!side.reason&&side.x>lower.x+.14&&Math.abs(side.y)<.03,'sideways walking stays open at toe');
 }
@@ -121,16 +121,16 @@ assert.ok(fence.reason&&fence.z<11,'untouched fence still blocks');
 const rockSeam=new Map(),round=v=>Math.round(v*100000);
 for(let i=0;i<smithMesh.length;i+=10){
  const [x,y,z,,,,m]=smithMesh.slice(i,i+7);
- if(Math.abs(z-12.5)>1e-5||x<50||x>53)continue;
+ if(Math.abs(z-15)>1e-5||x<45.5||x>53)continue;
  const k=[round(x),round(y)].join(',');
  const present=rockSeam.get(k)??new Set();present.add(m);rockSeam.set(k,present);
 }
-for(const x of [50,50.5,51,51.5,52,52.5,53])for(const y of [-.022,1.138]){
+for(const x of [45.5,46.5,50,50.5,51,51.5,52,52.5,53])for(const y of [-.022,1.138]){
  const set=rockSeam.get([round(x),round(y)].join(','));
  assert(set?.has(11)&&[...set].some(v=>v!==11),'rock and ground share the same vertex '+[x,y]);
 }
 const cave=SMITHY_MODULE.cave.door,caveX=ss.ox+cave[0],mouthAt=conn.doorOutside(CONNECTED_WORLD.portals.find(p=>p.id===17));
-assert.ok(h(47.2,12.499)>.98&&h(47.2,12.501)<.10,'Smithy cliff still ramps down');
+assert.ok(h(47.2,14.999)>.98&&h(47.2,15.001)<.10,'Smithy cliff still ramps down');
 let caveStep={x:caveX,z:mouthAt.z,y:0};
 for(let i=0;i<120&&!caveStep.smithyPortal;i++){
  caveStep=conn.walk(caveStep,0,-.04);
@@ -150,14 +150,34 @@ conn.tickAir(.10);
 assert.ok(walker.y<-.10&&walker.z<shaftZ&&!conn.indoors(),'The well fall lost gravity or forward motion');
 conn.tickAir(.25);
 assert.ok(conn.indoors(),'Well fall did not load its original room');
+conn.smithyProof('drop');
+assert.ok(walker.y>1.14&&Math.abs(walker.x-wellX)<1e-7,'spawn aligned over the original shaft');
+let drop=walker;
+for(let i=0;i<35&&!drop.smithyPortal;i++){
+ drop=conn.walk(drop,0,.046);
+ assert(!drop.reason,'upper well approach: '+JSON.stringify(drop));
+ if(!drop.smithyPortal)assert(drop.y>1.14,'full-height upper ground all the way to the drop');
+}
+assert.equal(drop.smithyPortal,126);
+assert(drop.fromCliff&&drop.z>wellT+.17&&drop.z<wellT+.26&&Math.abs(drop.x-wellX)<1e-7);
+const edgeBefore=drop.z;
+assert(conn.enterSmithyOpening(drop,{dx:0,dz:.046},.02));
+conn.tickAir(.12);
+assert.ok(walker.y<1.02&&walker.y>.90&&walker.z>edgeBefore&&!conn.indoors(),'upper drop begins above rim with forward momentum');
+conn.tickAir(.29);
+assert.ok(walker.y<-.5&&!conn.indoors(),'lower than rim inside the shaft before transfer');
+conn.tickAir(.11);
+assert.ok(conn.indoors(),'physical upper drop reaches the original room');
 conn.smithyProof('stairs');
-let dirtInWell=0,verticalCliff=0;
+let dirtInWell=0,verticalCliff=0,extension=0,projectedSlope=0;
 for(let i=0;i<smithMesh.length;i+=30){const a=Array.from({length:3},(_,j)=>Array.from(smithMesh.slice(i+10*j,i+10*j+10)));
  const [x,y,z]=[0,1,2].map(k=>a.reduce((n,p)=>n+p[k]/3,0));
  if(x>ss.ox+wellL+.02&&x<ss.ox+wellR-.02&&z>ss.oz+wellT+.02&&z<ss.oz+wellB-.02&&Math.abs(y)<.05)dirtInWell++;
- if(a.every(p=>Math.abs(p[2]-(ss.oz+12.5))<1e-5&&p[9]>.99)&&Math.max(...a.map(p=>p[1]))-Math.min(...a.map(p=>p[1]))>.7)verticalCliff++;
+ if(x>47&&x<53&&z>12.1&&z<14.9&&y>1.18&&(a[0][6]===11||a[0][6]===1))projectedSlope++;
+ if(Math.abs(y-1.138)<.006&&z>15.18&&z<15.68&&x>wellX-.5&&x<wellX+.5&&a.every(p=>p[6]===32))extension++;
+ if(a.every(p=>Math.abs(p[2]-(ss.oz+15))<1e-5&&p[9]>.99)&&Math.max(...a.map(p=>p[1]))-Math.min(...a.map(p=>p[1]))>.7)verticalCliff++;
 }
-assert.ok(verticalCliff>15&&!dirtInWell,{verticalCliff,dirtInWell});
+assert.ok(verticalCliff>15&&!dirtInWell&&extension>=4&&!projectedSlope,{verticalCliff,dirtInWell,extension,projectedSlope});
 const water=[];for(let i=0;i<smithMesh.length;i+=10)if(smithMesh[i+6]===6)water.push(smithMesh[i+1]);
 if(water.length!==6*(SMITHY_MODULE.deepWaterCells-HYDRO.bodies[34].split('3').length+1)||water.some(y=>Math.min(Math.abs(y+.20),Math.abs(y+2.375))>1e-4))throw Error('Missing or unlevel water surface');
 if(ANNEX_MODULE.stairs[0][0]!==7||ANNEX_MODULE.stairs[1][0]!==23)throw Error('Annex stair bearings not ROM derived');

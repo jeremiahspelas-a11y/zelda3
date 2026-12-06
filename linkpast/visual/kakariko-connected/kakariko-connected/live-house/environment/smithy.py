@@ -10,6 +10,7 @@ def make_smithy(src,out,evidence):
     d['deepWaterCells']=sum(g['cells'] for g in e['classes']['deepWater'])
     d['pits']=e['classes']['pit'];d.update(posts=[],rails=[],shrubs=[])
     assert d['stairs']==[[13.5,12,14.5,15]]
+    assert d['cliff']['toe']==d['stairs'][0][3] and d['pits'][0]['box'][1]-d['cliff']['toe']==.5
     a=np.asarray(Image.open(src/'a34.png').convert('RGB')).astype(np.int16)
     r,g,b=np.moveaxis(a,-1,0)
     dirt=(r>=102)&(g>=89)&(r-g>=9)&(r-g<47)&(b<112)&(r-b>34)

@@ -25,7 +25,7 @@
 
 | Castle East Bridge (29) | Native plank span and wooden rails modeled, river continuous underneath | Android playtest; roadside prop detailing |
 | Moundlands (37) | All 19 exact mound stamps fitted with one reusable earthen model; verifies a walkable seam to screen 29 | Android playtest; native sign and enemies remain separate |
-| Smithy (34) | Vertical bank welded to both floors; Link walks to the lip and up to the toe; original stairs and native cave/drop entrances | Android playtest |
+| Smithy (34) | Vertical bank built at the original toe; extended upper floor and direct drop over the original well; stairs retained in a rock cut | Android playtest |
 
 ## Queued after the current screen
 
