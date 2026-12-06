@@ -1,6 +1,7 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
 const root='kakariko-reference/private-site/dist/connected-village/', html=fs.readFileSync(root+'index.html','utf8');
 const built=JSON.parse(html.slice(html.indexOf('const data=')+11).split(';const material=')[0]).parts;
+const bushPlans=JSON.parse(html.match(/alignNativeBushes\(data.parts,(\[\[.*?\]\]),preliminary.height\)/)[1]);
 const builtCliff=built.find(p=>p[0]==='east bank vertical cliff'),builtLake=built.find(p=>p[0]==='east lake');
 const terrain=JSON.parse(fs.readFileSync('kakariko-reference/verify-data.json','utf8'));
 const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overlay=new RegExp(html.match(/const terrainOverlay=\/(.*?)\//)[1]);
@@ -10,11 +11,11 @@ let stepClock=1500;
 const saved=new Map();
 const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
 const wideBytes=fs.readFileSync(root+'world/light-field.bin');
-const c=vm.createContext({assert,wideBytes,gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const c=vm.createContext({assert,wideBytes,gl:null,localStorage,bushPlans,builtCliff,builtLake,data:{...terrain,parts:built},URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
- 'treeArtStatus=fitAtlasForest(parts,NATIVE_FOREST,buildWalkWorld(parts,new Set()).height,atlasForestDimensions);liveVillageTrees=villageTreeParts(parts);const walkWorld=buildWalkWorld(parts,new Set());',
+ 'treeArtStatus=fitAtlasForest(parts,NATIVE_FOREST,buildWalkWorld(parts,new Set()).height,atlasForestDimensions);liveVillageTrees=villageTreeParts(parts);const walkWorld=buildWalkWorld(parts,new Set());alignNativeBushes(data.parts,bushPlans,walkWorld.height);',
  "let joy={x:0,z:0},walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
  'function cameraMotion(x,z,y,dt,s){return {dx:x*dt*s,dz:z*dt*s};} function setCameraMode(m){cameraMode=m;} function clearCameraInput(){} function updateGroundCamera(){}',
  'const btnThird=new (document.body.constructor)();'
@@ -129,6 +130,21 @@ for(const x of [45.5,46.5,50,50.5,51,51.5,52,52.5,53])for(const y of [-.022,1.13
  const set=rockSeam.get([round(x),round(y)].join(','));
  assert(set?.has(11)&&[...set].some(v=>v!==11),'rock and ground share the same vertex '+[x,y]);
 }
+// Test Link against the same fitted footprints used by drawing.
+const layout=conn.testSmithyLayout(ss.grid);
+assert.equal(layout.bushes.length,40);
+assert.equal(layout.boulders.length,4);
+assert.equal(layout.posts.length,64);
+for(const {x,z,r} of [...layout.bushes,...layout.boulders]){
+ const X=ss.ox+x,Z=ss.oz+z;
+ assert(!conn.testFree(ss,X,Z),'fitted bush/boulder blocks Link at its visible center');
+}
+assert(!conn.testFree(ss,48.25,11.25),'upper fence blocks at a post contact');
+assert(conn.testFree(ss,46,13)&&conn.testFree(ss,51,17.70),'stairs and well approach remain clear');
+const shrub=layout.bushes.find(t=>t.x===16.5&&t.z===16.5),startX=47.64;
+assert(conn.testFree(ss,startX,16.5));
+const nudge=conn.walk({x:startX,z:16.5,y:h(startX,16.5)},1,0),expectedX=48.5-shrub.r-.16;
+assert(nudge.reason&&nudge.x<=expectedX+1e-8&&nudge.x>expectedX-.056,'walk stops at modeled bush, not a remote native square: '+JSON.stringify(nudge));
 const cave=SMITHY_MODULE.cave.door,caveX=ss.ox+cave[0],mouthAt=conn.doorOutside(CONNECTED_WORLD.portals.find(p=>p.id===17));
 assert.ok(h(47.2,14.999)>.98&&h(47.2,15.001)<.10,'Smithy cliff still ramps down');
 let caveStep={x:caveX,z:mouthAt.z,y:0};
@@ -142,6 +158,7 @@ let wellStep={x:wellX,z:ss.oz+wellB+.14,y:0};
 for(let i=0;i<35&&!wellStep.smithyPortal;i++)wellStep=conn.walk(wellStep,0,-.05);
 assert.equal(wellStep.smithyPortal,126,'Physical well mouth failed to lead to native shaft');
 conn.smithyProof('cave');
+assert(conn.testFree(ss,walker.x,walker.z),'cave quick start is in front of the cave, outside the bushes');
 assert.ok(conn.enterSmithyOpening(caveStep,{dx:0,dz:-.04},.02)&&conn.indoors(),'Cave did not load its original interior');
 conn.smithyProof('well');
 assert.ok(conn.enterSmithyOpening(wellStep,{dx:0,dz:-.04},.02)&&!conn.indoors(),'Well must fall before loading the interior');
@@ -159,26 +176,41 @@ for(let i=0;i<35&&!drop.smithyPortal;i++){
  if(!drop.smithyPortal)assert(drop.y>1.14,'full-height upper ground all the way to the drop');
 }
 assert.equal(drop.smithyPortal,126);
-assert(drop.fromCliff&&drop.z>wellT+.17&&drop.z<wellT+.26&&Math.abs(drop.x-wellX)<1e-7);
+assert(drop.fromCliff&&drop.z>14.999&&drop.z<15.06&&Math.abs(drop.x-wellX)<1e-7);
 const edgeBefore=drop.z;
 assert(conn.enterSmithyOpening(drop,{dx:0,dz:.046},.02));
 conn.tickAir(.12);
-assert.ok(walker.y<1.02&&walker.y>.90&&walker.z>edgeBefore&&!conn.indoors(),'upper drop begins above rim with forward momentum');
+assert.ok(walker.y<1.02&&walker.y>.90&&walker.z>edgeBefore&&walker.z<wellT&&!conn.indoors(),'upper drop travels through the real gap in front of the shaft');
 conn.tickAir(.29);
-assert.ok(walker.y<-.5&&!conn.indoors(),'lower than rim inside the shaft before transfer');
+assert.ok(walker.y<-.5&&walker.z>wellT+.16&&!conn.indoors()&&!walker.drop.approach,'through the real shaft before transfer');
 conn.tickAir(.11);
 assert.ok(conn.indoors(),'physical upper drop reaches the original room');
+// A small input steps off the same cliff, but doesn't teleport over
+// the physical setback. Once landed, the original foot approach stays open.
+conn.smithyProof('drop');
+let creep=walker;
+for(let i=0;i<30&&!creep.fromCliff;i++)creep=conn.walk(creep,0,.015);
+assert(creep.fromCliff&&conn.enterSmithyOpening(creep,{dx:0,dz:.015},.02));
+conn.tickAir(.32);
+assert(!conn.indoors()&&!walker.drop&&Math.abs(walker.y)<.01&&walker.z>15.19&&walker.z<wellT-.12,'slow step lands before the rim');
+for(let i=0;i<30&&!walker.smithyPortal;i++)walker=conn.walk(walker,0,.04);
+assert.equal(walker.smithyPortal,126,'a slow step can still enter from the lower ground');
 conn.smithyProof('stairs');
 let dirtInWell=0,verticalCliff=0,extension=0,projectedSlope=0;
 for(let i=0;i<smithMesh.length;i+=30){const a=Array.from({length:3},(_,j)=>Array.from(smithMesh.slice(i+10*j,i+10*j+10)));
  const [x,y,z]=[0,1,2].map(k=>a.reduce((n,p)=>n+p[k]/3,0));
  if(x>ss.ox+wellL+.02&&x<ss.ox+wellR-.02&&z>ss.oz+wellT+.02&&z<ss.oz+wellB-.02&&Math.abs(y)<.05)dirtInWell++;
  if(x>47&&x<53&&z>12.1&&z<14.9&&y>1.18&&(a[0][6]===11||a[0][6]===1))projectedSlope++;
- if(Math.abs(y-1.138)<.006&&z>15.18&&z<15.68&&x>wellX-.5&&x<wellX+.5&&a.every(p=>p[6]===32))extension++;
+ if(Math.abs(y-1.138)<.006&&z>15.001&&z<15.75&&x>wellX-.5&&x<wellX+.5&&a.every(p=>p[6]===32))extension++;
  if(a.every(p=>Math.abs(p[2]-(ss.oz+15))<1e-5&&p[9]>.99)&&Math.max(...a.map(p=>p[1]))-Math.min(...a.map(p=>p[1]))>.7)verticalCliff++;
 }
-assert.ok(verticalCliff>15&&!dirtInWell&&extension>=4&&!projectedSlope,{verticalCliff,dirtInWell,extension,projectedSlope});
-const water=[];for(let i=0;i<smithMesh.length;i+=10)if(smithMesh[i+6]===6)water.push(smithMesh[i+1]);
+assert.ok(verticalCliff>15&&!dirtInWell&&!extension&&!projectedSlope,{verticalCliff,dirtInWell,extension,projectedSlope});
+const water=[];
+for(let i=0;i<smithMesh.length;i+=10)if(smithMesh[i+6]===6){
+ const [x,y,z]=smithMesh.slice(i,i+3);
+ const trough=layout.furniture.some(({kind,box:[l,t,r,b]})=>kind==='trough'&&x>ss.ox+l&&x<ss.ox+r&&z>ss.oz+t&&z<ss.oz+b);
+ if(!trough)water.push(y);
+}
 if(water.length!==6*(SMITHY_MODULE.deepWaterCells-HYDRO.bodies[34].split('3').length+1)||water.some(y=>Math.min(Math.abs(y+.20),Math.abs(y+2.375))>1e-4))throw Error('Missing or unlevel water surface');
 if(ANNEX_MODULE.stairs[0][0]!==7||ANNEX_MODULE.stairs[1][0]!==23)throw Error('Annex stair bearings not ROM derived');
 window.smithy={holdFrames:hold,yFall:high.y-land.y,stairs,waterCells:water.length/6};
@@ -467,7 +499,7 @@ window.results=results;
 
 
 `;
-vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

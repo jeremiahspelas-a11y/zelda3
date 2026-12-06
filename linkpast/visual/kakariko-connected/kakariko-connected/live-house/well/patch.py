@@ -14,7 +14,7 @@ def install_well(s,out):
     facts=compile_well(here.parents[2],data['rooms']['47'])
     model='const WEST_WELL='+json.dumps(facts,separators=(',',':'))+';\n'+(here/'state.js').read_text()+(here/'room.js').read_text()+(here/'motion.js').read_text()
     one('const conn=(()=>{',model+'\nconst conn=(()=>{\n const wellMouth=fitWellMouth(data.parts);\n const westWell=makeWesternWell(WEST_WELL);\n const lightSave=makeLightSave({getItem:k=>globalThis.localStorage?.getItem(k)??null,setItem:(k,v)=>{if(!globalThis.localStorage)throw Error(\'disabled\');globalThis.localStorage.setItem(k,v);}});\n let wellNotice=\'\';')
-    one('  if(!s)return walkWorld.at(x,z);\n  for(const', "  if(!s)return walkWorld.at(x,z);\n  if(s.type==='room'&&s.id===47)return westWell.at(x,z,r);\n  for(const")
+    one('  if(!s)return walkWorld.at(x,z);\n  for(const', "  if(!s)return walkWorld.at(x,z);\n  if(s.type==='room'&&s.id===47)return westWell.at(x,z,r);\n  if(smithyPropHit(s,x,z,r))return null;\n  for(const")
     one("  if(s?.type!=='room')return [];", "  if(s?.type!=='room')return [];if(s.id===47)return portals.filter(p=>p.id===57);")
     one("const q=find(s,x,z+inward*.85,3);doorCache.set('in'+p.id,q);return q;",
         """const q=s.id===47?(p.hole?westWell.at(-9.44,9.375):westWell.at(8,12.78)):find(s,x,z+inward*.85,3);doorCache.set('in'+p.id,q);return q;""")

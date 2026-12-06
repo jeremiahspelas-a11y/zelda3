@@ -125,7 +125,7 @@ def apply_quarry(s,out):
   return s.type==='area'&&(s.id===26||s.id===34)&&quarryInterior(x,z);
  }
  function eastBlocked(s,k){""")
-    one("if(hard(k,s.type==='room')||eastBlocked(s,k))return null;","if(((hard(k,s.type==='room')||eastBlocked(s,k))&&!smithyProjectedFace(s,x+dx,z+dz,k))||quarryFoot(s,x+dx,z+dz))return null;")
+    one("if(hard(k,s.type==='room')||eastBlocked(s,k))return null;","if(((hard(k,s.type==='room')||eastBlocked(s,k))&&!smithyProjectedFace(s,x+dx,z+dz,k)&&!smithyPropMasksTile(s,x+dx,z+dz,k))||quarryFoot(s,x+dx,z+dz))return null;")
     # No mask-made ramps on the quarry itself. Vertical walls borrow the exact
     # original cliff material; separate river banks retain the shore kit.
     one("    if(wall>.01){", """    if(connArea==26.||connArea==34.){

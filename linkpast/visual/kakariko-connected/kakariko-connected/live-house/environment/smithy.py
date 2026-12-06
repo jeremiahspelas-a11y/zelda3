@@ -21,8 +21,6 @@ def make_smithy(src,out,evidence):
     rock[int(z*16):int((v+1)*16),int(x*16):int(u*16)]=False
     def soft(a,s):return gaussian_filter(a.astype('float32'),s,mode='nearest')
     rgb=np.stack([soft(dirt,4.8),soft(rock,4.7),soft(leaf,3.8)],axis=-1)
-    for z in range(8*16,27*16,8):
-        for x in range(3*16,28*16,8):
-            if .58<leaf[z:z+8,x:x+8].mean()<.93 and (x+z)%24==0:d['shrubs'].append([(x+4)/16,(z+4)/16])
+    # Smithy props now follow decoded unit stamps, not pigment sampling.
     Image.fromarray(np.uint8(np.clip(rgb*255,0,255))).resize((256,256),Image.Resampling.LANCZOS).save(out/'a34-material.png',optimize=True)
     return json.dumps(d,separators=(',',':'))

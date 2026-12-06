@@ -2,9 +2,6 @@
  // The source toe is where the cliff meets the lower turf. The rows
  // north of it that draw the cliff face belong to the upper platform in 3D.
  function smithyFaceZ(){return SMITHY_MODULE.cliff.toe;}
- function smithyDropEdge(){return SMITHY_MODULE.pits[0].box[1]+.18;}
- function smithyOverhang(X){const [l,,r]=SMITHY_MODULE.pits[0].box;return X>=l&&X<=r;}
- function smithyUpperEdge(X){return smithyOverhang(X)?smithyDropEdge():smithyFaceZ();}
  function smithyStairGrade(z){
   const [,a,,b]=SMITHY_MODULE.stairs[0];return 1.16*(1-smoothClamp((z-a)/(b-a)));
  }
@@ -15,7 +12,7 @@
   if((stairSide??(X>=a[0]&&X<=a[2]))&&z>=a[1]&&z<=a[3])return smithyStairGrade(z);
   const edge=X<7.8?9.65:X<11.75?9.65+(X-7.8)*.637:X<21.1?12.16:Math.max(9.25,12.16-(X-21.1)*.57);
   const crest=h*smooth((X-.37)/1.30)*(1-smooth((X-26.65)/2.2));
-  const weight=smithyFaceWeight(X),above=bankSide??z<smithyUpperEdge(X);
+  const weight=smithyFaceWeight(X),above=bankSide??z<smithyFaceZ();
   const top=crest*((1-weight)*(1-smooth((z-edge)/2.38))+weight*Number(above));
   const tx=Math.max(0,Math.min(63,Math.floor(X*2))),tz=Math.max(0,Math.min(63,Math.floor(z*2)));
   const k=SMITHY_BITS[tz*64+tx];
@@ -26,9 +23,10 @@
  }
  function smithyPortalStep(s,p,x,z){
   const X=x-s.ox,Z=z-s.oz,[cx]=SMITHY_MODULE.cave.door;
-  const toe=smithyFaceZ(),edge=smithyDropEdge(),{box:[l,t,r,b]}=SMITHY_MODULE.pits[0],a=.16;
-  // Top-side entry is a real crossing of the overhanging rock edge.
-  if(p.y>.65&&X>l+a&&X<r-a&&p.z-s.oz<=edge&&Z>=edge&&Z<b-a)
+  const toe=smithyFaceZ(),{box:[l,t,r,b]}=SMITHY_MODULE.pits[0],a=.16;
+  // Walk off the real vertical plane, not a hidden extension. Trajectory
+  // carries Link over the original setback from the cliff to the shaft.
+  if(p.y>.65&&X>l+a&&X<r-a&&p.z-s.oz<toe&&Z>=toe&&Z<toe+.09)
    return {x,z,y:p.y,fromCliff:true,smithyPortal:126,reason:''};
   if(Math.abs(X-cx)<.40&&Z>=toe-1.18&&Z<toe+.49&&p.y<.30){
    return {x,z,y:0,smithyPortal:Z<toe-.47?17:null,reason:''};
@@ -51,13 +49,12 @@
  }
  let heldSmithyLedge=null;
  function smithyTransition(s,p,x,z,dx,dz){
-  const ix=x-s.ox,iz=z-s.oz,prevZ=p.z-s.oz,y=p.y,toe=smithyFaceZ(),lip=smithyUpperEdge(ix);
+  const ix=x-s.ox,iz=z-s.oz,prevZ=p.z-s.oz,y=p.y,toe=smithyFaceZ(),lip=toe;
   if(!smithyFaceRun(ix)){heldSmithyLedge=null;return null;}
-  const upper=y>.65&&prevZ<=Math.max(lip,smithyUpperEdge(p.x-s.ox));
+  const upper=y>.65&&prevZ<=toe;
   if(upper&&iz<lip){
    if(iz<lip-.08)heldSmithyLedge=null;
-   // The last fraction of the upper shelf is above the well rim's
-   // projected tiles. Do not apply the lower rim collision to it.
+   // Lower rim tiles must not stop Link short of the real upper edge.
    if(iz>=toe-.16)return {x,z,y:1.16,reason:''};
    return null;
   }
@@ -82,15 +79,35 @@
   if(!p)return false;
   if(!p.hole)return enter(p);
   const [l,t,r,b]=SMITHY_MODULE.pits[0].box,ox=scene.ox,oz=scene.oz;
-  const f={smithy:p.id,x:next.x,z:next.z,y:walker.y,vx:m.dx/dt,vz:m.dz/dt,age:0,duration:next.fromCliff?.51:.34,rim:[ox+l+.16,oz+t+.16,ox+r-.16,oz+b-.16]};
+  const f={smithy:p.id,x:next.x,z:next.z,y:walker.y,vx:m.dx/dt,vz:m.dz/dt,age:0,duration:next.fromCliff?.51:.34,approach:!!next.fromCliff,rim:[ox+l+.16,oz+t+.16,ox+r-.16,oz+b-.16]};
   walker={...next,drop:f};linkMoving=false;rollingUntil=0;touchActor?.cancelAction();
   return true;
  }
  function tickSmithyShaft(f,dt){
-  const age=f.age+dt,p=CONNECTED_WORLD.portals.find(p=>p.id===f.smithy);
-  if(age>=f.duration){const ok=enter(p);if(!ok)walker={...walker,drop:null};touchActor?.land();return true;}
-  const [l,t,r,b]=f.rim,x=Math.max(l,Math.min(r,f.x+f.vx*age)),z=Math.max(t,Math.min(b,f.z+f.vz*age));
-  walker={x,z,y:f.y-11*age*age,drop:{...f,age}};
+  const p=CONNECTED_WORLD.portals.find(p=>p.id===f.smithy),[l,t,r,b]=f.rim;
+  let elapsed=f.age,approach=f.approach,x=walker.x,z=walker.z,y=walker.y;
+  const n=Math.max(1,Math.ceil(dt/.012));
+  for(let i=0;i<n;i++){
+   elapsed+=dt/n;
+   const X=f.x+f.vx*elapsed,Z=f.z+f.vz*elapsed;
+   y=f.y-11*elapsed*elapsed;
+   if(approach&&X>l&&X<r&&Z>=t&&Z<b&&y>.115)approach=false;
+   if(approach){
+    if(y<=.115){
+     // Slow steps can land in front of the rim instead of snapping into it.
+     // The lower approach is still open and uses its own physical trigger.
+     const onRim=X>=l-.28&&X<=r+.28&&Z>=t-.28&&Z<t;
+     const clear=free(scene,X,Z,.16);
+     walker=onRim?{x:X,z:Z,y:.114}:clear??{x,z,y:0};touchActor?.land();
+     updateGroundCamera();refresh();dirty=true;return true;
+    }
+    x=X;z=Z;
+   }else{
+    if(elapsed>=f.duration){const ok=enter(p);if(!ok)walker={...walker,drop:null};touchActor?.land();return true;}
+    x=Math.max(l,Math.min(r,X));z=Math.max(t,Math.min(b,Z));
+   }
+  }
+  walker={x,z,y,drop:{...f,age:elapsed,approach}};
   updateGroundCamera();refresh();dirty=true;return true;
  }
  function smithyRavine(s,v,put,box){
@@ -153,20 +170,6 @@
   const center=[x,spring,back]; // Darkness belongs behind the playable threshold.
   for(let i=0;i<18;i++)for(const q of [center,arch(i*Math.PI/18,back),arch((i+1)*Math.PI/18,back)])v.push(...q,.075,.063,.052,11,0,0,1);
   put([[x-half,floor,back],[x+half,floor,back],[x+half,spring,back],[x-half,spring,back]],[0,0,1],[.075,.063,.052],11);
-  // A short natural overhang extends from the real cliff toe over the
-  // back rim, without shifting the original shaft or covering its opening.
-  const [wellL,,wellR]=SMITHY_MODULE.pits[0].box;
-  const left=s.ox+wellL,right=s.ox+wellR,lip=s.oz+smithyDropEdge(),under=.90;
-  for(let X=left;X<right;X+=.5){
-   const B=Math.min(X+.5,right);
-   put([[X,H,z],[X,H,lip],[B,H,lip],[B,H,z]],[0,1,0],[1,1,1],MAZE_PIXELS?29:32);
-   put([[B,under,z],[B,under,lip],[X,under,lip],[X,under,z]],[0,-1,0],inside,11);
-   put([[X,under,lip],[B,under,lip],[B,H,lip],[X,H,lip]],[0,0,1],rock,11);
-  }
-  for(const [X,sign] of [[left,-1],[right,1]]){
-   const q=[[X,under,z],[X,under,lip],[X,H,lip],[X,H,z]];
-   put(sign<0?q:[...q].reverse(),[sign,0,0],rock,11);
-  }
   for(const {box:[L,T,R,B]} of SMITHY_MODULE.pits){
    const x=s.ox+L,z=s.oz+T,u=s.ox+R,w=s.oz+B,y=smithyLocalHeight(x,z,false)-.021;
    const c=[.54,.51,.43],d=[.265,.226,.182],depth=2.1;
