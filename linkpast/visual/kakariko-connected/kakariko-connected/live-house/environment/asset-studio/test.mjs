@@ -53,19 +53,22 @@ for(let i=0;i<door.movingStart;i+=3){
 }
 assert(topDepth.size>=2,'sprite top highlights occupy actual depth with upward normals');
 assert.equal(faceCrownHighlights,0,'the top highlight no longer runs down the front or back face');
-const feet=[new Set(),new Set()],bevelSides=[false,false],jambPattern=[new Map(),new Map()];
-for(let i=0;i<door.movingStart;i+=3){
- const [x,y,z]=door.p.slice(i,i+3),[nx,ny,nz]=door.n.slice(i,i+3),side=x<0?0:1;
- if(Math.abs(x)>.79&&y<.21&&Math.abs(nx)>.99)feet[side].add(door.c.slice(i,i+3).join(','));
- if(Math.abs(x)>.79&&y>.08&&y<.95&&Math.abs(nx)>.99){
-  const colors=jambPattern[side].get(z)??new Set();
-  colors.add(door.c.slice(i,i+3).join(','));jambPattern[side].set(z,colors);
+const feet=[new Set(),new Set()],crossRows=[new Map(),new Map()],flare=[false,false];
+for(let i=0;i<door.movingStart;i+=9){
+ const xx=[0,3,6].map(k=>door.p[i+k]),yy=[1,4,7].map(k=>door.p[i+k]);
+ const x=xx.reduce((a,b)=>a+b)/3,y=yy.reduce((a,b)=>a+b)/3,side=x<0?0:1;
+ const [nx]=door.n.slice(i,i+3),ink=door.c.slice(i,i+3).join(',');
+ if(Math.abs(x)>.79&&y<.24&&Math.abs(nx)>.95)feet[side].add(ink);
+ if(Math.abs(x)>.823&&y<.035)flare[side]=true;
+ if(Math.abs(x)>.79&&y>.40&&y<1.05&&Math.abs(nx)>.99){
+  const key=Math.min(...yy).toFixed(4),p=crossRows[side].get(key)??new Set();
+  p.add(ink);crossRows[side].set(key,p);
  }
- if(Math.abs(x)>.77&&y<.4&&Math.abs(nx)>.15&&Math.abs(nz)>.15)bevelSides[side]=true;
 }
-assert(feet.every(p=>p.size>=3),'the projected side markings reach both feet');
-assert(bevelSides.every(Boolean),'side-to-face bevel has intermediate normals on each jamb');
-assert(jambPattern.every(m=>[...m.values()].filter(c=>c.size>=2).length>=3),'multiple depth lanes cross the jamb’s horizontal sprite marks');
+assert(feet.every(c=>c.size===1),'no striping in the plain lower end');
+assert(flare.every(Boolean),'both feet flare slightly outward');
+assert(crossRows.every(m=>m.size>6&&[...m.values()].every(c=>c.size===1)&&new Set([...m.values()].flatMap(c=>[...c])).size>=2),
+ 'stripe color changes with height, not along the depth of either side');
 assert(fs.existsSync(rel+'door-sprite-angle-review.png'));
 assert(door.movingStart>0&&door.movingStart%9===0);
 const fit=doorData.hinge;

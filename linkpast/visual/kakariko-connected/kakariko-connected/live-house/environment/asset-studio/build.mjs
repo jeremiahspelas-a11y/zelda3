@@ -254,7 +254,7 @@ const frameCenter=18.5;
 function ovalDoor(){
  // Read the crop as elevations, not depth: the rim has an oval rise,
  // and the leaf is a separate solid inset one hairline from the jamb.
- const cx=frameCenter,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5},
+ const cx=frameCenter,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5,foot:true},
  into={rx:9.0,rise:3.6,shoulder:16.6,base:33.5},
  leaf={rx:9-doorJoint.gap/.052,rise:3.6-doorJoint.gap/.053,shoulder:16.6,base:33.5-doorJoint.gap/.053};
  const p=[],c=[],valid=new Set(doorPalette.map(c=>c.join(',')));
@@ -273,7 +273,9 @@ function ovalDoor(){
    }
    return cx+k*leafEdge((lo+hi)/2)[0]/.052;
   }
-  return cx+k*o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2));
+  const t=o.foot?Math.max(0,Math.min(1,(y-(o.base-3.4))/3.4)):0;
+  const flare=(.022/.052)*t*t*(3-2*t); // Rounded foot, outward only.
+  return cx+k*(flare+o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2)));
  }
  for(let j=0;j<=16;j++){
   const t=j*Math.PI/32,[u,v]=leafEdge(t);
@@ -381,7 +383,19 @@ function ovalDoor(){
  // width: no repeating cap rows or longitudinal striping.
  const tilt=spriteTilt*Math.PI/180,apex=(outer.base-top)*.053;
  const sourceRowAtCrownJoin=9;
+ const stripeColors=[shadow,board,arch];
+ function sideStripe(y,k){
+  if(y>=27)return board; // Plain lower return; the small flare provides the detail.
+  // Pick the dominant wood swatch in this source row, ignoring its
+  // outline. Carry it across the entire depth at that height instead
+  // of letting a dark source column turn into a vertical stripe.
+  const row=Math.floor(y),columns=k<0?[5,6,7,8,9]:[27,28,29,30,31];
+  const colors=columns.map(u=>stamp(u,row).join(','));
+  return stripeColors.map((rgb,i)=>[rgb,colors.filter(c=>c===rgb.join(',')).length,i])
+   .sort((a,b)=>b[1]-a[1]||a[2]-b[2])[0][0];
+ }
  const wrapColor=(u,y,z,k)=>{
+  if(y>=outer.shoulder+1)return sideStripe(y,k);
   const Y=(outer.base-y)*.053;
   const py=sourceRowAtCrownJoin+
    ((z-frameFront)*Math.sin(tilt)-(Y-apex)*Math.cos(tilt))/(.053*Math.cos(tilt));
@@ -545,7 +559,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The crown is sampled at the sprite’s 2.5D angle. The side walls continue the source trim marks across their width, not as lengthwise stripes.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The crown follows the 2.5D sprite. The side stripes cross the jambs, ending above the lightly flared wood feet. The front and back still match.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
