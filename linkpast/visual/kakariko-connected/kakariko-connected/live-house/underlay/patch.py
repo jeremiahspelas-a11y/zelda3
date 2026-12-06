@@ -1,0 +1,52 @@
+"""Share the registered whole-world sprite underlay and Sanctuary spatial review."""
+from pathlib import Path
+here=Path(__file__).resolve().parent
+
+def apply(s,out):
+    def one(a,b):
+        nonlocal s
+        assert s.count(a)==1,(a[:110],s.count(a))
+        s=s.replace(a,b,1)
+    one("function makeWideLight(meta,bytes,legacyGround=()=>null){",(here/'sanctuary.js').read_text()+"\nfunction makeWideLight(meta,bytes,legacyGround=()=>null){")
+    one("let atlasOn=new URLSearchParams(location.search).get('overlay')==='1',atlasReady=false;", "let atlasOn=new URLSearchParams(location.search).get('overlay')==='1';const readyAtlases=new Set();")
+    one("if(atlasRegion)atlasReady=true;", "if(atlasRegion)readyAtlases.add(image);")
+    one("const tex=ensureAreaTexture(gl,ATLAS.image,false,true);", """const global=!!wideLight,box=global?[-32,-128,256,256]:ATLAS_BOX;
+  const image=global?(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096?'overworld-light.png':'overworld-light-overview.png'):ATLAS.image;
+  const tex=ensureAreaTexture(gl,image,false,true);""")
+    one("gl.uniform4f(gl.getUniformLocation(program,'worldAtlasRect'),...ATLAS_BOX);\n  gl.uniform1f(state,atlasReady?1:0);", "gl.uniform4f(gl.getUniformLocation(program,'worldAtlasRect'),...box);\n  gl.uniform1f(state,readyAtlases.has(image)?1:0);")
+    one("uniform float worldAtlasOn;", "uniform float worldAtlasOn,wideGroundUnderlay;")
+    one("worldAtlasOn>.5&&N.y>.43&&((kind>14.5", "worldAtlasOn>.5&&N.y>.43&&(wideGroundUnderlay>.5||(kind>14.5")
+    one("conn.bindAtlasOverlay(gl,p,!cottageCutaway&&!interior&&!conn.indoors());", "conn.bindAtlasOverlay(gl,p,!cottageCutaway&&!interior&&!walker.tunnel&&!conn.indoors());")
+    one("drawWideLight(gl,attr,restore);","drawWideLight(gl,program,attr,restore);")
+    one("function drawWideLight(gl,attr,restore){","function drawWideLight(gl,program,attr,restore){")
+    one("wideLight.mesh(s,put);", """wideLight.mesh(s,put);
+    const groundCount=v.length/10;
+    if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
+    one("wideBuffers.set(s.id,[b,v.length/10]);","wideBuffers.set(s.id,[b,v.length/10,groundCount]);")
+    one("const [b,count]=wideBuffers.get(s.id);","const [b,count,groundCount]=wideBuffers.get(s.id);")
+    a=s.index(" function drawWideLight(");b=s.index(" function drawMountain(",a)
+    chunk=s[a:b]
+    chunk=chunk.replace("gl.drawArrays(gl.TRIANGLES,0,count);", """if(atlasOn){
+    const u=gl.getUniformLocation(program,'wideGroundUnderlay');
+    gl.uniform1f(u,1);gl.drawArrays(gl.TRIANGLES,0,groundCount);gl.uniform1f(u,0);
+    if(count>groundCount)gl.drawArrays(gl.TRIANGLES,groundCount,count-groundCount);
+   }else gl.drawArrays(gl.TRIANGLES,0,count);""")
+    s=s[:a]+chunk+s[b:]
+    one("btn('ROM tiles','Show or hide the original sprites on the terrain'", "btn('Sprite underlay','Show or hide the registered sprite underlay'")
+    one("tilesToggle.setAttribute('aria-pressed',String(atlasOn));", """tilesToggle.setAttribute('aria-pressed',String(atlasOn));
+  tilesToggle.hidden=indoors()||!!walker.tunnel||!!nativeHouse.inside(walker);
+  const tilesLabel=atlasOn?'Sprite underlay: on':'Sprite underlay';
+  if(tilesToggle.textContent!==tilesLabel)tilesToggle.textContent=tilesLabel;""")
+    one("if(start==='sanctuary'){", """if(start==='sanctuary-yard'){
+    for(let z=-48;z<=-42;z+=.25)if(w.canStand(85.50,z)&&set(null,{x:85.50,z,y:w.height(85.50,z)},0))return;
+   }
+   if(start==='sanctuary'){""")
+    one("scale=family==='oak'?1.38:.72","scale=family==='oak'?(s.id===19?3.18:1.38):.72")
+    one("vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),col,mat,nx*c-nz*d,ny,nx*d+nz*c);",
+        """vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),
+          s.id===19&&z===-54.25&&(x===83||x===89)&&mat===8?col.map((v,i)=>v*[1.46,.79,.66][i]):col,
+          mat,nx*c-nz*d,ny,nx*d+nz*c);""")
+    proof=out.parent/'sanctuary-elevation'/'index.html'
+    proof.parent.mkdir(exist_ok=True)
+    proof.write_text((here/'review.html').read_text())
+    return s

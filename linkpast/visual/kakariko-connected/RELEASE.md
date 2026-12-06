@@ -1,11 +1,12 @@
-# Light World terrain and first through-passage preview
+# Light World sprite underlay and Sanctuary exterior
 
-- [Northern Pond to Sanctuary](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=sanctuary)
-- [Death Mountain Express](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=mountain-cave)
-- [Original overworld with ROM collision](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?atlas=world-collision)
+- [Play Sanctuary with the sprite underlay](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=sanctuary-yard&overlay=1)
+- [Inspect original sprites, collision, and elevation notes](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/sanctuary-elevation/)
 
-Owner-only source `c5d4fcb855058a16659ecb93d02b0008ce7e3cdf`. Previous stable source `d557b491748347cfb42c729a1d6ffc6320500daf`. Binary fixtures and source-derived artwork remain private. Standard village and well entry points are unchanged.
+Owner-only source `687d2a9a81c002d8a0a17327c6f085b033b918b3`. Rollback `c5d4fcb855058a16659ecb93d02b0008ce7e3cdf`. Toggle **Sprite underlay** in the 3D preview. Same terrain X/Z, unchanged movement/camera, same architecture and foliage. Kakariko and standard Light World controllers are preserved.
 
-All 64 Light World terrain cells and a single native collision grid, 112 borders audited, 564 matched wet seam samples, existing survivor routes and two new controller routes tested. Death Mountain Express walks through the registered lower and upper mouths without scene relocation. It is an initial 3D reconstruction, not finished native rooms 240/241. Other cave interiors, swimming, full progression, detailed terrain art and Android hardware review are pending. Browser verified the registered atlas overlay only; WebGL appearance could not be verified in that browser.
+Reviewed the original sprites and collision across Northern Pond and Sanctuary, plus the screen above the chapel. The west shelf is raised; the path and courtyard stay level; the porch rises locally; the river stays below its bank. Absolute heights are reconstructed, not stored as distances in the ROM. This is a first exterior pass at Sanctuary, not a finished Light World or complete chapel interior.
 
-Private deployment: `appgdep_6b151cf3623c819191f7f1559c51807f`.
+Verified with source crops, diagnostic geometry render, both GLES2 configurations, full movement/registration regression gate and the comparison controls in an automated harness. Cloud browser startup timed out. Android remains unverified.
+
+Private deployment: `appgdep_6b156f07fc748191b3f0c2da981a8bdb`.

@@ -22,3 +22,7 @@ Use `agent/dot/kakariko-playable-rom-link` in `jeremiahspelas-a11y/zelda3` as th
 ## Next verification and content
 
 Test movement, camera occlusion, and frame pacing on Android before promoting the wider terrain preview. Keep original solid/ledge/water restrictions; add the actual connector mechanic rather than erasing the obstruction. Put each room on the same site coordinates as its exterior mouth, document fitted height/footprint, and test both directions with no camera, inventory, heading, or movement reset. Next: flesh out Death Mountain Express from rooms 240/241, then use the same method for a Sanctuary passage and other verified connectors. Keep reconstructed and source-proven geometry distinct.
+
+## Sprite underlay and terrain evidence
+
+Use the same registered full atlas for placement and for the in-game **Sprite underlay**. The ground material can switch while walls, foliage, architecture, Link and camera stay continuous. For the next district, start with a source review across every touching screen; match native movement semantics (ledge, stair, water, ordinary hard border) before assigning any grade. Record which elevations were inferred. Keep plans and reviewed 3D details separate from the entire 64-screen terrain blockout, and use Kakariko as the detail and continuity baseline. Sanctuary has its first exterior authored pass and an interactive source-evidence page; it is not a full native interior.

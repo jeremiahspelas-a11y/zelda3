@@ -104,5 +104,7 @@ from well.patch import install_well
 s=install_well(s,out)
 from overworld.patch import install_overworld
 s=install_overworld(s,out)
+from underlay.patch import apply as underlay
+s=underlay(s,out)
 out.write_text(s)
 print('Patched',out)

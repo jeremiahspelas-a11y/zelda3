@@ -23,7 +23,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   // A broad reconstructed north/east highland; not an elevation channel in the ROM.
   const mountain=3.2*smooth((x-39)/46)*smooth((-z-36)/28);
   const detail=.06*Math.sin(x*.22)*Math.cos(z*.28)+.09*Math.sin(x*.069+z*.122);
-  return mountain+detail;
+  return sanctuaryGrade(x,z,mountain+detail);
  };
  const legacyBounds=meta.legacy.map(id=>[id,X+(id%8)*32,Z+Math.floor(id/8)*32]);
  function corner(x,z){
@@ -84,14 +84,17 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
-   put(floor,[0,1,0],c,wet?6:pit(k)?11:solid(k)?11:0);
+   const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
+   const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
+   const col=detailed&&solid(k)&&!ledge?color(i,j,0):c;
+   put(floor,[0,1,0],col,wet?6:pit(k)?11:solid(k)&&!detailed?11:0);
    for(const [ix,jz,a,b,n] of [[-1,0,0,1,[-1,0,0]],[1,0,2,3,[1,0,0]],[0,-1,3,0,[0,0,-1]],[0,1,1,2,[0,0,1]]]){
     const f=cell(i+ix,j+jz);
     if(wet&&!(deep(f)||shallow(f))||pit(k)&&!pit(f)){
      const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
     }
-    if(solid(k)&&!pit(k)&&dry(f)){
+    if(solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }

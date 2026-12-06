@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sanctuary · Elevation study</title>
+<style>
+:root{color-scheme:dark;background:#16221e;color:#f1ead9;font:16px/1.45 system-ui}
+main{max-width:780px;margin:auto;padding:20px}h1{font-size:clamp(25px,5vw,41px);line-height:1.08;margin:4px 0 12px}p{max-width:66ch}a{color:#ffc783}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}button{font:inherit;padding:8px 11px;min-height:44px;border:1px solid #a8a087;background:#253a30;color:inherit;border-radius:8px}button[aria-pressed=true]{background:#5f4b32;border-color:#ffd395}
+.frame{position:relative;aspect-ratio:768/576;background:#252f29;border:1px solid #798670;border-radius:9px;overflow:hidden}
+canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.pin{position:absolute;display:grid;place-items:center;font-weight:700;background:#2a241a;color:#ffe3a9;border:2px solid #ffe3a9;width:27px;height:27px;transform:translate(-50%,-50%);border-radius:100%}.pin[hidden]{display:none}.muted{color:#d2cab9}
+ol{padding-left:24px}li{padding:5px 0}.amber{color:#ffd194}.cyan{color:#9bd5ff}.green{color:#c2e7a2}a.play{display:inline-block;border:1px solid #9c8060;border-radius:8px;padding:8px 10px;text-decoration:none;margin:2px 2px 2px 0}
+</style>
+<main>
+<div class="muted">LIGHT WORLD / SOURCE REVIEW</div><h1>Where Sanctuary changes height</h1>
+<p>Same coordinates throughout. The map shows where to look. The original collision tells us which edges actually change how Link moves.</p>
+<nav aria-label="Map layer"><button data-mode="sprite" aria-pressed="true">Original sprites</button><button data-mode="collision" aria-pressed="false">ROM collision</button><button data-mode="grades" aria-pressed="false">3D height notes</button></nav>
+<div class="frame"><canvas width="768" height="576" aria-label="Original map from Northern Pond to Sanctuary"></canvas>
+ <span class="pin" hidden style="left:43.3%;top:43.1%">1</span><span class="pin" hidden style="left:71%;top:75.4%">2</span><span class="pin" hidden style="left:76.2%;top:25.3%">3</span><span class="pin" hidden style="left:79%;top:96.2%">4</span>
+</div>
+<p id="key" class="muted" aria-live="polite">Original sprites · Northern Pond on the left, Sanctuary on the right.</p>
+<ol>
+<li><strong>West shelf.</strong> Directional ledges follow the exposed lip. The preview raises the shelf 0.83 game units above the courtyard; that number is fitted, not stored in the ROM.</li>
+<li><strong>Road and courtyard.</strong> Preserve a level approach. A diagonal painted edge alone is not proof of a slope.</li>
+<li><strong>Chapel threshold.</strong> The front steps belong to the doorway; they don't make the whole lawn rise.</li>
+<li><strong>River edge.</strong> Water below the bank stays level across chunks. It isn’t a walkable ramp.</li>
+</ol>
+<a class="play" href="../?play=light-world&amp;start=sanctuary-yard">Inspect the Sanctuary in 3D</a>
+<a class="play" href="../?play=light-world&amp;start=sanctuary-yard&amp;overlay=1">3D with sprite underlay on</a>
+</main>
+<script>
+const canvas=document.querySelector('canvas'),p=canvas.getContext('2d'),buttons=[...document.querySelectorAll('[data-mode]')],key=document.querySelector('#key');
+const img=new Image(),coll=new Image();let mode='sprite';
+function draw(){
+ if(!img.complete||!img.naturalWidth)return;
+ p.imageSmoothingEnabled=false;p.clearRect(0,0,768,576);
+ // The right-hand 512px is screen 19; the preceding 256px is the east half of screen 18.
+ p.drawImage(img,1280,960,768,576,0,0,768,576);
+ if(mode==='collision'&&coll.complete&&coll.naturalWidth)p.drawImage(coll,640,480,384,288,0,0,768,576);
+ if(mode==='grades'){
+  p.fillStyle='#d6a45a63';p.beginPath();
+  for(const [i,[x,y]] of [[256,156],[408,156],[428,198],[427,386],[391,421],[351,412],[317,369],[256,355]].entries())i?p.lineTo(x,y):p.moveTo(x,y);
+  p.closePath();p.fill();p.strokeStyle='#ffd38b';p.lineWidth=3;p.stroke();
+  p.fillStyle='#9fcf7547';p.fillRect(267,437,499,84);p.strokeStyle='#caeda5';p.strokeRect(267,437,499,84);
+ }
+ for(const e of document.querySelectorAll('.pin'))e.hidden=mode!=='grades';
+ key.textContent=mode==='collision'?'ROM collision · orange = directional ledge · purple = diagonal boundary · blue = water · red = solid':mode==='grades'?'3D interpretation · amber = raised shelf · green = level approach · heights are fitted, not retail measurements.':'Original sprites · Northern Pond on the left, Sanctuary on the right.';
+}
+for(const b of buttons)b.onclick=()=>{mode=b.dataset.mode;for(const c of buttons)c.setAttribute('aria-pressed',String(c===b));draw();};
+img.onload=coll.onload=draw;img.src='../world/overworld-light.png';coll.src='../world/light-collision-overview.png';
+</script></html>

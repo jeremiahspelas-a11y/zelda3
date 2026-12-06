@@ -7,7 +7,8 @@ const html=fs.readFileSync(dir+'index.html','utf8');
 const meta=JSON.parse(html.match(/const WIDE_LIGHT=(.*);/)[1]);
 const data=fs.readFileSync(dir+'world/light-field.bin');
 const c=vm.createContext({meta,data});
-const field=vm.runInContext(fs.readFileSync('kakariko-connected/live-house/overworld/field.js','utf8')+
+const sanctuarySource=fs.readFileSync('kakariko-connected/live-house/underlay/sanctuary.js','utf8');
+const field=vm.runInContext(sanctuarySource+'\n'+fs.readFileSync('kakariko-connected/live-house/overworld/field.js','utf8')+
  '\nmakeWideLight(meta,data)',c);
 assert.equal(meta.registeredTileCount,262144);
 assert.equal(meta.legacy.length,13);
@@ -96,3 +97,16 @@ let caveFaces=0;
 passage.render((p,n,c)=>{assert(p.flat().every(Number.isFinite));caveFaces++;},false);
 assert(caveFaces>=45);
 console.log('Death Mountain Express: both native mouths and connected chamber, walked both ways without relocation; site camera/appearance not verified here.');
+
+let standing=field.height(85.5,-45),walking=field.height(87.0,-46);
+assert(Math.abs(standing-2.20513)<.006&&Math.abs(walking-standing)<.006);
+assert(field.height(70.5,-52)>standing+.6);
+const geometry=vm.runInContext('()=>{const g=makeWideLight(meta,data),out=[];sanctuaryArchitecture(g.height,(q,n,c,m)=>out.push(q));return out}',c)();
+assert(geometry.length>250&&geometry.flat(2).every(Number.isFinite));
+assert(html.includes('wideGroundUnderlay>.5')&&html.includes('gl.uniform1f(u,0)'));
+assert.match(html,/box=global\?\[-32,-128,256,256\]:ATLAS_BOX/);
+assert(html.includes('readyAtlases.has(image)'));
+for(const [x,z,u,v] of [[-32,-128,0,0],[224,128,1,1],[64,-64,.375,.25],[85.5,-59,117.5/256,69/256]]){
+ assert.equal((x+32)/256,u);assert.equal((z+128)/256,v);
+}
+console.log('Sanctuary tiers, original chapel register, exact full-world sprite UVs and ground-only shader gate passed.');
