@@ -94,9 +94,9 @@ async function show(id,v,keep=false){
    const m=parts[version],geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(m.p,3));
    geo.setAttribute('normal',new T.Float32BufferAttribute(m.n,3));
-   // Only this asset's new palette is stored as exact sRGB paint.
+   // A sampled palette is stored as exact sRGB paint.
    const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
-   const c=id==='bush'&&version==='trial'&&a.palette?m.c.map(linear):m.c;
+   const c=version==='trial'&&a.palette?m.c.map(linear):m.c;
    geo.setAttribute('color',new T.Float32BufferAttribute(c,3));
    geo.computeBoundingSphere();cache.set(hash,geo);
   }

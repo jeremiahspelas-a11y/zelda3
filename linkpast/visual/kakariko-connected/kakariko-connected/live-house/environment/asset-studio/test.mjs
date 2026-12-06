@@ -25,6 +25,17 @@ const sampled=JSON.parse(execFileSync('python',['-c','from PIL import Image; imp
 assert.deepEqual(sampled.map(rgb=>rgb.join(',')).sort(),[...original].sort());
 assert.equal(G('bush').trial.p.length, (2*12*64+42*2*11*10)*9,'closed crown core and 42 thick leaf blades');
 assert(fs.statSync(rel+'bush-geometry.json').size<2_200_000,'lazy-loaded phone preview budget');
+const fence=G('fence'),fenceData=data.fence;
+const woodcolors=new Set();
+for(let i=0;i<fence.trial.c.length;i+=3)woodcolors.add(fence.trial.c.slice(i,i+3).map(v=>Math.round(v*255)).join(','));
+assert.deepEqual(woodcolors,new Set(fenceData.palette.map(c=>c.join(','))));
+assert.equal(woodcolors.size,3);
+const fenceSample=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,sys; im=Image.open(sys.argv[1]).convert("RGB"); a=im.crop((0,1,im.width,16)); print(json.dumps(sorted({(r,g,b) for r,g,b in a.getdata() if r>g+8 and g>b+12})))',rel+'fence.png'],{encoding:'utf8'}));
+assert.deepEqual([...woodcolors].sort(),fenceSample.map(c=>c.join(',')).sort(),'post and beam use exact source wood colors');
+assert(fenceData.trialDim[2][1]-fenceData.trialDim[2][0]>.35,'round stake diameter');
+assert(Math.abs(fenceData.trialDim[1][1]-fenceData.dim[1][1])<.01,'not a taller fence');
+const tops=[-1,0,1].map(x=>fence.trial.p.some((v,i)=>i%3===0&&v===x&&fence.trial.p[i+1]>.64&&fence.trial.p[i+2]===0&&fence.trial.n[i+1]===1));
+assert(tops.every(Boolean),'each stake has a cut-log cap at its original center');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
