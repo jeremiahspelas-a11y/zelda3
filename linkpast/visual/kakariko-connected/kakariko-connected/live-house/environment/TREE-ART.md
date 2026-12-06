@@ -21,3 +21,7 @@ Position is never randomized. Coordinate-seeded height, crown spread, bark tone,
 ## Shared canopy and Terrace extension
 
 Screen 50 adds 20 native green anchors (416 total) without changing any existing center. 732 large-oak pairs interlock on the registered source. Each pair is confirmed by samples through the original upper foliage tiles, not simply by proximity. The 3D crowns ease toward only those neighbors; the trunk mesh, collision mask and disconnected clearings are unchanged. The canopy inspector is at `?canopy=1`, the new playable connector at `?play=grove-loop`.
+
+## Exact visible root rim pilot
+
+Two Castle West oaks share the same registered ROM bark footprint. The outline is stored once as a bitmap expressed in row spans, not approximated with a circle or canopy width. The renderer preserves the connected root footprint in ground projection; detached bark fragments stay in evidence only, follows the local terrain, and increases the join height toward the interior. The lower bole contracts and meets the middle of the trace, then transitions back to the existing upper trunk. Crown, color sampling, placement, and native collision are not changed. This is a reconstruction of visible roots from 2.5D, not an exact trace of what the sprite hides. Check and reuse by sprite family as neighboring screens are approved. The root and bole overlap visually at their joint; they are not a single welded topology.

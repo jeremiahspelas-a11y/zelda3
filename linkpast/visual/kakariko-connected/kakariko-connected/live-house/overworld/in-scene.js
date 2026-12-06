@@ -50,6 +50,12 @@
     const [x,z]=WIDE_LIGHT.terrace.landings[0].foot;
     for(const front of [z+.50,z])if(w.canStand(x,front,.26)&&w.height(x,front)===WIDE_LIGHT.terrace.height&&set(null,{x,z:front,y:w.height(x,front)},Math.PI))return;
    }
+   if(start==='castle-foliage'){
+    for(const z of [-14.375,-14,-13.5])if(w.canStand(83.5,z,.29)&&set(null,{x:83.5,z,y:w.height(83.5,z)},0))return;
+   }
+   if(start==='castle-roots'){
+    for(const z of [-7.75,-8,-7.5])if(w.canStand(87,z,.29)&&set(null,{x:87,z,y:w.height(87,z)},0))return;
+   }
    if(start==='castle-garden'){
     for(const [x,z] of [[83.5,-11.15],[83.5,-10.65],[85,-13]])if(w.canStand(x,z,.29)&&set(null,{x,z,y:w.height(x,z)},0))return;
    }

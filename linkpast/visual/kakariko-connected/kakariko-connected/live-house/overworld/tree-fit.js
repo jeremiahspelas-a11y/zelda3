@@ -50,3 +50,69 @@ function sampledLeafColor(palette,col){
  const [a,b]=palette[0][0]+palette[0][1]>palette[1][0]+palette[1][1]?[palette[1],palette[0]]:palette;
  return a.map((v,i)=>(v+(b[i]-v)*t)/255);
 }
+
+// Cache the stamped outline and relief once per native footprint, not per tree.
+// Every filled source pixel has an exact 1/16 × 1/16 ground projection. Nothing
+// outside the original observed mask is guessed or made solid.
+const treeRootMaps=new WeakMap();
+function treeRootMap(fit){
+ if(treeRootMaps.has(fit))return treeRootMaps.get(fit);
+ const [runs,,rgb,b]=fit, observed=new Set(),cells=new Set();
+ const sig=(u,v)=>(u+2)+128*(v+2),has=(u,v)=>cells.has(sig(u,v));
+ for(const [z,a,c] of runs)for(let x=a;x<c;x++)observed.add(sig(x,z));
+ // Don't turn isolated bits of bark beneath the canopy into loose ground
+ // chunks. Grow from the middle of the main flare; keep the raw trace in evidence.
+ const list=Array.from(observed,k=>[k%128-2,Math.floor(k/128)-2]);
+ const cx=(b[0]+b[2])/2,cz=(b[1]+b[3])/2;
+ const [sx,sz]=list.reduce((a,p)=>(p[0]-cx)**2+(p[1]-cz)**2<(a[0]-cx)**2+(a[1]-cz)**2?p:a,list[0]);
+ const faces=[[sx,sz]];cells.add(sig(sx,sz));
+ for(let i=0;i<faces.length;i++){
+  const [u,v]=faces[i];
+  for(const [x,z] of [[u-1,v],[u+1,v],[u,v-1],[u,v+1]]){
+   const k=sig(x,z);
+   if(observed.has(k)&&!cells.has(k)){cells.add(k);faces.push([x,z]);}
+  }
+ }
+ const inside=[],rim=new Set(), S=(u,v)=>has(u,v)&&has(u-1,v)&&has(u,v-1)&&has(u-1,v-1);
+ const keep=(u,v)=>S(u,v)?inside.push([u,v]):rim.add(sig(u,v));
+ for(let z=b[1];z<=b[3];z++)for(let x=b[0];x<=b[2];x++)keep(x,z);
+ const edge=Array.from(rim,k=>[k%128-2,Math.floor(k/128)-2]);
+ const relief=new Map();let best=-Infinity,join=null;
+ for(const [x,z] of inside){
+  const d=Math.sqrt(edge.reduce((m,[u,v])=>Math.min(m,(x-u)**2+(z-v)**2),Infinity));
+  relief.set(sig(x,z),d);
+  const value=d-.21*Math.abs(x-(b[0]+b[2])/2)-.08*Math.abs(z-(b[1]+b[3])/2);
+  if(value>best){best=value;join=[x,z,d];}
+ }
+ if(!join)return null;
+ const max=join[2], h=(u,v)=>.009+.61*Math.min(1,(relief.get(sig(u,v))??0)/max)**1.35;
+ const color=rgb.map(c=>c/255);
+ const map={join,b,has,faces,h,color,unresolved:observed.size-faces.length};treeRootMaps.set(fit,map);return map;
+}
+function drawTreeRootMap(map,X,Z,ground,put){
+ const {has,faces,h,color}=map;
+ const g=(x,z)=>(ground(X+x/16,Z+z/16)??0);
+ const pos=(x,z)=>[X+x/16,g(x,z)+h(x,z),Z+z/16];
+ const bottom=(x,z)=>[X+x/16,g(x,z)-.018,Z+z/16];
+ for(const [x,z] of faces){
+  const a=pos(x,z),b=pos(x,z+1),c=pos(x+1,z+1),d=pos(x+1,z);
+  const u=c.map((v,i)=>(v+d[i]-a[i]-b[i])*.5),v=c.map((v,i)=>(v+b[i]-a[i]-d[i])*.5);
+  const n=[v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]],l=Math.hypot(...n)||1;
+  put([a,b,c,d],n.map(v=>v/l),color,5);
+  const side=color.map(c=>c*.76);
+  if(!has(x-1,z))put([bottom(x,z),bottom(x,z+1),b,a],[-1,0,0],side,5);
+  if(!has(x+1,z))put([bottom(x+1,z+1),bottom(x+1,z),d,c],[1,0,0],side,5);
+  if(!has(x,z-1))put([bottom(x+1,z),bottom(x,z),a,d],[0,0,-1],side,5);
+  if(!has(x,z+1))put([bottom(x,z+1),bottom(x+1,z+1),c,b],[0,0,1],side,5);
+ }
+}
+// Join the existing bole at the deepest point of the footprint. Contract the
+// buried start so its circle cannot protrude beyond the observed root outline.
+function fittedTreeBole(map,X,Z,ground,stemX,stemZ,stemY,dx,dy,dz){
+ const [u,v,d]=map.join,x=X+u/16,z=Z+v/16,y=ground(x,z)??stemY;
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ const shift=smooth((dy-1.18)/.58), spread=smooth((dy-.04)/.71);
+ const r=Math.min(.31,.68*d/16),length=Math.hypot(dx,dz)||1;
+ const fit=Math.min(1,r/length),scale=fit+(1-fit)*spread;
+ return [x+(stemX-x)*shift+dx*scale,y+(stemY-y)*shift+dy,z+(stemZ-z)*shift+dz*scale];
+}

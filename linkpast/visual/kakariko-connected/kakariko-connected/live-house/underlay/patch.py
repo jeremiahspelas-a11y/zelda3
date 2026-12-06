@@ -30,7 +30,11 @@ def apply(s,out):
     if(s.id===WIDE_LIGHT.courtyard.screen){
      const a=WIDE_LIGHT.annotations,c=WIDE_LIGHT.courtyard;
      const bushes=villageBushKit(data.parts);
-     drawCourtyardProps(c,wideLight.height,put,a.reuseFence,(i,x,y,z)=>bushes.place(i,x,y,z,v));
+     const study=new URLSearchParams(location.search).get('bush')==='sprite'?nativeBushStudy(a.bushStudy):null;
+     drawCourtyardProps(c,wideLight.height,put,a.reuseFence,(i,x,y,z)=>{
+      if(study)study.place(x,y,z,put);
+      else bushes.place(i,x,y,z,v);
+     });
      if(a.reuseFence){
       const local=([x,z])=>[x-(s.ox+32)*16-4,z-(s.oz+128)*16-13];
       const fence={posts:c.props.filter(p=>p.kind==='post').map(p=>local(p.foot)),rails:c.rails.map(pair=>pair.map(local))};
@@ -59,12 +63,18 @@ def apply(s,out):
    }
    if(start==='sanctuary'){""")
     one("scale=family==='oak'?1.38:.72","scale=family==='oak'?3.18:1.34")
+    one("if(fit?.[0].length)atlasRootRelief(fit,px,pz,wideLight.height,put);", """const X=px/16-32,Z=pz/16-128;
+     const rootMap=s.id===27&&family==='oak'&&fit?.[0].length?treeRootMap(fit):null;
+     if(rootMap)drawTreeRootMap(rootMap,X,Z,wideLight.height,put);
+     else if(fit?.[0].length)atlasRootRelief(fit,px,pz,wideLight.height,put);""")
     one("vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),col,mat,nx*c-nz*d,ny,nx*d+nz*c);",
         """{
        const rr=fit&&mat===5&&vy<.28?(fit[0].length?.51:0.64)+1.10*vy:1;
        const lift=fit?.[0].length&&mat===5?Math.max(vy,.014):vy;
-       vtx(x+rr*scale*(u*c-w*d),y+lift*h,z+rr*scale*(u*d+w*c),
-           mat===8?sampledLeafColor(fit?.[1],col):fit?.[2].length?col.map((c,i)=>c*.63+(fit[2][i]/255)*.37):col,mat,nx*c-nz*d,ny,nx*d+nz*c);
+       const dx=scale*(u*c-w*d),dz=scale*(u*d+w*c);
+       const P=rootMap&&mat===5?fittedTreeBole(rootMap,X,Z,wideLight.height,x,z,y,dx*rr,lift*h,dz*rr)
+         :[x+rr*dx,y+lift*h,z+rr*dz];
+       vtx(...P,mat===8?sampledLeafColor(fit?.[1],col):fit?.[2].length?col.map((c,i)=>c*.63+(fit[2][i]/255)*.37):col,mat,nx*c-nz*d,ny,nx*d+nz*c);
       }""")
     proof=out.parent/'sanctuary-elevation'/'index.html'
     proof.parent.mkdir(exist_ok=True)

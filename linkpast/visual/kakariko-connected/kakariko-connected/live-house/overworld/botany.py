@@ -17,6 +17,20 @@ KIT_STATUS={
  'path':('Castle paved lane','no decoration may become collision')
 }
 
+def bush_study(art, courtyard):
+    # A single original 16px Map16 bush. These annotated peaks identify four
+    # leaf clusters; exact measured base/collision are independent of them.
+    source=next(p for p in courtyard['props'] if p['kind']=='bush')
+    x,z,size=source['atlas']
+    palette=[[74,156,74],[41,41,41],[41,123,57]]
+    rgb=art[z:z+size,x:x+size]
+    inverse={tuple(c):str(i) for i,c in enumerate(palette)}
+    assert size==16 and set(map(tuple,rgb.reshape(-1,3)))==set(inverse)
+    rows=[''.join(inverse[tuple(c)] for c in row) for row in rgb]
+    assert sum(c!='0' for row in rows for c in row)==210
+    return dict(size=size,rows=rows,palette=palette,ground=0,baseY=source['foot'][1]-z,
+                lobes=[[4.0,4.2],[11.6,4.2],[4.3,10],[11.2,10],[8,12.5]], atlas=source['atlas'])
+
 def annotate_west_castle(atlas,art,tiles,words,material,courtyard,trees,wall):
     s=atlas['screens'][27];assert s['id']==27==s['owner']
     px,pz=s['x'],s['y'];i,j=px//8,pz//8
@@ -52,7 +66,7 @@ def annotate_west_castle(atlas,art,tiles,words,material,courtyard,trees,wall):
             runs.extend([[int(a)*8,z*8,(int(b)-int(a))*8,8] for a,b in zip(cuts[::2],cuts[1::2])])
         layers[tag]=runs
     return dict(screen=27,owner=27,notes=notes,layers=layers,counts=dict(Counter(a['kind'] for a in notes)),
-        flowers=flowers,reuseFence=True,fenceAudit={
+        flowers=flowers,bushStudy=bush_study(art,courtyard),reuseFence=True,fenceAudit={
          'preferred':'kakariko-wood-fence','alreadyMatched':['Kakariko hill maze','Castle moat banks'],
          'thisPass':['Castle west courtyard'],
          'queued':['Baked Kakariko village fence posts and rails: audit by original footprint before replacement.',

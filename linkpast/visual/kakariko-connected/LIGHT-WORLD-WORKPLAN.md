@@ -18,14 +18,14 @@
 | Kakariko baseline | Original village, authored proportions, native reference points and modular kit | Audit ordinary wooden fence runs for consistency; verify gaps and unchanged collision per run |
 | Light World terrain | 64 registered screens share one terrain/collision lattice; original sprite underlay available | Authored props, elevations, entrances, playable traversal and Android coverage vary by screen |
 | Castle bridge and moat (27/28/35/36) | Verified short north–south stone parapets; Kakariko east–west wood kit at matched moat/courtyard footprints | Interior progression and story-state gate; do not replace stone or iron with wooden kit |
-| Castle West garden (27) | 62 prop annotations; 17 passable flowers; 13 exact Kakariko bush mesh instances at original anchors; matching wood fence; unchanged native field | Device playtest; bush cutting/lifting behavior not added here |
+| Castle West garden (27) | 62 prop annotations; 17 passable flowers; 13 exact Kakariko bush mesh instances at original anchors; matching wood fence; two oaks share a traced, centered 3D root profile; optional original-sprite bush study; unchanged native field | Device playtest; bush cutting/lifting behavior not added here |
 | Castle East (28) | Registered atlas, collision and shared castle structure | **Next:** annotate foliage and props; match asset families, then fit only verified marks. If Castle West regresses, fix that before advancing. |
 | Sanctuary (19) and mountain passage | First exterior/connected passage passes | Native interiors, reliable transition tests and device review |
 | Western Well (24) | Running ledge drop and original exit | Original bombable Heart Piece behavior and device review |
 
 ## Queued after the current screen
 
-1. Iterate through one adjacent Light World screen at a time; reuse verified gates and keep shared seams exact.
-2. Audit ordinary wooden fence families, one confirmed run at a time. Keep willow/hedge/stone/iron shapes separate where source differs.
+1. Iterate through one adjacent Light World screen at a time; reuse verified gates and keep shared seams exact. Reuse each identifiable tree sprite’s registered base outline and tapered root mesh; do not fit unrelated species to one stencil.
+2. Audit ordinary wooden fence families, one confirmed run at a time. Keep hedge, stone and iron shapes separate where source differs.
 3. Connect real interiors at matching native endpoints, then refine interaction and progression. Pass reusable contracts and acceptance tests to the Godot lane.
 4. Keep device verification separate from desktop testing, including two-thumb play, frame pacing, nearby walls and camera occlusion.

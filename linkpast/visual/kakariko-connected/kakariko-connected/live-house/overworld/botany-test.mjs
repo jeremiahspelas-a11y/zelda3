@@ -7,9 +7,9 @@ const html=fs.readFileSync(d+'index.html','utf8'),meta=JSON.parse(html.match(/co
 const b=fs.readFileSync(d+'world/light-field.bin'),prev=execFileSync(
  'git',['-C','kakariko-reference/private-site','show','f97972111601ebff6b99dc329baca3cd30b54932:dist/connected-village/world/light-field.bin'],{maxBuffer:8*1024*1024});
 assert.deepEqual(b,prev);
-const {field,drawMeadowFlowers,drawCourtyardProps,environmentKit,villageBushKit,alignNativeBushes}=vm.runInNewContext(
- ['underlay/sanctuary.js','overworld/field.js','overworld/courtyard.js','environment/kit.js','environment/meadow-flowers.js','environment/bush-kit.js','collision/placement.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
- '\n({field:makeWideLight(meta,b),drawMeadowFlowers,drawCourtyardProps,environmentKit,villageBushKit,alignNativeBushes})',{meta,b});
+const {field,drawMeadowFlowers,drawCourtyardProps,environmentKit,villageBushKit,alignNativeBushes,nativeBushStudy}=vm.runInNewContext(
+ ['underlay/sanctuary.js','overworld/field.js','overworld/courtyard.js','environment/kit.js','environment/meadow-flowers.js','environment/bush-kit.js','collision/placement.js','environment/sprite-bush.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
+ '\n({field:makeWideLight(meta,b),drawMeadowFlowers,drawCourtyardProps,environmentKit,villageBushKit,alignNativeBushes,nativeBushStudy})',{meta,b});
 const a=meta.annotations,s=field.segments[27];
 assert.equal(a.screen,27);
 assert.deepEqual(a.counts,{flower:17,tree:2,bush:13,boulder:2,gold:8,post:19,rail:1});
@@ -60,6 +60,18 @@ assert.equal(placements.length,13);
 assert.equal(new Set(placements.map(p=>p.join(','))).size,13);
 assert(a.notes.filter(p=>p.kind==='bush').every(p=>p.asset==='Kakariko village bush'));
 assert.match(html,/const bushes=villageBushKit\(data.parts\)/);
+const study=nativeBushStudy(a.bushStudy);
+let tops=0;const ys=[];
+const [sx,sz]=placements[0],sy=field.height(sx,sz);
+study.place(sx,sy,sz,(q,n,c,m)=>{
+ assert.equal(m,8);
+ assert(q.flat().every(Number.isFinite));
+ if(n[1]>0){tops++;ys.push(...q.map(p=>p[1]));}
+});
+assert(field.canStand(83.5,-14.375,.29)&&html.includes("start==='castle-foliage'"));
+assert.equal(tops,210,'exact non-grass source pixel count');
+assert(Math.max(...ys)-Math.min(...ys)>.16,'reconstruct height rather than slap on a plane');
+assert.match(html,/get\('bush'\)==='sprite'\?nativeBushStudy/);
 const rendered=[];let woody=0;
 drawCourtyardProps(c,field.height,(q,n,col,m)=>{if(m===5)woody++;},true);
 assert.equal(woody,0,'legacy variant must not render under the shared kit');
