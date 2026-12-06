@@ -48,3 +48,6 @@ The current seam sculpt widens the shared root collar to meet the outer trunk sk
 
 
 The render-only root outline no longer exposes the square steps of the private source mask. A bounded contour relaxation rounds the outer edge by at most 0.72 original pixels while sharing the same edge indices across the top, side, and bottom faces. The source mark layer stays pixel-exact; the closed sculpt and native collision remain unchanged. Compare the earlier outline with `roots=radial-join`.
+
+
+The current radial view emits only the outer shell (joined crown, trunk and roots). The neck loop is shared geometrically across its two render materials, without internal caps or branch faces. The original three visible root groups stay registered; the five inferred behind the trunk use the same sculpted taper and remain within native blocked cells in each Castle placement. Compare the earlier branch-containing version with `roots=radial-smooth`.

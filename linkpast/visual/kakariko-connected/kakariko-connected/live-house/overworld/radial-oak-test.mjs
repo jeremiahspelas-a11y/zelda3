@@ -217,3 +217,31 @@ assert(subpixel>150,'soften actual visible contour, not just paint');
 assert([...smoothEdges.values()].every(n=>n===2),'closed after smoothing');
 assert.deepEqual(polished.filter(q=>q[3]===8),capped.filter(q=>q[3]===8),'canopy remains identical');
 console.log('Oak roots: corners softened by less than one source pixel, topology remains closed and the crown is unchanged.');
+
+const external=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>external.push([q,n,c,k]),'outer',seeds[0]);
+const finalEdges=new Map(), finalVerts=new Set();let finalFaces=0;
+for(const [q,n] of external){
+ assert(n.every(a=>Math.abs(Math.hypot(...a)-1)<1e-6));
+ for(const t of [[0,1,2],[0,2,3]]){
+  const a=t.map(i=>key(q[i]));if(new Set(a).size!==3)continue;
+  finalFaces++;
+  a.forEach(k=>finalVerts.add(k));
+  for(let j=0;j<3;j++){const e=[a[j],a[(j+1)%3]].sort().join('|');finalEdges.set(e,(finalEdges.get(e)??0)+1);}
+ }
+}
+assert([...finalEdges.values()].every(n=>n===2),JSON.stringify([...finalEdges.entries()].filter(e=>e[1]!==2).slice(0,12)));
+assert.equal(finalVerts.size-finalEdges.size+finalFaces,2,'one closed shell, no separate internal mesh islands');
+assert(external.length<polished.length,'fewer faces after the branches and overlapping caps are removed');
+const contact=m=>m.filter(([q,n,c,k])=>k===5&&q.every(v=>v[1]===-.023));
+const matchedFront=m=>contact(m).filter(([q])=>q.every(v=>v[2]>=0));
+assert.deepEqual(matchedFront(external),matchedFront(polished),'same observed front root contact');
+const rearPins=contact(external).map(([q])=>[q.reduce((t,v)=>t+v[0],0)/4,q.reduce((t,v)=>t+v[2],0)/4]).filter(v=>v[1]<0);
+for(const {base:[px,pz]} of p.instances)for(const [x,z] of rearPins)
+ assert(field.solid(field.at(px/16-32+x,pz/16-128+z)),'longer modeled rear roots stay inside native blockers');
+const rootDirs=[[3.39,1.21],[4.02,1.24],[4.68,1.30],[5.35,1.23],[5.98,1.15]];
+for(const [a,r] of rootDirs){
+ const crest=rearPins.filter(([x,z])=>Math.abs(Math.atan2(Math.sin(Math.atan2(z,x)-a),Math.cos(Math.atan2(z,x)-a)))<.105);
+ assert(Math.max(...crest.map(([x,z])=>Math.hypot(x,z)))>=r-.05,'full rear root reach at each of five radial directions');
+}
+console.log('Oak exterior: one closed shell, no interior branch geometry, three exact front roots and five extended rear roots within native collision.');
