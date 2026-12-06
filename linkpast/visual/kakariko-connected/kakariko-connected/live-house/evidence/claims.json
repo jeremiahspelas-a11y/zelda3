@@ -14,7 +14,10 @@
           "sprite": "West shelf and chapel threshold are distinct from the courtyard.",
           "rom": "Directional ledges line the west shelf. Door entry 2 pairs to room 18.",
           "decision": "Keep the courtyard approach level and the terrace rise local. Fitted rise is not a ROM measurement.",
-          "checks": ["underlay/test.mjs", "overworld/test.mjs"]
+          "checks": [
+            "underlay/test.mjs",
+            "overworld/test.mjs"
+          ]
         },
         {
           "id": "escape-route",
@@ -23,7 +26,9 @@
           "sprite": "The exterior chapel and the source room are separate views of the same location.",
           "rom": "Exterior door and staircase are distinct records.",
           "decision": "Do not mark the full Castle escape route playable before its entrance, landing, and room order are verified.",
-          "checks": ["evidence/test.mjs"]
+          "checks": [
+            "evidence/test.mjs"
+          ]
         }
       ]
     },
@@ -38,7 +43,10 @@
           "sprite": "The opening and approach ledge are separate features.",
           "rom": "Exterior drop and side entrance map to the same room 47.",
           "decision": "Keep a physical drop and horizontal momentum; do not teleport or add a new exit.",
-          "checks": ["well/test.mjs", "edge-test.mjs"]
+          "checks": [
+            "well/test.mjs",
+            "edge-test.mjs"
+          ]
         }
       ]
     },
@@ -53,7 +61,10 @@
           "sprite": "Bushes, boulders, gold markers and posts match ground contact outlines.",
           "rom": "Repeated prop tiles and their behavior match the screen; contiguous posts alone do not prove a rail.",
           "decision": "Place the reusable meshes without changing terrain or native collision.",
-          "checks": ["overworld/courtyard-test.mjs", "edge-test.mjs"]
+          "checks": [
+            "overworld/courtyard-test.mjs",
+            "edge-test.mjs"
+          ]
         },
         {
           "id": "moat",
@@ -62,18 +73,45 @@
           "sprite": "The brighter outer water is distinct from the dark inner teal.",
           "rom": "Outer blue samples have water behavior. Inner teal in the northern pair is dry.",
           "decision": "Do not reclassify the moat or attach a water shader to the terrace.",
-          "checks": ["overworld/test.mjs", "evidence/test.mjs"]
+          "checks": [
+            "overworld/test.mjs",
+            "evidence/test.mjs"
+          ]
         },
         {
           "id": "terrace-height",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The connected inner teal band meets the upper west and east doorways. A smaller same-color patch at the lower main door is isolated.",
+          "rom": "Three upper door records align with one connected dry surface under native owner 27. The lower main entrance is a separate record. Nintendo\u2019s floor plan labels the terrace exits.",
+          "decision": "One fitted deck at Y=1.92 across the native structure. Leave the lower door, moat and every native collision byte unchanged. The story-state tower barrier is separate.",
+          "checks": [
+            "evidence/test.mjs",
+            "overworld/terrace-test.mjs"
+          ]
+        },
+        {
+          "id": "castle-interior-route",
           "state": "open",
           "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
-          "sprite": "Inner teal fills the corridor between masonry walls.",
-          "rom": "The dry cells and native door records establish surfaces and doors but not their metric height.",
-          "decision": "Establish the door landings and connecting route before raising the deck; keep the story-state tower barrier separate.",
-          "checks": ["evidence/test.mjs"]
+          "sprite": "Upper terrace door surrounds are present but not playable interior portals.",
+          "rom": "Doors link west room 96, east room 98 and tower room 224; how the 3D stairs and rooms align remains unverified.",
+          "decision": "Do not claim the playable courtyard can reach the terrace via the original interior until the stairs, exits and tower story condition are implemented.",
+          "checks": [
+            "evidence/test.mjs",
+            "overworld/terrace-test.mjs"
+          ]
         }
       ]
+    }
+  },
+  "structures": {
+    "castle-terrace": {
+      "owner": 27,
+      "claim": "terrace-height",
+      "oldFeature": 0,
+      "newFeature": 8,
+      "cells": 1236
     }
   }
 }

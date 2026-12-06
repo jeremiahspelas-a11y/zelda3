@@ -38,6 +38,10 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='west-terrace'){
+    const [x,z]=WIDE_LIGHT.terrace.landings[0].foot;
+    for(const front of [z+.50,z])if(w.canStand(x,front,.26)&&w.height(x,front)===WIDE_LIGHT.terrace.height&&set(null,{x,z:front,y:w.height(x,front)},Math.PI))return;
+   }
    if(start==='west-courtyard'){
     for(const [x,z] of [[85,-13],[85.75,-12],[81.5,-12]])if(w.canStand(x,z,.32)&&set(null,{x,z,y:w.height(x,z)},Math.PI))return;
    }
@@ -86,7 +90,8 @@
   if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
   if(!wideLight?.isWide(x,z))return null;
   const h=wideLight.height(x,z);
-  return h===null||y<h+.54&&wideLight.solid(wideLight.at(x,z));
+  const cap=wideLight.castleWallTop(x,z);
+  return h===null||(cap!==null?y<cap+.06:y<h+.54&&wideLight.solid(wideLight.at(x,z)));
  }
  function drawWideLight(gl,attr,restore){
   if(!wideLight)return;

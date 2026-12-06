@@ -2,7 +2,7 @@
 function makeWideLight(meta,bytes,legacyGround=()=>null){
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
- const {origin:[X,Z]}=meta;
+ const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
  const grid=(x,z)=>[Math.floor((x-X)*2),Math.floor((z-Z)*2)];
@@ -50,6 +50,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
  }
  function height(x,z){
   const [i,j]=grid(x,z);if(cell(i,j)===255)return null;
+  if(feature(i,j)===8)return terraceHeight;
   const u=(x-X)*2-i,v=(z-Z)*2-j,h=vertex(i,j),q=vertex(i+1,j+1);
   const y=v>=u?h*(1-v)+vertex(i,j+1)*(v-u)+q*u:h*(1-u)+vertex(i+1,j)*(u-v)+q*v;
   return shallow(cell(i,j))?waterAt(i,j)-.10:y;
@@ -77,7 +78,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
  }
  const segments=meta.names.map((name,id)=>({id,name,ox:X+id%8*32,oz:Z+Math.floor(id/8)*32,type:'wide',base:{image:'full-light-'+id}}));
  function surface(i,j){
-  const x=X+i*.5,z=Z+j*.5,k=cell(i,j),wet=deep(k)||shallow(k),d=pit(k)?-.85:0,level=wet?waterAt(i,j):null;
+  const x=X+i*.5,z=Z+j*.5,k=cell(i,j),wet=deep(k)||shallow(k),d=pit(k)?-.85:0,level=wet?waterAt(i,j):feature(i,j)===8?terraceHeight:null;
   const y=level??vertex(i,j)+d,a=level??vertex(i,j+1)+d,b=level??vertex(i+1,j+1)+d,h=level??vertex(i+1,j)+d;
   return [[x,y,z],[x,a,z+.5],[x+.5,b,z+.5],[x+.5,h,z]];
  }
@@ -87,10 +88,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const f0=feature(i,j),castle=f0===3,tree=f0===5,fitted=f0===7;
+   const f0=feature(i,j),castle=f0===3,tree=f0===5,fitted=f0===7,deck=f0===8;
    const col=(tree||fitted||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
-   const surfaceColor=f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
-   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4?2:0);
+   const surfaceColor=deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
+   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4||deck?2:0);
    if(f0===6){
     // Raised clipped flowering hedge from the native courtyard footprint.
     const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
@@ -113,6 +114,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
      const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
     }
+    if(deck&&feature(i+ix,j+jz)!==8&&feature(i+ix,j+jz)!==3){
+     const [p,q]=[floor[a],floor[b]],base=v=>vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
+     detail([[p[0],base(p),p[2]],p,q,[q[0],base(q),q[2]]],n,[.53,.50,.39],2);
+    }
     if(castle&&feature(i+ix,j+jz)!==3){
      const [p,q]=[floor[a],floor[b]],up=(v,h)=>[v[0],v[1]+h,v[2]];
      let level=0;
@@ -127,5 +132,9 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    }
   }
  }
- return {idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ function castleWallTop(x,z){
+  const [i,j]=grid(x,z);
+  return feature(i,j)===3?(height(x,z)+2.34):null;
+ }
+ return {castleWallTop,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

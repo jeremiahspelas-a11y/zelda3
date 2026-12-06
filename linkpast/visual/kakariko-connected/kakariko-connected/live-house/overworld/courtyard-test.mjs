@@ -12,7 +12,7 @@ assert.deepEqual(bytes.subarray(0,512*512),prior.subarray(0,512*512));
 assert.equal(bytes.length,baseline.length);
 assert.deepEqual(bytes.subarray(0,5*512*512),baseline.subarray(0,5*512*512));
 let changed=0;
-for(let n=5*512*512;n<bytes.length;n++)if(bytes[n]!==baseline[n]){
+for(let n=5*512*512;n<bytes.length;n++)if(bytes[n]!==baseline[n]&&bytes[n]!==8){
  const q=n-5*512*512,i=q%512,j=Math.floor(q/512);
  assert.equal(Math.floor(i/64)+8*Math.floor(j/64),27);
  assert.equal(bytes[n],7);changed++;
@@ -47,4 +47,4 @@ assert(faces>750);
 const stand=[[85,-13],[85.75,-12],[81.5,-12]].find(([x,z])=>w.canStand(x,z,.32));
 assert(stand);
 assert.match(html,/start==='west-courtyard'/);
-console.log({faces,changedVisualTiles:changed,entry:stand,allOtherScreensBitIdentical:true});
+console.log({faces,changedVisualTiles:changed,entry:stand,courtyardOnlyOutsideSharedTerrace:true});

@@ -49,3 +49,9 @@ Run the area evidence builder after the private game build. It joins the origina
 4. Advance the next screen only after the previous slice has an inspectable release, rollback point, and notes identifying any remaining holds. Current hold: west Castle terrace rise requires the door landings matched to the terrace. The already verified courtyard props can ship independently. Do not reopen the moat or collision as part of that fit.
 
 `verify_claims` verifies that evidence and test references are present, not that a human review actually happened. The private field comparison does not cover all JS-driven geometry or scripts; use the existing runtime and visual gates for those.
+
+### Structure spanning more than one render screen
+
+The default stays one physical screen. If the ROM and sprite register establish a single indivisible structure, record the owner and named claim in the evidence registry and pass `--structure NAME`. The check derives its member screens from the native atlas owner, restricts edits to the exact reviewed material conversion and count, and keeps original collision, water and other terrain data unchanged. This is not permission to work on unrelated neighbor content. Test the shared surface and movement across every internal seam.
+
+The first structure is native Castle owner 27. Its connected teal terrace overlaps screens 27/28/35/36. The 3D deck has a single fitted height and anchored upper door faces. The isolated dark lower entrance patch, courtyard and moat stay at their prior levels. The west/east interior staircase route and tower story behavior remain open and must not be promoted as playable.

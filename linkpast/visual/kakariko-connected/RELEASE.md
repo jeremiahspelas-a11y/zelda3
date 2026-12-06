@@ -1,7 +1,10 @@
-# Hyrule Castle west courtyard: a single Light World screen
+# Hyrule Castle: one raised terrace structure
 
-This is a visual placement pass limited to Light World screen 27. It adds 13 bushes, 2 boulders, 8 gold markers, 19 posts and 1 verified short two-rail span at source locations. The near shoreline is unchanged. Posts continue down the original line; there are no new planks across unresolved gaps. The second horizontal rail disappears into the tree in the source and remains provisional.
+The same dry rampart surface in the original Castle tiles spans render screens 27/28/35/36, all native ROM owner 27. It must not split at the texture boundaries. Read the original SNES [Nintendo floor plan](https://db.hfsplay.fr/files/2019/07/04/Nintendo_Players_Guide_SNES_The_Legend_of_Zelda_A_Link_to_the_Past_1992_iWz8M3V.pdf#page=30), verify the three upper doorway records, and inspect the landed surface instead of treating its blue-green as water.
 
-Automated checks cover the native object footprints, grounded model geometry, safe start, all prior route checks, and exactly 156 changed render-only tiles. The other 63 screens, terrain, water and native collision data are byte-for-byte unchanged. Compared offline-rendered new geometry to the original in both the courtyard and the moat corner. Android playback not verified; bush and rock interaction outside the existing Kakariko core did not change.
+- Raised the connected 1,236-cell dry surface to one fitted height, Y=1.92. Render and movement use that same plane. The smaller similarly colored patch at the main lower door was not raised.
+- Matched west and east exterior doorway surrounds. West terrace is a direct inspection start, not a substitute for the missing normal indoor access. Tower interior and original barrier behavior are unimplemented.
+- No changes to raw collision, original water, terrain palette input, props, court or any neighboring native region. The scope gate allows only the evidenced shared deck class, not unrelated edits in the four render cells.
+- Automated walk checks reached every deck cell from the west landing. Checked 26 directed same-height boundary crossings and 638 directional probes against terrace edges. Shaders and existing project gates passed. Offline geometry comparison only; no Android press-to-play sign-off.
 
-[Inspect the west courtyard](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=west-courtyard)
+[Walk the west terrace](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=west-terrace) · [Castle evidence](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=27)

@@ -40,7 +40,7 @@ for(let a=0;a<64;a++){
     assert(r.reason);closedChecks++;
    }
    const pTile=field.at(p.x,p.z),qTile=field.at(q.x,q.z);
-   const type=(i,j,k)=>wet(i,j)!==null?'water':field.pit(k)?'pit':'land';
+   const type=(i,j,k)=>wet(i,j)!==null?'water':field.pit(k)?'pit':field.feature(i,j)===8?'terrace':'land';
    if(type(i,j,pTile)===type(i+di,j+dj,qTile)){
     const a=field.surface(i,j),b=field.surface(i+di,j+dj);
     assert.deepEqual(di?[a[3],a[2]]:[a[1],a[2]],di?[b[0],b[1]]:[b[0],b[3]]);

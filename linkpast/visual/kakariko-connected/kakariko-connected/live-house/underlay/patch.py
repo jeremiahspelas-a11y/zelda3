@@ -23,6 +23,7 @@ def apply(s,out):
     wideLight.mesh(s,put,(...args)=>props.push(args));
     const groundCount=v.length/10;
     for(const args of props)put(...args);
+    if(WIDE_LIGHT.terrace.screens.includes(s.id))castleTerraceFace(s,WIDE_LIGHT.terrace,put);
     if(s.id===WIDE_LIGHT.courtyard.screen)drawCourtyardProps(WIDE_LIGHT.courtyard,wideLight.height,put);
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
     one("wideBuffers.set(s.id,[b,v.length/10]);","wideBuffers.set(s.id,[b,v.length/10,groundCount]);")
