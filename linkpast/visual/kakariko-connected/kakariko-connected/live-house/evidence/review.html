@@ -6,7 +6,7 @@
 <p class="quiet">A LINK TO THE PAST · LIGHT WORLD</p><h1>Area evidence</h1>
 <p>Compare the original sprite and ROM collision in the same coordinates. The wiki explains the location and story. Neither source gives us a 3D height in meters.</p>
 <label for="screen">Screen</label><select id="screen"></select>
-<nav aria-label="Evidence layers"><button data-mode="sprite" aria-pressed="true">Sprite map</button><button data-mode="collision" aria-pressed="false">ROM collision</button></nav>
+<nav aria-label="Evidence layers"><button data-mode="sprite" aria-pressed="true">Sprite map</button><button data-mode="collision" aria-pressed="false">ROM collision</button><button data-mode="fences" aria-pressed="false" hidden>Matched fences</button></nav>
 <div class="canvasWrap"><canvas width="256" height="256" aria-label="Selected original Light World screen"></canvas></div>
 <p class="quiet" id="caption" aria-live="polite"></p>
 <a id="play">Inspect this screen in 3D</a> · <a id="wiki">Wiki reference</a>
@@ -17,7 +17,8 @@
 </main><script>
 const evidence=__EVIDENCE__,screen=document.querySelector('#screen'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),
  picture=new Image(),coll=new Image(),buttons=[...document.querySelectorAll('[data-mode]')];
-let mode='sprite';
+const requestedMode=new URLSearchParams(location.search).get('mode');
+let mode=['fences','collision'].includes(requestedMode)?requestedMode:'sprite';
 const initial=Number(new URLSearchParams(location.search).get('screen')??27);
 for(const s of evidence.screens)screen.add(new Option(String(s.id).padStart(2,'0')+' · '+s.name,s.id));
 screen.value=Number.isInteger(initial)&&initial>=0&&initial<64?initial:27;
@@ -32,14 +33,30 @@ const reviewed={
 };
 function draw(){
  const i=Number(screen.value),s=evidence.screens[i];if(!s)return;
+ const isFenceScreen=i===35||i===36;
+ const fenceBtn=buttons.find(b=>b.dataset.mode==='fences');
+ fenceBtn.hidden=!isFenceScreen;
+ if(!isFenceScreen&&mode==='fences')mode='sprite';
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
  const x=i%8*256,y=Math.floor(i/8)*256;
  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,256,256);
  if(picture.complete&&picture.naturalWidth)ctx.drawImage(picture,x,y,256,256,0,0,256,256);
  if(mode==='collision'&&coll.complete&&coll.naturalWidth)ctx.drawImage(coll,x,y,256,256,0,0,256,256);
- document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
+ if(mode==='fences'){
+  const point=([u,v])=>[u/2-x,v/2-y];
+  for(const mark of evidence.fenceMarks){
+   if(mark.rail){
+    ctx.strokeStyle=mark.terminal?'#ffd484':'#82f8b1';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(...point(mark.rail[0]));ctx.lineTo(...point(mark.rail[1]));ctx.stroke();
+   }else{
+    const [a,b]=point(mark.post);ctx.fillStyle='#f7ffb8';ctx.fillRect(a-1.4,b-1.4,2.8,2.8);
+   }
+  }
+ }
+ document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':mode==='fences'?'Dots: post bases · green: complete rails · amber: terminal rails. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
  const a=document.querySelector('#wiki'),play=document.querySelector('#play'),card=document.querySelector('#record'),detail=reviewed[i];
  a.href=s.ref;a.textContent=s.chapter+' wiki reference';
- play.href='../'+(detail?.play??'?play=light-world&screen='+i+'&overlay=1');
+ play.href='../'+(detail?.play??(isFenceScreen?'?play=light-world&start=castle-bridge':'?play=light-world&screen='+i+'&overlay=1'));
  const doors=document.querySelector('#doors');
  doors.hidden=i!==27;
  if(i===27){
@@ -50,7 +67,7 @@ function draw(){
    dl.append(row);
   }
  }
- card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
+ card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:isFenceScreen?'<p class="status">Verified · moat fence runs</p><p>Tap Matched fences to see the east–west runs and the open bridge entrance. The highlighted posts and rails reuse the Kakariko kit; orange ends preserve the original partial spans.</p>':'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
 }
 screen.onchange=draw;
 for(const b of buttons)b.onclick=()=>{mode=b.dataset.mode;for(const a of buttons)a.setAttribute('aria-pressed',String(a===b));draw();};

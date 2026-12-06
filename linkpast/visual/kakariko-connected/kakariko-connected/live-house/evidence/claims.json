@@ -125,6 +125,19 @@
             "overworld/bridge-test.mjs",
             "overworld/masonry-test.mjs"
           ]
+        },
+        {
+          "id": "moat-east-west-fence",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The two wooden bank runs go east\u2013west and stop at the north\u2013south stone bridge parapets. The far east break in the southern fence remains open in the visual reconstruction.",
+          "rom": "The Kakariko cap and shaft tile words match the original Castle fences; rail tile pairs are independently verified. Each marked cell retains its native blocked behavior.",
+          "decision": "Use the unmodified Kakariko visual profiles with local Castle ground sampling. Record posts, complete spans and terminal pieces independently. Do not fill the bridge or bank gaps.",
+          "checks": [
+            "overworld/moat-fence-test.mjs",
+            "overworld/bridge-test.mjs",
+            "evidence/test.mjs"
+          ]
         }
       ]
     }
@@ -145,6 +158,11 @@
     "castle-bridge": {
       "owner": 27,
       "claim": "moat-bridge",
+      "geometryOnly": true
+    },
+    "moat-fence": {
+      "owner": 27,
+      "claim": "moat-east-west-fence",
       "geometryOnly": true
     }
   }

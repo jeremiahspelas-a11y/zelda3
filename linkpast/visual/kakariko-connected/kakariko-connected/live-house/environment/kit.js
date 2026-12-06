@@ -1,5 +1,5 @@
 /* Reusable visual kit. Inputs are source-aligned footprints; gameplay reads the unmodified grid. */
- function environmentKit(s,config,v,put,box){
+ function environmentKit(s,config,v,put,box,ground=null){
   const shade=(c,k)=>c.map(x=>x*k);
   const color=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
   const seed=(a,b)=>{const h=Math.sin(a*12.9898+b*78.233+40.41)*43758.5453;return h-Math.floor(h);};
@@ -11,7 +11,7 @@
    const n=N(a,b,c);
    for(const p of [a,b,c])v.push(...p,...col,mat,...n);
   };
-  const sample=(x,z)=>areaHeight(s,x,z);
+  const sample=(x,z)=>ground?ground(x,z):areaHeight(s,x,z);
   function local(u,w){return [s.ox+u,s.oz+w];}
   function lathe(x,z,y,rings,segments,colors,mat=0,key=0){
    const angular=i=>2*Math.PI*i/segments;

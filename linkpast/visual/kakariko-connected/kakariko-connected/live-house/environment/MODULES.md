@@ -16,3 +16,9 @@ The atlas is a registered source, not a 3D heightmap. Do not use a pixel color b
 Use `drawBridgeKit(plan, ground, put)` in `bridge-kit.js`. A bridge plan names the longitudinal axis, run, deck limits, both parapet bands, wet channel under the bridge, cap height, course length and visible deck thickness. The same prototype works north–south or east–west; the test rotates it without importing another mesh. Do not use these dimensions or colors for a different bridge until its own sprite and native cells are matched.
 
 The Castle trial has a six-unit walkable lane, two one-unit stone parapet bands, a ten-unit run, a 0.46-unit fitted parapet height, and a separate water surface. Existing terrain supports the deck. The gatehouse is a different kit, not a continuation of the rail height. A closed gate remains closed; the bridge cannot create a route through it.
+
+## Post-and-rail fence example
+
+Match the two native tile words for a visible post independently from the two words for the rail between posts. The shared Kakariko kit uses post-foot offsets of 4 px across and 13 px down within a matched stamp. Pass another area's registered local pixels, verified spans and ground sampler to the exact same emitter. No new gameplay geometry or camera movement is implied by a fence match.
+
+Render complete joins only between confirmed posts. Where the source has a terminal rail, end it at the last verified tile boundary. Do not fill a bridge entrance, the original scenery gap, or an occluded connection just because a collider continues. Mark those three categories on the source overlay (post, complete rail, terminal rail) before promoting the asset.

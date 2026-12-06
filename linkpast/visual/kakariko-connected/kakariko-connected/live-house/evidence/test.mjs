@@ -1,14 +1,14 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
 const html=fs.readFileSync('kakariko-reference/private-site/dist/connected-village/area-evidence/index.html','utf8');
 assert.match(html,/name="viewport"/);
-const dom=new Map(),btns=[{dataset:{mode:'sprite'}},{dataset:{mode:'collision'}}],paint=[];
+const dom=new Map(),btns=[{dataset:{mode:'sprite'}},{dataset:{mode:'collision'}},{dataset:{mode:'fences'}}],paint=[];
 class El{attr={};options=[];children=[];add(p){this.options.push(p)}setAttribute(k,v){this.attr[k]=v}append(n){this.children.push(n)}replaceChildren(){this.children=[]}}
 class Image{complete=true;naturalWidth=2048;src=''}
 for(const b of btns)b.setAttribute=(k,v)=>{b[k]=v};
 function querySelector(k){
  if(!dom.has(k))dom.set(k,new El());
  const n=dom.get(k);
- if(k==='canvas')n.getContext=()=>({clearRect(){paint.length=0},drawImage(im,...p){paint.push([im.src,...p])}});
+ if(k==='canvas')n.getContext=()=>({clearRect(){paint.length=0},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},drawImage(im,...p){paint.push([im.src,...p])}});
  return n;
 }
 const src=html.split('<script>')[1].split('</script>')[0];
@@ -26,6 +26,9 @@ for(let id=0;id<64;id++){
  s.value=id;s.onchange();
  assert.deepEqual(paint[0].slice(1,3),[(id%8)*256,Math.floor(id/8)*256]);
  assert.equal(querySelector('#doors').hidden,id!==27);
- assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27].includes(id));
+ assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27,35,36].includes(id));
 }
+s.value=35;s.onchange();assert.equal(btns[2].hidden,false);btns[2].onclick();
+assert.match(querySelector('#caption').textContent,/Dots: post bases/);
+s.value=34;s.onchange();assert.equal(btns[2].hidden,true);assert.equal(btns[0]['aria-pressed'],'true');
 console.log('64 selectable registered sprite/collision views; Castle, Well and Sanctuary are explicitly separated from pending reviews.');

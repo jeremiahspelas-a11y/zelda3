@@ -61,3 +61,7 @@ The `castle-walls` named scope is geometry-only: it verifies that the complete p
 ### Modular boundary roles
 
 Use `live-house/environment/MODULES.md` as the placement record for future pieces. First distinguish walkable deck, low parapet, tall wall, doorway and water; a shared pale stone palette is not a shared height. The Castle bridge uses a reusable straight kit with independent axis, bank anchors, rail height and water span. The native grille and its collision stay separate. Evidence for new versions should retain the known-use module, parameters and the tests proving both directions stay passable and the sides stay blocked.
+
+### Fence reuse
+
+The verified Castle moat fence runs use the existing Kakariko wood-fence kit, not a copy of the geometry. The two exact tile words for a post and the two for a horizontal rail are checked independently. Geometry takes its base from the current terrain and leaves the native blockers unchanged. **Matched fences** in the area evidence viewer distinguishes post anchors, full spans and verified terminal pieces before an asset is reused elsewhere.

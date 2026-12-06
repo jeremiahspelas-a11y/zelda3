@@ -2,6 +2,7 @@
 function makeWideLight(meta,bytes,legacyGround=()=>null){
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
+ const moatFenceCells=new Set(meta.moatFence?.cells??[]);
  const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
@@ -128,10 +129,11 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7,deck=f0===8;
+   const fence=moatFenceCells.has(j*512+i);
    const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
-   const col=(tree||fitted||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
+   const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
    const surfaceColor=deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
-   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4||deck?2:0);
+   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
    if(f0===6){
     // Raised clipped flowering hedge from the native courtyard footprint.
     const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
@@ -163,7 +165,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&!fence&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }

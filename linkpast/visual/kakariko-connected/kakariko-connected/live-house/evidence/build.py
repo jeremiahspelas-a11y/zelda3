@@ -1,7 +1,7 @@
 """Build a private area evidence ledger from the same art and collision as gameplay."""
 from pathlib import Path
 from collections import Counter
-import argparse,json,yaml
+import argparse,json,re,yaml
 import numpy as np
 from PIL import Image
 
@@ -62,7 +62,10 @@ def build(root):
         screens.append(dict(id=i,name=q['name'],chapter=chapter,ref=ref,traits=record))
     out=base/'area-evidence'
     out.mkdir(exist_ok=True)
-    payload=dict(screens=screens,castle=endpoints,opening=[56,10,125,85],tealPixels=int(teal.sum()))
+    bundle=json.loads(re.search(r'const WIDE_LIGHT=(.*);',(base/'index.html').read_text()).group(1))
+    fence=bundle.get('moatFence')
+    fence_marks=fence['marks'] if fence else []
+    payload=dict(fenceMarks=fence_marks,screens=screens,castle=endpoints,opening=[56,10,125,85],tealPixels=int(teal.sum()))
     (out/'index.html').write_text((HERE/'review.html').read_text().replace('__EVIDENCE__',json.dumps(payload,separators=(',',':')).replace('<','\\u003c')))
     print('64 registered evidence records; 5 Castle doors and early-game barrier; matched dry terrace pixels, Well and Sanctuary links.')
 if __name__=='__main__':
