@@ -44,15 +44,18 @@ const doorSample=JSON.parse(execFileSync('python',['-c','from PIL import Image; 
 assert.deepEqual([...paint].sort(),doorSample.map(c=>c.join(',')).sort(),'exact door and trim palette sampled from the crop');
 assert(doorData.trialDim[0][1]-doorData.trialDim[0][0]>1.55,'wide oval frame');
 assert(door.movingStart>0&&door.movingStart%9===0);
-assert(Math.abs(doorData.hinge.trimFace-doorData.hinge.leafFace)<=.00101,'face closes at trim plane');
+const fit=doorData.hinge;
+const outside=fit.trimFace-fit.leafFace,inside=fit.leafBack-fit.trimBack;
+assert(outside>.09&&Math.abs(outside-inside)<1e-9,'equal front and back setbacks');
+assert(fs.readFileSync(rel+'door-depth.svg','utf8').includes('0.0975'));
 const shy=door.p.slice(door.movingStart);
-assert(shy.some((v,i)=>i%3===0&&v===.456&&shy[i+1]>.05&&shy[i+1]<.65&&shy[i+2]===.103),'leaf to within .012 of the .468 jamb');
+assert(shy.some((v,i)=>i%3===0&&v===.456&&shy[i+1]>.05&&shy[i+1]<.65&&shy[i+2]===.0065),'leaf to within .012 of the .468 jamb');
 const leafY=door.p.slice(door.movingStart).filter((_,i)=>i%3===1);
 assert.equal(Math.min(...leafY),.012,'closed leaf sits just above sill');
 const heartX=[],dark=doorData.palette[0].join(',');
 for(let i=door.movingStart;i<door.p.length;i+=9){
  const vs=[i,i+3,i+6];
- if(door.n[i+2]>.8&&vs.every(j=>Math.abs(door.p[j])<.25&&door.p[j+1]>.5&&door.p[j+1]<.841&&door.p[j+2]>.075)
+ if(door.n[i+2]>.8&&vs.every(j=>Math.abs(door.p[j])<.25&&door.p[j+1]>.5&&door.p[j+1]<.841&&door.p[j+2]>-.019)
  &&door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(',')===dark)heartX.push(...vs.map(j=>door.p[j]));
 }
 assert(heartX.length>0&&Math.abs(Math.min(...heartX)+Math.max(...heartX))<.0002,'visible heart centered on the frame');

@@ -244,7 +244,12 @@ const doorPalette=[...new Map(doorStamp.filter(c=>doorWood(c)||c[0]===c[2]&&c[1]
  .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
 assert.equal(doorPalette.length,5);
 const [outline,shadow,board,arch,ivory]=doorPalette;
-const doorJoint={x:-.462,z:.142,degrees:90,gap:.012,leafFace:.103,trimFace:.104};
+const frameFront=.104,frameBack=-.135,leafThickness=.044;
+const panelCenter=(frameFront+frameBack)/2;
+const doorJoint={x:-.462,z:panelCenter+.083,degrees:90,gap:.012,
+ leafFace:panelCenter+leafThickness/2,leafBack:panelCenter-leafThickness/2,
+ trimFace:frameFront,trimBack:frameBack};
+const panelOffset=doorJoint.leafFace-.103;
 const frameCenter=18.5;
 function ovalDoor(){
  // Read the crop as elevations, not depth: the rim has an oval rise,
@@ -382,17 +387,19 @@ function ovalDoor(){
   }
  }
  box(-.475,.475,-.032,0,-.14,.136,shadow);
+ const hingeBox=(a,b,y,Y,z,Z,tone)=>box(a,b,y,Y,z+panelOffset,Z+panelOffset,tone);
  for(const h of hingeY){
-  box(-.581,-.469,h-.051,h+.051,.102,.128,outline);
-  box(-.477,-.462,h-.042,h+.042,.111,.143,outline);
+  // Mount on the jamb return, rather than floating at the old front face.
+  hingeBox(-.475,-.465,h-.051,h+.051,.075,.176,outline);
+  hingeBox(-.474,-.462,h-.042,h+.042,.112,.169,outline);
   pin(h-.051,h-.021,.018,outline);pin(h+.021,h+.051,.018,outline);
   pin(h+.051,h+.056,.013,board);pin(h-.056,h-.051,.013,shadow);
   pin(h-.022,h+.022,.008,shadow);
  }
  // Fixed latch keeper on the inside jamb; positioned in line with
  // the front latch and its interior handle on the moving door.
- box(.470,.541,.231,.330,-.153,-.133,outline);
- box(.462,.493,.262,.303,-.159,-.137,shadow);
+ box(.467,.482,.231,.330,-.103,-.064,outline);
+ box(.462,.474,.262,.303,-.104,-.082,shadow);
  const movingStart=p.length;
  const srcY=y=>y<18?15+(y-leafTop)*(3/(18-leafTop)):18+(y-18)*(29.2-18)/(leaf.base-18);
  // Center the sprite's actual heart pixels (not the crop width) on
@@ -410,27 +417,27 @@ function ovalDoor(){
  assert(Math.abs(x(leaf,leaf.base,-1)-x(into,leaf.base,-1)-J.gap/.052)<1e-9);
  function leafFront(u,y){
   const v=srcY(y),s=srcX(u),[r,g,b]=stamp(Math.floor(s),Math.floor(v));
-  if(s>15&&s<23&&v>17&&v<23&&r===b&&g-r===8)return .085;
-  if(s>20&&s<25&&v>23&&v<28)return .127;
+  if(s>15&&s<23&&v>17&&v<23&&r===b&&g-r===8)return J.leafFace-.018;
+  if(s>20&&s<25&&v>23&&v<28)return J.leafFace+.024;
   return J.leafFace;
  }
  const paint=(u,v)=>color(u,Math.floor(srcY(v+.5)),board);
  matchedFaces((at,reverse)=>frontRange(leafTop,leaf.base,bounds(leaf),at,paint,reverse,projectColumn),
-  leafFront,(u,v)=>.059-(leafFront(u,v)-J.leafFace));
+  leafFront,(u,v)=>J.leafBack-(leafFront(u,v)-J.leafFace));
  for(const k of [-1,1]){
   const L=path(leaf,k);
-  for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],J.leafFace,.059,shadow,k>0);
+  for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],J.leafFace,J.leafBack,shadow,k>0);
  }
- wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],J.leafFace,.059,shadow);
+ wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],J.leafFace,J.leafBack,shadow);
  // Keep the inside lever compact so it sits over the sprite latch
  // rather than hiding the matched plank pattern.
- box(.224,.266,.249,.301,.028,.039,outline);
- box(.238,.263,.257,.281,.012,.032,shadow);
- box(.208,.256,.258,.278,.000,.017,outline);
- box(.209,.250,.267,.275,-.002,0,arch);
+ hingeBox(.224,.266,.249,.301,.028,.039,outline);
+ hingeBox(.238,.263,.257,.281,.012,.032,shadow);
+ hingeBox(.208,.256,.258,.278,.000,.017,outline);
+ hingeBox(.209,.250,.267,.275,-.002,0,arch);
  const leafEnd=p.length;
  for(const h of hingeY){
-  box(-.462,-.342,h-.015,h+.015,.101,.147,outline);
+  hingeBox(-.462,-.342,h-.015,h+.015,.101,.169,outline);
   pin(h-.019,h+.019,.018,shadow);
  }
  // Check physical clearance of the door panel from the outer front trim
@@ -442,7 +449,7 @@ function ovalDoor(){
   for(let k=0;k<=18;k++){
    const a=k*Math.PI/36,X=p[i]-J.x,Z=p[i+2]-J.z;
    const px=J.x+X*Math.cos(a)-Z*Math.sin(a),pz=J.z+X*Math.sin(a)+Z*Math.cos(a);
-   assert(pz>J.trimFace+.015||Math.abs(px)<=limit+.0002,'swing clears frame');
+   assert(pz>J.trimFace+.015||Math.abs(px)<=limit+.0002,JSON.stringify({err:'swing clears frame',px,pz,limit,Y,a,xyz:p.slice(i,i+3),J}));
   }
  }
  return {p,c,n:meshNormals(p),movingStart};
@@ -469,7 +476,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The heart and door leaf share the centerline of the oval arch, with equal gaps at both jambs. Both faces keep the same sprite pattern.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The closed leaf sits halfway through the frame, with equal recess on the exterior and interior. Both faces keep the same sprite pattern and the door still swings 90 degrees.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
@@ -497,6 +504,27 @@ for(const [id,{base,trial,...a}] of Object.entries(B)){
  index[id]={...a,hasTrial:!!trial};
  fs.writeFileSync(out+id+'-geometry.json',JSON.stringify({base,trial}));
 }
+// Draw the straight portion of the jamb and the closed slab to scale.
+// Depth runs left-to-right so the matching setbacks are easy to compare.
+const H=doorJoint,W=620,x=v=>100+(H.trimFace-v)/(H.trimFace-H.trimBack)*420;
+const dim=(a,b,y)=>`<path d="M${a} ${y}H${b} M${a} ${y-6}v12 M${b} ${y-6}v12" stroke="#c5bd9c" fill="none"/>`;
+const gap=(H.trimFace-H.leafFace).toFixed(4);
+const depthDiagram=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 300" role="img" aria-labelledby="title desc">
+<title id="title">Door centered front to back</title><desc id="desc">Section through the jamb and closed door. Both setbacks measure ${gap} model units.</desc>
+<rect width="620" height="300" rx="14" fill="#17251f"/>
+<g font-family="system-ui,sans-serif" fill="#fff3d7" text-anchor="middle">
+<text x="310" y="37" font-size="25">Door centered through the frame</text>
+<text x="310" y="62" font-size="15">Cross-section through the closed door</text>
+<text x="100" y="100" font-size="17">Outside</text><text x="520" y="100" font-size="17">Inside</text>
+<rect x="100" y="117" width="420" height="50" rx="4" fill="#735a42"/>
+<text x="310" y="148" font-size="17">Jamb</text>
+<rect x="${x(H.leafFace)}" y="167" width="${x(H.leafBack)-x(H.leafFace)}" height="52" rx="3" fill="#bd9c6b"/>
+<text x="310" y="200" fill="#222c23" font-size="15">Door</text>
+${dim(x(H.trimFace),x(H.leafFace),240)}${dim(x(H.leafBack),x(H.trimBack),240)}
+<text x="${(x(H.trimFace)+x(H.leafFace))/2}" y="268" font-size="16">${gap} units</text>
+<text x="${(x(H.trimBack)+x(H.leafBack))/2}" y="268" font-size="16">${gap} units</text>
+</g></svg>`;
+fs.writeFileSync(out+'door-depth.svg',depthDiagram);
 fs.writeFileSync(out+'studio.json',JSON.stringify(index));
 for(const f of ['index.html','viewer.mjs'])fs.copyFileSync(src+f,out+f);
 execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});
