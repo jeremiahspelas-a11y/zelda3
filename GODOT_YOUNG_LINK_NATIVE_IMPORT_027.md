@@ -1,0 +1,11 @@
+# CP027 — native Godot import preparation
+Parent CP026 baeaf24ed88a5a548ce6f5422eb046b73865b442.
+Both original attachments remain accessible in the current conversation. Original GLB source SHA256 b61c061e59fb4cb0836c098e0b8569a44b2c43664b142e5a293220341272923c. Candidate SHA256 a2494231e1f1bc9d27806e631946c8d6d7e53141142719d3da90c3e5b7f309ec. Candidate 16,222,280 bytes.
+Private conversation artifact Young_Link_Godot_CP027.zip, file ID file_00000000893c81fd8c3b2dbe4fa62d22, 5,723,055 bytes. No copyrighted character binary committed to public repository. ZIP integrity checked.
+
+## Verified data conversion
+Removed required EXT_texture_webp by adding 34 distinct PNG buffers referenced by 45 image records and standard texture.source values. All 45 decoded RGBA pixel comparisons exact. Original binary region byte-identical, original accessors, scene graph, mesh, skin, material, sampler and animation JSON identical. 21 joints, 573 animations, 36,099 channels. No required extension left; optional KHR_materials_specular retained. This is a compatible-format candidate, not a Godot importer execution result.
+Offline glTF skinning with real inverse bind matrices, hierarchy and STEP/LINEAR interpolation: 25 frames each idle/walk/run, finite positions. Idle lowest y 1.14220–1.20488, walk 1.15758–1.24257, run 1.03105–1.35771 (source units). Median posed height 4.37041/4.46570/4.27218. Provisional scale 0.275 and floor offset -0.314106. Not planted-foot verification.
+
+## Native isolated project
+Contains project.godot, link_lab.tscn, link_lab.gd, young_link.glb, import_audit.json, pose_audit.json, README.txt. Godot 4.3+ GL Compatibility candidate, native CharacterBody3D/capsule/StaticBody3D, AnimationPlayer clip discovery, idle/walk/run/roll/defense preview, movement, camera orbit/pinch and provisional facing adjustment. No browser engine. Engine absent locally; script, actual engine import, materials, mobile input and playability not verified. No existing Godot project identified; lab is isolated, not the existing Kakariko game. Actual 3DS mesh remains separate and has not been retargeted. No APK or hosted preview claimed. Native acceptance: run actual Godot import, inspect scene and clips, test Android and integrate into located game, then 3DS retarget only as necessary. Prior 19/27 hybrid tracker not a native Godot progress metric.
