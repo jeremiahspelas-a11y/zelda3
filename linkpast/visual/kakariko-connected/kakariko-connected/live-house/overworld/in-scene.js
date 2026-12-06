@@ -39,6 +39,14 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='east-wood-bridge'||start==='moundlands'){
+    const spec=start==='east-wood-bridge'?WIDE_LIGHT.eastExpansion.bridge:WIDE_LIGHT.eastExpansion.mounds;
+    const [x,z]=spec.anchor;
+    for(const [dx,dz] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]])if(w.canStand(x+dx,z+dz,.25)&&set(null,{x:x+dx,z:z+dz,y:w.height(x+dx,z+dz)},start==='east-wood-bridge'?-Math.PI/2:0))return;
+   }
+   if(start==='castle-ramparts'){
+    for(const [x,z] of [[78.5,.75],[78.5,-.25],[78.5,-4]])if(w.canStand(x,z,.25)&&w.height(x,z)===WIDE_LIGHT.terrace.height&&set(null,{x,z,y:w.height(x,z)},0))return;
+   }
    if(start==='castle-bridge'){
     const x=(WIDE_LIGHT.bridge.deck[0]+WIDE_LIGHT.bridge.deck[1])*.5;
     for(const z of [25.15,24.35,23.5])if(w.canStand(x,z,.32)&&set(null,{x,z,y:w.height(x,z)},0))return;

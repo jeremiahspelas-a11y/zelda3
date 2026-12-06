@@ -74,3 +74,40 @@ function drawCastleMasonry(s,plan,field,put){
   }
  }
 }
+
+// Castle field data stays immutable. The light masonry marked by
+// the source is a support below deck height and a short bridge-like rail on top.
+function makeCastleRamparts(plan,height){
+ if(!plan)return null;
+ const supports=new Set(plan.supports),rails=new Set(plan.rails),pinholes=new Set(plan.pinholes);
+ const railAt=(i,j)=>rails.has(j*1024+i);
+ const railCells=new Set(),screens=new Map();
+ for(const key of rails){
+  const i=key%1024,j=key>>10,s=(i>>7)+8*(j>>7);
+  railCells.add((j>>1)*512+(i>>1));
+  if(!screens.has(s))screens.set(s,[]);
+  screens.get(s).push([i,j]);
+ }
+ const top=height+plan.capHeight;
+ const isSupport=(i,j)=>supports.has(j*512+i);
+ const isRailCell=(i,j)=>railCells.has(j*512+i);
+ const isShoulder=(i,j)=>isSupport(i,j)||pinholes.has(j*512+i);
+ const topAt=(x,z,i,j)=>isShoulder(i,j)?
+  (railAt(Math.floor((x+32)*4),Math.floor((z+128)*4))?top:height):null;
+ function draw(s,put){
+  for(const [i,j] of screens.get(s.id)??[]){
+   const x=i*.25-32,z=j*.25-128,b=x+.25,d=z+.25;
+   const c=[.88,.80,.63],stone=[.73,.67,.53],joint=[.62,.55,.43],m=45;
+   const at=(X,h,Z)=>[X,h,Z];
+   put([at(x,top,z),at(x,top,d),at(b,top,d),at(b,top,z)],[0,1,0],c,m);
+   const edges=[[-1,0,x,z,x,d],[1,0,b,d,b,z],[0,-1,b,z,x,z],[0,1,x,d,b,d]];
+   for(const [u,v,X,Z,A,B] of edges){
+    if(railAt(i+u,j+v))continue;
+    for(const [lo,hi,col] of [[height,top-.089,stone],[top-.089,top-.072,joint],[top-.072,top,c]]){
+     put([at(X,lo,Z),at(A,lo,B),at(A,hi,B),at(X,hi,Z)],[u,0,v],col,m);
+    }
+   }
+  }
+ }
+ return {isSupport,isShoulder,isRailCell,topAt,draw};
+}

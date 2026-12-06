@@ -1,5 +1,7 @@
-# Castle oak collision
-- Replaced the tree-owned blockers at all four registered oaks in Castle West/East (screens 27 and 28). Use the new sculpt by default in 3D. Archive query modes continue to pair their historical sculpture with original collision.
-- Wood collision is projected from the rendered trunk and roots and queried with Link’s body radius. It leaves the canopy clear and blocks swept movement at the actual root silhouette, rather than at a sprite-sized box.
-- Confirmed all eight spokes per tree, released rear routes, preserved every non-oak cell, and kept the original six-plane world field byte-identical. Android device play not verified.
-- Next: inspect and classify Castle East fence runs and pale ornaments before fitting models.
+# Smithy, Castle ramparts, and two eastern chunks
+- Smithy screen 34: continuous straight 1.16-unit bank, original stair opening, clear and traversable cave mouth, plus a true open well with forward momentum during the fall. The two routes reach native room 227. Existing lake and Smithy trails remain joined.
+- Castle screens 27/28/35/36: the cobalt terrace is dry. Original masonry supports it underneath; the deck edge is fitted with 0.46-unit parapets like the south bridge. Original doors, courtyard fittings, moat, and south bridge are retained.
+- Screen 29: original footprint for the east wooden crossing and timber rails. Render the river at its existing level underneath the deck. Verified Link can cross the river on the bridge.
+- Screen 37: 19 exact original dirt mounds share one reusable sculpture. Verified the shared boundary trail from screen 29.
+- The original six-plane Light World field is unchanged. The runtime overlays are scoped and covered by movement regression checks. Tests do not establish Android device play.
+- Next: first source-confirmed Castle East fence segment and sampled ornaments. Audit the eastern riverbank profile before replacing generic cliff trim elsewhere.

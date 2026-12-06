@@ -26,7 +26,7 @@ for(let id=0;id<64;id++){
  s.value=id;s.onchange();
  assert.deepEqual(paint[0].slice(1,3),[(id%8)*256,Math.floor(id/8)*256]);
  assert.equal(querySelector('#doors').hidden,id!==27);
- assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27,28,35,36].includes(id));
+ assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27,28,29,34,35,36,37].includes(id));
 }
 s.value=35;s.onchange();assert.equal(btns[2].hidden,false);btns[2].onclick();
 assert.match(querySelector('#caption').textContent,/Dots: post bases/);

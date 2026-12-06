@@ -195,6 +195,17 @@
           "checks": [
             "overworld/oak-collision-test.mjs"
           ]
+        },
+        {
+          "id": "low-ramparts",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Dry cobalt terrace is framed by pale stone and a gold seam. The pale stone is a supported edge, not a tall above-deck wall.",
+          "rom": "The source tiles identify dry walkway, native masonry and the narrow gold seam. Existing low south bridge uses the same stone family.",
+          "decision": "Keep the supported terrace at its existing interpreted elevation; use bridge-height parapets along the registered deck edge. Preserve original gates, entrances and raw field bytes.",
+          "checks": [
+            "overworld/masonry-test.mjs"
+          ]
         }
       ]
     },
@@ -227,6 +238,60 @@
       ],
       "region": "Castle East courtyard and garden",
       "mobile": "pending"
+    },
+    "29": {
+      "status": "preview",
+      "region": "Castle East Bridge",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "east-wood-bridge",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The original wooden plank span joins two dirt banks. Deck marks, rail cap words and end grain identify its footprint.",
+          "rom": "Deck remains native passable; original blocking rows on both long sides. River heights match on both sides.",
+          "decision": "Build the bridge from the original plank and rail footprint, retaining bank elevations and the walkable approaches. Water is drawn under the wood, not placed on the walking deck.",
+          "checks": [
+            "overworld/east-expansion-test.mjs"
+          ]
+        }
+      ]
+    },
+    "37": {
+      "status": "preview",
+      "region": "Moundlands",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "moundlands-stamps",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Nineteen full six-by-six Map8 stamps repeat on the original enclosed dirt field.",
+          "rom": "Each stamp repeats the exact same behavior pattern, including non-solid corners. The trail crosses its northern boundary into screen 29.",
+          "decision": "Replace generic visual obstacle boxes with one tiered earthen mound kit at all 19 traced centers. Keep native collision and adjacent screen seams.",
+          "checks": [
+            "overworld/east-expansion-test.mjs"
+          ]
+        }
+      ]
+    },
+    "34": {
+      "status": "preview",
+      "region": "Smithy",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "smithy-vertical-face",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Blacksmith%27s_House",
+          "sprite": "The Smithy dirt bank separates two heights, with stairs, a cave mouth, and a nearby open shaft.",
+          "rom": "The native side entrance 17 and drop 126 both enter root room 227.",
+          "decision": "Split high and low terrain along the original ledge and reuse the village-sized cave opening and well shaft. Keep the staircase, directional drop rules and regional seams.",
+          "checks": [
+            "edge-test.mjs"
+          ]
+        }
+      ]
     }
   },
   "structures": {
@@ -250,6 +315,11 @@
     "moat-fence": {
       "owner": 27,
       "claim": "moat-east-west-fence",
+      "geometryOnly": true
+    },
+    "castle-ramparts": {
+      "owner": 27,
+      "claim": "low-ramparts",
       "geometryOnly": true
     }
   }

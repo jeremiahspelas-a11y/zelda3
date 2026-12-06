@@ -27,7 +27,8 @@
   const zz=Array.from({length:65},(_,i)=>s.oz+i*.5);
   for(const [z] of QUARRY_RENDER)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
   zz.sort((a,b)=>a-b);
-  function h(x,z){
+  function h(x,z,bankSide){
+   if(s.id===34&&x>42.5&&x<54.5&&Math.abs(z-smithyFaceZ())<1e-8&&bankSide!==undefined)return smithyLocalHeight(x,z,bankSide)-.022;
    const R=quarryAt(z,QUARRY_RENDER),N=quarryAt(z);
    if(!R||!N)return areaHeight(s,x,z)-.022;
    const d=Math.max(0,x-R[0]),f=1-smooth(d/1.1);
@@ -39,15 +40,16 @@
   // neighbor gives the turf a dark zig-zag without changing its triangles.
   const dry=(x,z)=>h(Math.max(x,quarryAt(z,QUARRY_RENDER)?.[0]??x),z);
   const cache=new Map();
-  function vertex(x,z){
-   const key=x+'/'+z;
+  function vertex(x,z,bankSide){
+   const onFace=s.id===34&&Math.abs(z-smithyFaceZ())<1e-8&&smithyFaceWeight(x-s.ox)>0;
+   const key=x+'/'+z+(onFace?'/'+bankSide:'');
    if(cache.has(key))return cache.get(key);
    const R=quarryAt(z,QUARRY_RENDER),inside=R&&x-.14<R[0];
    const x0=inside?x:x-.14;
    const n=[dry(x0,z)-dry(x+.14,z),x+.14-x0,
     (dry(x,z-.14)-dry(x,z+.14))*(x+.14-x0)/.28];
    const d=Math.hypot(...n)||1;
-   const packed=[x,h(x,z),z,1,1,1,mat,...n.map(k=>k/d)];
+   const packed=[x,h(x,z,bankSide),z,1,1,1,mat,...(onFace?[0,1,0]:n.map(k=>k/d))];
    cache.set(key,packed);return packed;
   }
   for(let j=0;j<zz.length-1;j++){
@@ -56,7 +58,7 @@
     const x=s.ox+i*.5,X=x+.5;
     // Clip a cell against the shared bank segment, without adding patches or
     // putting green pixels underneath the wall (also clips reference mode).
-    if(X<=Math.min(A,B))continue;
+    if(X<=Math.min(A,B)||s.id===34&&smithyShaft(s,(x+X)*.5,(z+Z)*.5))continue;
     const q=[[x,z],[x,Z],[X,Z],[X,z]];
     const distance=([a,b])=>a-(A+(B-A)*(b-z)/(Z-z));
     const outline=[];
@@ -69,7 +71,7 @@
      }
     }
     if(outline.length<3)continue;
-    const points=outline.map(p=>vertex(...p));
+    const points=outline.map(p=>vertex(...p,z<smithyFaceZ()));
     for(let k=1;k<points.length-1;k++)for(const V of [points[0],points[k],points[k+1]])v.push(...V);
    }
   }

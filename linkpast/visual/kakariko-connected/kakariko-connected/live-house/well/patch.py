@@ -22,7 +22,7 @@ def install_well(s,out):
     one("function visualHeight(w){if(!w.drop)", "function visualHeight(w){if(!w.drop||w.drop.duration)")
     one(" function auto(m){", (here/'air.js').read_text()+"\n function auto(m){")
     one("conn.tickPractice(now);const has=", "conn.tickPractice(now);if(conn.tickAir(dt))return;const has=")
-    one("let next=conn.walk(walker,m.dx,m.dz);", "if(conn.startWell(m,dt))return;let next=conn.walk(walker,m.dx,m.dz);")
+    one("let next=conn.walk(walker,m.dx,m.dz);", "if(conn.startWell(m,dt))return;let next=conn.walk(walker,m.dx,m.dz);if(next.smithyPortal&&conn.enterSmithyOpening(next,m,dt))return;")
     one("moveLinkDraft(walker,next,dt);linkMotionTime=", "if(next.drop&&conn.startEdge(walker,next,m,dt))return;moveLinkDraft(walker,next,dt);linkMotionTime=")
     one("for(const p of portals.filter(p=>p.area===currentOutside()))", "for(const p of portals.filter(p=>p.area===currentOutside()&&p.id!==128))")
     one("escapeBtn.hidden=!indoors()||cameraMode==='map';", "escapeBtn.hidden=!indoors()||scene?.id===47||cameraMode==='map';")
@@ -65,7 +65,7 @@ def install_well(s,out):
  const inWell=scene?.id===47,saved=lightSave.get();const showWallet=inWell||saved.data.rupees>0;
  wellHud.hidden=!showWallet;
  if(showWallet){const label=saved.data.rupees+' rupees'+(inWell&&wellNotice?' · '+wellNotice:'');if(wellHud.textContent!==label)wellHud.textContent=label;}""")
-    one("return {musicLocation:()=>", "return {tickAir,startWell,startEdge,wellDebug:()=>({saved:lightSave.get(),inWell:scene?.id===47,player:{...walker},phase:walker.drop?(walker.drop.through?'shaft':'air'):'ground'}),musicLocation:()=>")
+    one("return {musicLocation:()=>", "return {tickAir,startWell,startEdge,enterSmithyOpening,wellDebug:()=>({saved:lightSave.get(),inWell:scene?.id===47,player:{...walker},phase:walker.drop?(walker.drop.through?'shaft':'air'):'ground'}),musicLocation:()=>")
     one("window.connectedVillage=conn.debug;","window.connectedVillage=conn.debug;window.westernWell=conn.wellDebug;")
     one('<style>#inside,#secret',"""<style>#well-save[hidden]{display:none!important}#well-save{position:fixed;z-index:8;left:10px;top:64px;background:#1d3227ed;color:#fff3cc;border:1px solid #b5aa74;border-radius:8px;padding:5px 9px;font:600 12px system-ui;pointer-events:none;max-width:62vw}</style><style>#inside,#secret""")
     return s

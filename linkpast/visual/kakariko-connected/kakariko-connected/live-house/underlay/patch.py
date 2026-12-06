@@ -23,6 +23,8 @@ def apply(s,out):
     wideLight.mesh(s,put,(...args)=>props.push(args));
     const groundCount=v.length/10;
     for(const args of props)put(...args);
+    if(s.id===WIDE_LIGHT.eastExpansion.bridge.screen)drawEastWoodBridge(WIDE_LIGHT.eastExpansion.bridge,wideLight.height,put);
+    if(s.id===WIDE_LIGHT.eastExpansion.mounds.screen)drawMoundlands(WIDE_LIGHT.eastExpansion.mounds,wideLight.height,put);
     if(WIDE_LIGHT.moatFence.chunks[s.id])environmentKit(s,WIDE_LIGHT.moatFence.chunks[s.id],v,put,null,wideLight.height).fence();
     if(WIDE_LIGHT.bridge.screens.includes(s.id))drawBridgeKit(WIDE_LIGHT.bridge,wideLight.height,put,s);
     if(WIDE_LIGHT.masonry.screens.includes(s.id))drawCastleMasonry(s,WIDE_LIGHT.masonry,wideLight,put);

@@ -36,7 +36,7 @@ def stitch_surfaces(s):
     start=s.index(' function eastHeight(')
     end=s.index('   if(s.id!==18)return;',start)
     s=s[:start]+(here/'environment'/'shoreline.js').read_text()+'\n function eastDetails(s,v,put,box){\n   if(!EAST_IDS.has(s.id))return;\n   drawDrainage(s,put);\n'+s[end:]
-    one(' function smithyHeight(x,z){',' function smithyLocalHeight(x,z){')
+    one(' function smithyHeight(x,z,bankSide){',' function smithyLocalHeight(x,z,bankSide){')
     one(' let heldSmithyLedge=null;', ''' function smithyHeight(x,z){
   if(z===0)return eastHeight(x,0);
   const X=Math.floor((x-32)*2),Z=Math.floor(z*2),id=basinAt(34,X,Z);

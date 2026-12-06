@@ -17,11 +17,15 @@
 | --- | --- | --- |
 | Kakariko baseline | Original village, authored proportions, native reference points and modular kit | Audit ordinary wooden fence runs for consistency; verify gaps and unchanged collision per run |
 | Light World terrain | 64 registered screens share one terrain/collision lattice; original sprite underlay available | Authored props, elevations, entrances, playable traversal and Android coverage vary by screen |
-| Castle bridge and moat (27/28/35/36) | Verified short north–south stone parapets; Kakariko east–west wood kit at matched moat/courtyard footprints | Interior progression and story-state gate; do not replace stone or iron with wooden kit |
+| Castle bridge and moat (27/28/35/36) | Verified short stone parapets on the south bridge and supported blue terrace; Kakariko east–west wood kit at matched moat/courtyard footprints | Interior progression and story-state gate; do not replace stone or iron with wooden kit |
 | Castle West garden (27) | 62 prop annotations; 17 passable flowers; 13 exact Kakariko bush mesh instances at original anchors; matching wood fence; two oaks share a traced, centered 3D root profile; two seeded oaks share a closed eight-root shell and matching Link collision; archive preserves the earlier root layout; original-sprite bush study | Device playtest; bush cutting/lifting behavior not added here |
 | Castle East (28) | Annotated original foliage; reused exact meshes at 66 bush and two oak anchors; replaced only the oak-owned blockers with fitted tree collision | **Next:** match the east boundary fence and pale ground ornaments from original tile pairs, then verify the terrain joins and test on Android. |
 | Sanctuary (19) and mountain passage | First exterior/connected passage passes | Native interiors, reliable transition tests and device review |
 | Western Well (24) | Running ledge drop and original exit | Original bombable Heart Piece behavior and device review |
+
+| Castle East Bridge (29) | Native plank span and wooden rails modeled, river continuous underneath | Android playtest; roadside prop detailing |
+| Moundlands (37) | All 19 exact mound stamps fitted with one reusable earthen model; verifies a walkable seam to screen 29 | Android playtest; native sign and enemies remain separate |
+| Smithy (34) | Vertical bank, original stairs, native cave and drop entrances | Android playtest |
 
 ## Queued after the current screen
 

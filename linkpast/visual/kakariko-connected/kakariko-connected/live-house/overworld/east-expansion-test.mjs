@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const base='kakariko-reference/private-site/dist/connected-village/',src='kakariko-connected/live-house/';
+const html=fs.readFileSync(base+'index.html','utf8'),meta=JSON.parse(html.match(/const WIDE_LIGHT=(.*);/)[1]);
+assert(html.includes('drawEastWoodBridge(WIDE_LIGHT.eastExpansion.bridge,wideLight.height,put)'));
+assert(html.includes('drawMoundlands(WIDE_LIGHT.eastExpansion.mounds,wideLight.height,put)'));
+assert(html.includes("start==='east-wood-bridge'||start==='moundlands'"));
+const bytes=fs.readFileSync(base+'world/light-field.bin');
+const c={meta,bytes};
+const {world,drawEastWoodBridge,drawMoundlands}=vm.runInNewContext(
+ ['underlay/sanctuary.js','overworld/field.js','overworld/east-expansion.js'].map(f=>fs.readFileSync(src+f,'utf8')).join('\n')+'\n({world:makeWideLight(meta,bytes),drawEastWoodBridge,drawMoundlands})',c);
+const {bridge,mounds}=meta.eastExpansion;
+assert.equal(bridge.screen,29);
+assert.equal(mounds.screen,37);
+assert.equal(bridge.railCells.length,54);
+assert(bridge.railCells.every(k=>bytes[k]===2),'the exact original rails block movement');
+assert.equal(bridge.channelCells.length,72);
+assert.equal(mounds.items.length,19);
+assert.equal(new Set(mounds.cells).size,608);
+const [x,z]=bridge.anchor,start={x,z,y:world.height(x,z)};
+assert(world.canStand(x,z,.25));
+const end=world.step(start,10.6,0);
+assert(!end.reason&&end.x>bridge.x[1]+.72,'walk all the way across the bridge');
+const stop=world.step({x:146,z,y:world.height(146,z)},0,-2.19);
+assert(stop.reason&&stop.z>=bridge.rails[0][1],'north rail still catches Link');
+for(const [x,z] of mounds.items)assert(!world.canStand(x,z),'mound centers keep native blockers');
+assert(world.canStand(...mounds.anchor,.25),'safe inspection position at the new chunk');
+const border={x:137.25,z:-.25,y:world.height(137.25,-.25)};
+const crossed=world.step(border,0,.55);
+assert(!crossed.reason&&crossed.z>.29&&world.idAt(border.x,border.z)===29&&world.idAt(crossed.x,crossed.z)===37,'continuous southbound trail enters the next chunk');
+assert(Math.abs(world.height(137.25,-.00001)-world.height(137.25,.00001))<.0001,'continuous elevation at screen seam');
+const geometry=[];
+drawEastWoodBridge(bridge,world.height,(...a)=>geometry.push(a));
+const count=geometry.length;
+drawMoundlands(mounds,world.height,(...a)=>geometry.push(a));
+assert(count>200&&geometry.length-count===19*7*24);
+assert(geometry.every(([q,n])=>q.length===4&&q.every(p=>p.every(Number.isFinite))&&n.every(Number.isFinite)));
+const water=[];
+world.mesh(world.segments[29],(...a)=>water.push(a));
+for(const [u,v] of [[146,-20],[146,-18.5]]){
+ const matches=water.filter(([q,n,c,k])=>k===6&&q[0][0]===u&&q[0][2]===v);
+ assert(matches.some(([q])=>q.every(p=>Math.abs(p[1]-bridge.water[2])<1e-8)),'native river level continues under the deck');
+}
+console.log('Screens 29/37: traversed original wooden bridge, rail collision, 19 original mounds, and a continuous shared trail and water level.');

@@ -22,7 +22,12 @@ assert(f.canStand(pos.x,pos.z,.32));
 let q=pos;for(let i=0;i<260;i++){q=f.step(q,0,-.05);if(q.reason)break;}
 assert(q.reason&&q.z<10&&q.z>8,'static native grille must not become a shortcut');
 assert(f.height(m.lower.x,m.lower.z)<.4);
-let caps=0,faces=0,seams=0;
+const ramp=meta.ramparts,supports=new Set(ramp?.supports??[]),micro=new Set(ramp?.rails??[]),pinholes=new Set(ramp?.pinholes??[]);
+const stock=vm.runInNewContext(['underlay/sanctuary.js','overworld/field.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
+ '\nmakeWideLight(meta,b)',{meta:{...meta,ramparts:null},b});
+const P=512*512;
+const xy=key=>[key%512*.5-31.75,Math.floor(key/512)*.5-127.75];
+let caps=0,faces=0,seams=0,railCaps=0;
 for(const s of f.segments){
  const arch=(p,n,c,k)=>{
   const x=p.reduce((n,v)=>n+v[0],0)/4,z=p.reduce((n,v)=>n+v[2],0)/4;
@@ -37,8 +42,14 @@ for(const s of f.segments){
   assert(m.screens.includes(s.id));
   if(n[1]===1){
    const x=q.reduce((a,v)=>a+v[0],0)/4,z=q.reduce((a,v)=>a+v[2],0)/4;
-   assert(f.solid(f.at(x,z)),JSON.stringify({x,z}));
-   assert.equal(f.castleWallTop(x,z),q[0][1]);caps++;
+   const [i,j]=[Math.floor((x+32)*2),Math.floor((z+128)*2)];
+   const [i4,j4]=[Math.floor((x+32)*4),Math.floor((z+128)*4)];
+   assert(f.staticSolid(x,z)||pinholes.has(j*512+i),JSON.stringify({x,z}));
+   if(micro.has(j4*1024+i4)&&q[0][1]>meta.terrace.height){
+    assert.equal(f.castleWallTop(x,z),q[0][1]);railCaps++;
+   }else{
+    assert.equal(f.wallLevel(i,j),q[0][1]);caps++;
+   }
   }
  });
 }
@@ -46,5 +57,33 @@ for(let j=192;j<320;j++)for(let i=192;i<320;i++){
  if(f.feature(i,j)===8)assert.equal(f.height(-31.75+i/2,-127.75+j/2),meta.terrace.height);
 }
 const bridgeRailCells=meta.bridge?meta.bridge.rails.reduce((a,[x,y])=>a+(y-x)*2,0)*(meta.bridge.run[1]-meta.bridge.run[0])*2:0;
-assert(caps===3089-bridgeRailCells&&faces>145&&seams>=5);
-console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,gateStopsAt:q.z});
+const fittedExtra=[...supports,...pinholes].filter(k=>!stock.castleStoneAt(k%512,k>>9)).length;
+assert(caps===3089-bridgeRailCells+fittedExtra&&faces>145&&seams>=5,JSON.stringify({caps,fittedExtra,bridgeRailCells,faces,seams}));
+assert(ramp&&ramp.edgeCount===420&&supports.size===1871&&pinholes.size===46&&micro.size===842&&railCaps===micro.size);
+assert.equal(ramp.capHeight,meta.bridge.capHeight,'terrace railing height matches bridge kit');
+assert.deepEqual(ramp.screens,m.screens);
+const top=meta.terrace.height+meta.bridge.capHeight;
+const at=(i,j)=>j*512+i;
+for(const k of supports){
+ const [x,z]=xy(k);assert(f.staticSolid(x,z));
+ assert([1,2,3,0x42].includes(b[k])&&[3,0].includes(b[5*P+k]));
+ assert.equal(f.waterAt(k%512,k>>9),null);
+ assert.equal(f.wallLevel(k%512,k>>9),meta.terrace.height);
+}
+for(const k of pinholes){
+ const [x,z]=xy(k);assert.equal(b[k],0);assert(!f.staticSolid(x,z),'visual pinhole infill must not alter movement');
+ assert.equal(f.wallLevel(k%512,k>>9),meta.terrace.height);
+}
+for(const k of micro){
+ const i=k%1024,j=k>>10,x=i*.25-31.875,z=j*.25-127.875;
+ assert(supports.has(at(i>>1,j>>1)));
+ assert.equal(f.castleWallTop(x,z),top);
+}
+const start={x:78.6,z:.75,y:meta.terrace.height};
+assert(f.canStand(start.x,start.z));
+const forward=f.step(start,0,-10);
+assert(!forward.reason&&forward.z<-9,'original cobalt walk stays continuous and navigable across the render seam');
+const side=f.step(start,.9,0);
+assert(side.reason&&side.x<78.85,'short stone rail blocks at the visible edge');
+for(const c of m.corbels)assert(f.castleWallTop(...c)>meta.terrace.height,'central support architecture stays tall');
+console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,sourceRampartEdges:ramp.edgeCount,lowRailCapPieces:railCaps,gateStopsAt:q.z});

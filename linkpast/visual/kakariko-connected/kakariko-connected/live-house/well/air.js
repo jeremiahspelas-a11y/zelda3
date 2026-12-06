@@ -1,6 +1,7 @@
  // Flight state lives on the same player. No input is required to cross portal 128.
  function tickAir(dt){
   const f=walker.drop;if(!f?.duration)return false;
+  if(f.smithy)return tickSmithyShaft(f,dt);
   const p=portals.find(p=>p.id===128);
   const room=f.edge?null:getScene('room',47,p);
   const progress=f.edge?edgeTick(f,dt):wellTick(f,dt,wellMouth,doorInside(room,p));

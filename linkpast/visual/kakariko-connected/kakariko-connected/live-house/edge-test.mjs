@@ -10,7 +10,7 @@ let stepClock=1500;
 const saved=new Map();
 const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
 const wideBytes=fs.readFileSync(root+'world/light-field.bin');
-const c=vm.createContext({wideBytes,gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const c=vm.createContext({assert,wideBytes,gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
@@ -106,6 +106,35 @@ for(const [id,b] of [[100,SMITHY_MODULE.shop],[17,SMITHY_MODULE.cave]]){
  const p=CONNECTED_WORLD.portals.find(x=>x.id===id),q=conn.doorOutside(p);
  if(!q||Math.abs(q.x-(ss.ox+b.door[0]))>.46||q.z<=b.door[1])throw Error('Smithy portal fit '+JSON.stringify(q));
 }
+const cave=SMITHY_MODULE.cave.door,caveX=ss.ox+cave[0],mouthAt=conn.doorOutside(CONNECTED_WORLD.portals.find(p=>p.id===17));
+assert.ok(h(47.2,12.499)>.98&&h(47.2,12.501)<.10,'Smithy cliff still ramps down');
+let caveStep={x:caveX,z:mouthAt.z,y:0};
+for(let i=0;i<120&&!caveStep.smithyPortal;i++){
+ caveStep=conn.walk(caveStep,0,-.04);
+ if(caveStep.reason)throw Error('Cave opening blocked '+JSON.stringify(caveStep));
+}
+assert.equal(caveStep.smithyPortal,17,'Physical cave mouth failed to lead to native interior');
+const [wellL,wellT,wellR,wellB]=SMITHY_MODULE.pits[0].box,wellX=ss.ox+(wellL+wellR)/2;
+let wellStep={x:wellX,z:ss.oz+wellB+.14,y:0};
+for(let i=0;i<35&&!wellStep.smithyPortal;i++)wellStep=conn.walk(wellStep,0,-.05);
+assert.equal(wellStep.smithyPortal,126,'Physical well mouth failed to lead to native shaft');
+conn.smithyProof('cave');
+assert.ok(conn.enterSmithyOpening(caveStep,{dx:0,dz:-.04},.02)&&conn.indoors(),'Cave did not load its original interior');
+conn.smithyProof('well');
+assert.ok(conn.enterSmithyOpening(wellStep,{dx:0,dz:-.04},.02)&&!conn.indoors(),'Well must fall before loading the interior');
+const shaftZ=walker.z;
+conn.tickAir(.10);
+assert.ok(walker.y<-.10&&walker.z<shaftZ&&!conn.indoors(),'The well fall lost gravity or forward motion');
+conn.tickAir(.25);
+assert.ok(conn.indoors(),'Well fall did not load its original room');
+conn.smithyProof('stairs');
+let dirtInWell=0,verticalCliff=0;
+for(let i=0;i<smithMesh.length;i+=30){const a=Array.from({length:3},(_,j)=>Array.from(smithMesh.slice(i+10*j,i+10*j+10)));
+ const [x,y,z]=[0,1,2].map(k=>a.reduce((n,p)=>n+p[k]/3,0));
+ if(x>ss.ox+wellL+.02&&x<ss.ox+wellR-.02&&z>ss.oz+wellT+.02&&z<ss.oz+wellB-.02&&Math.abs(y)<.05)dirtInWell++;
+ if(a.every(p=>Math.abs(p[2]-(ss.oz+12.5))<1e-5&&p[9]>.99)&&Math.max(...a.map(p=>p[1]))-Math.min(...a.map(p=>p[1]))>.7)verticalCliff++;
+}
+assert.ok(verticalCliff>15&&!dirtInWell,{verticalCliff,dirtInWell});
 const water=[];for(let i=0;i<smithMesh.length;i+=10)if(smithMesh[i+6]===6)water.push(smithMesh[i+1]);
 if(water.length!==6*(SMITHY_MODULE.deepWaterCells-HYDRO.bodies[34].split('3').length+1)||water.some(y=>Math.min(Math.abs(y+.20),Math.abs(y+2.375))>1e-4))throw Error('Missing or unlevel water surface');
 if(ANNEX_MODULE.stairs[0][0]!==7||ANNEX_MODULE.stairs[1][0]!==23)throw Error('Annex stair bearings not ROM derived');

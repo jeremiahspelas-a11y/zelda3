@@ -1,10 +1,14 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
 function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
+ const eastRails=new Set(meta.eastExpansion?.bridge.railCells??[]);
+ const eastChannel=new Set(meta.eastExpansion?.bridge.channelCells??[]);
+ const eastMoundCells=new Set(meta.eastExpansion?.mounds.cells??[]);
  const eastBushCells=new Set(meta.eastGarden?.bushCells??[]);
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
  const moatFenceCells=new Set(meta.moatFence?.cells??[]);
  const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
+ const ramparts=typeof makeCastleRamparts==='function'?makeCastleRamparts(meta.ramparts,terraceHeight):null;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
  const grid=(x,z)=>[Math.floor((x-X)*2),Math.floor((z-Z)*2)];
@@ -61,6 +65,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
   const [i,j]=grid(x,z),k=cell(i,j);
+  if(ramparts?.isSupport(i,j))return true;
   return solid(k)&&!(k!==255&&oak?.legacyCells.has(j*N+i));
  }
  const staticBlocked=(x,z)=>deep(at(x,z))||staticSolid(x,z);
@@ -104,11 +109,13 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  }
  function castleStoneAt(i,j){
   if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
+  if(ramparts?.isShoulder(i,j))return true;
   if(feature(i,j)===3)return true;
   if(!meta.masonry||feature(i,j)!==0||![1,2,3].includes(cell(i,j)))return false;
   return [[1,0],[-1,0],[0,1],[0,-1]].every(([u,v])=>feature(i+u,j+v)===3);
  }
  function wallLevel(i,j){
+  if(ramparts?.isShoulder(i,j))return terraceHeight;
   const x=X+(i+.5)*.5,z=Z+(j+.5)*.5;
   if(z>4&&z<13&&Math.abs(x-96)<8.1)return 2.84;
   if(z>-10&&z<-1&&((x>74&&x<82)||(x>110&&x<118)))return 2.67;
@@ -136,12 +143,14 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i),deck=f0===8;
+   const eastWater=eastChannel.has(j*N+i),mound=eastMoundCells.has(j*N+i);
+   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||mound,deck=f0===8;
    const fence=moatFenceCells.has(j*512+i);
    const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
    const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
-   const surfaceColor=deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
-   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
+   const surfaceColor=mound?[.52,.39,.24]:deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
+   if(eastWater)put(floor.map(([x,y,z])=>[x,meta.eastExpansion.bridge.water[2],z]),[0,1,0],color(i,j,8),6);
+   else put(floor,[0,1,0],surfaceColor,mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
    if(f0===6){
     // Raised clipped flowering hedge from the native courtyard footprint.
     const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
@@ -179,10 +188,11 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
     }
    }
   }
+  ramparts?.draw(s,detail);
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
-  return castleStoneAt(i,j)?wallLevel(i,j):null;
+  return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
  return {bridgeRole,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }
