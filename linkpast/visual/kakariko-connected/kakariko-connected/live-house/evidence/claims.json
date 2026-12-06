@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "world": "Light World",
+  "edition": "A Link to the Past (SNES)",
+  "screens": {
+    "19": {
+      "region": "Sanctuary",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "west-shelf",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Sanctuary#A_Link_to_the_Past",
+          "sprite": "West shelf and chapel threshold are distinct from the courtyard.",
+          "rom": "Directional ledges line the west shelf. Door entry 2 pairs to room 18.",
+          "decision": "Keep the courtyard approach level and the terrace rise local. Fitted rise is not a ROM measurement.",
+          "checks": ["underlay/test.mjs", "overworld/test.mjs"]
+        },
+        {
+          "id": "escape-route",
+          "state": "open",
+          "wiki": "https://zeldawiki.wiki/wiki/Sanctuary#A_Link_to_the_Past",
+          "sprite": "The exterior chapel and the source room are separate views of the same location.",
+          "rom": "Exterior door and staircase are distinct records.",
+          "decision": "Do not mark the full Castle escape route playable before its entrance, landing, and room order are verified.",
+          "checks": ["evidence/test.mjs"]
+        }
+      ]
+    },
+    "24": {
+      "region": "Kakariko",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "well-drop",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Kakariko_Cave#A_Link_to_the_Past",
+          "sprite": "The opening and approach ledge are separate features.",
+          "rom": "Exterior drop and side entrance map to the same room 47.",
+          "decision": "Keep a physical drop and horizontal momentum; do not teleport or add a new exit.",
+          "checks": ["well/test.mjs", "edge-test.mjs"]
+        }
+      ]
+    },
+    "27": {
+      "region": "Hyrule Castle",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "courtyard-props",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Bushes, boulders, gold markers and posts match ground contact outlines.",
+          "rom": "Repeated prop tiles and their behavior match the screen; contiguous posts alone do not prove a rail.",
+          "decision": "Place the reusable meshes without changing terrain or native collision.",
+          "checks": ["overworld/courtyard-test.mjs", "edge-test.mjs"]
+        },
+        {
+          "id": "moat",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The brighter outer water is distinct from the dark inner teal.",
+          "rom": "Outer blue samples have water behavior. Inner teal in the northern pair is dry.",
+          "decision": "Do not reclassify the moat or attach a water shader to the terrace.",
+          "checks": ["overworld/test.mjs", "evidence/test.mjs"]
+        },
+        {
+          "id": "terrace-height",
+          "state": "open",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Inner teal fills the corridor between masonry walls.",
+          "rom": "The dry cells and native door records establish surfaces and doors but not their metric height.",
+          "decision": "Establish the door landings and connecting route before raising the deck; keep the story-state tower barrier separate.",
+          "checks": ["evidence/test.mjs"]
+        }
+      ]
+    }
+  }
+}

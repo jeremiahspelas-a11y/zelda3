@@ -1,0 +1,23 @@
+from gate import P,check_fields,load_registry,verify_claims
+import unittest
+class Cases(unittest.TestCase):
+    def setUp(self): self.r=load_registry()
+    def test_reviewed(self):
+        self.assertEqual(verify_claims(self.r,27,['courtyard-props']),['verified'])
+        self.assertEqual(verify_claims(self.r,19,['west-shelf']),['interpreted'])
+    def test_unresolved(self):
+        with self.assertRaisesRegex(ValueError,'unresolved'):verify_claims(self.r,27,['terrace-height'])
+    def test_not_indexed(self):
+        with self.assertRaisesRegex(ValueError,'no reviewed'):verify_claims(self.r,26,['anything'])
+    def test_final_holds(self):
+        with self.assertRaisesRegex(ValueError,'not ready'):verify_claims(self.r,27,['moat'],True)
+        with self.assertRaisesRegex(ValueError,'Android'):verify_claims(self.r,24,['well-drop'],True)
+    def test_only_local_field(self):
+        old=bytes(6*P)
+        new=bytearray(old);new[5*P+192*512+192]=7
+        self.assertEqual(check_fields(old,new,27),[5*P])
+        new[5*P+192*512+256]=7
+        with self.assertRaisesRegex(ValueError,'screen 28'):check_fields(old,new,27)
+        new[0]=1
+        with self.assertRaisesRegex(ValueError,'collision changed'):check_fields(old,new,27)
+if __name__=='__main__':unittest.main()
