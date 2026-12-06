@@ -68,12 +68,12 @@ def apply(s,out):
      const radialMode=new URLSearchParams(location.search).get('roots');
      const registered=radial.instances.find(t=>t.screen===s.id&&x===t.anchor[0]&&z===t.anchor[1]);
      const primary=x===radial.placement[0]&&z===radial.placement[1];
-     if(registered&&(['radial','radial-knots'].includes(radialMode)||primary&&['radial-umbrella','radial-swell','radial-v1'].includes(radialMode))){
+     if(registered&&(['radial','radial-taper','radial-knots'].includes(radialMode)||primary&&['radial-umbrella','radial-swell','radial-v1'].includes(radialMode))){
       const [u,v]=registered.base,bx=u/16-32,bz=v/16-128;
       const seed=(Math.imul(px,73856093)^Math.imul(pz,19349663))>>>0;
       radialOakStudy(radial,bx,wideLight.height(bx,bz),bz,wideLight.height,(q,n,col,k)=>{
        for(const i of [0,1,2,0,2,3])vtx(...q[i],col[i],k,...n[i]);
-      },radialMode==='radial-v1'?'v1':radialMode==='radial-swell'?'swell':radialMode==='radial-umbrella'?'umbrella':radialMode==='radial-knots'?'knots':'taper',seed);
+      },radialMode==='radial-v1'?'v1':radialMode==='radial-swell'?'swell':radialMode==='radial-umbrella'?'umbrella':radialMode==='radial-knots'?'knots':radialMode==='radial-taper'?'taper':'cap',seed);
       continue;
      }
      const rootMap=s.id===27&&family==='oak'&&fit?.[0].length?treeRootMap(fit):null;

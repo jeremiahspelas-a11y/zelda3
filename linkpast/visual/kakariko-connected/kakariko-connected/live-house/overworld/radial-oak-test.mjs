@@ -142,3 +142,45 @@ for(const {[0]:pX,[1]:pZ} of p.instances.map(o=>o.base)){
  for(const [x,y,z] of rimTaper)if(z<-.10)assert(field.solid(field.at(x0+x,z0+z)),'inferred rear roots remain inside native blocked ground');
 }
 console.log('Broad upward taper with only a slight swell; eight root groups; exact front rim and safe modeled rear roots.');
+
+const capped=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>capped.push([q,n,c,k]),'cap',seeds[0]);
+const woodCap=capped.filter(q=>q[3]===5).slice(0,-180); // exclude the three visible branches
+const edges=new Map(), vertices=new Set();
+const key=v=>v.map(x=>Math.round(x*1e8)).join(':');
+let faces=0;
+for(const [Q,n] of woodCap){
+ assert(n.every(v=>Math.abs(Math.hypot(...v)-1)<1e-6));
+ for(const tri of [[0,1,2],[0,2,3]]){
+  const q=tri.map(i=>key(Q[i]));
+  if(new Set(q).size!==3)continue;
+  faces++;
+  for(const a of q)vertices.add(a);
+  for(let j=0;j<3;j++){
+   const k=[q[j],q[(j+1)%3]].sort().join('|');
+   edges.set(k,(edges.get(k)??0)+1);
+  }
+ }
+}
+assert([...edges.values()].every(n=>n===2),JSON.stringify(Object.fromEntries([1,2,3,4].map(n=>[n,[...edges.values()].filter(x=>x===n).length]))));
+assert.equal(vertices.size-edges.size+faces,2,'one closed root-and-trunk mesh');
+const front=woodCap.filter(([q,n])=>q.every(v=>v[1]===-.023&&v[2]>=0)).map(([q])=>{
+ const x=Math.round(Math.min(...q.map(v=>v[0]))*16),z=Math.round(Math.min(...q.map(v=>v[2]))*16);
+ return x+','+z;
+});
+assert.deepEqual(new Set(front),new Set([...seen].filter(k=>Number(k.split(',')[1])>=0)),'exact observed front ground raster');
+const capV=capped.filter(q=>q[3]===8).flatMap(([q])=>q);
+assert(Math.max(...capV.map(v=>v[1]))>4.29,'taller rounded crown');
+assert(Math.max(...capV.map(([x,y,z])=>Math.hypot(x,z)))<p.canopyWidthPx/32+.17,'known crown envelope');
+assert(capV.filter(([x,y,z])=>y>=4.30).every(([x,y,z])=>Math.hypot(x,z)<.22),'rounded tip closes safely');
+console.log('One closed root-and-trunk mesh with exact front trace, molded rear roots, and a raised rounded canopy tip.');
+const rearPixels=woodCap.filter(([q,n])=>q.every(v=>v[1]===-.023&&v[2]<=0)).map(([q])=>[
+ q.reduce((t,v)=>t+v[0],0)/4,q.reduce((t,v)=>t+v[2],0)/4
+]);
+assert(rearPixels.length>100);
+for(const {base:[px,pz]} of p.instances)for(const [u,v] of rearPixels)
+ assert(field.solid(field.at(px/16-32+u,pz/16-128+v)),'fused rear roots do not take native walkable space');
+for(const [a,r] of [[3.39,.85],[4.02,.94],[4.68,.94],[5.35,.9],[5.98,.82]]){
+ const slender=rearPixels.filter(([x,z])=>Math.abs(Math.atan2(Math.sin(Math.atan2(z,x)-a),Math.cos(Math.atan2(z,x)-a)))<.13);
+ assert(Math.max(...slender.map(([x,z])=>Math.hypot(x,z)))>r-.07,'each of the five modeled rear directions has a root crest');
+}
