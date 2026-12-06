@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LinkPast",
   "base_sha": "ad64140b127a118a4e358bd4490190f0851573fb",
-  "registry_revision": 3,
+  "registry_revision": 4,
   "approved_release": null,
   "baseline_candidates": [
     "kakariko-v32-door-shadow-bank",
@@ -533,15 +533,16 @@
     "Dot reports private ROM extraction; independent source evidence handoff pending",
     "Dot Blender probe structure verified; independent execution and Claude environment pending",
     "No approved Kakariko baseline yet",
-    "No automatic dispatch or CI configured"
+    "No automatic dispatch or CI configured",
+    "Canonical Ocarina hybrid CP018 private runtime and original source pair not recovered; exact artifact required before end-to-end continuation."
   ],
-  "current_priority": "Playable 3D Link standalone arena; preserve Kakariko; reference work and production work remain separate.",
+  "current_priority": "Recover and continue existing Ocarina of Time 3DS/N64 hybrid Young Link from CP022; no replacement character.",
   "next_activation": {
-    "agent": "Claude",
-    "task": "LP-002",
-    "handoff": "HANDOFFS/PLAYABLE-LINK.md",
-    "status": "awaiting_director_activation_and_claim",
-    "notes": "Claude should reuse Dot's existing candidate and verified structural probe; review exact commits and run audit before compiler or arena changes. Dot should provide private model and playable evidence. No automatic promotions."
+    "agent": "Director",
+    "task": "private CP018 runtime recovery",
+    "handoff": "HANDOFFS/PRIMARY-YOUNG-LINK-RECOVERY.md",
+    "status": "blocked_on_private_artifact",
+    "notes": "Claude production work follows recovery; no parallel replacement. ChatGPT reference and audit only."
   },
   "external_checkpoints": [
     {
@@ -572,5 +573,19 @@
       "evidence": "Private playable village trial, no combat or device approval."
     }
   ],
-  "latest_audit": "runs/LP-013-20261205-cross-agent-audit-01.json"
+  "latest_audit": "runs/LP-013-20261205-cross-agent-audit-01.json",
+  "primary_character": {
+    "identity": "Ocarina of Time 3DS/N64 hybrid Young Link",
+    "checkpoint": "kakariko-young-link-integration-022",
+    "commit": "fb99aff31fc73b6a72df7b5aa4a6808b0daf802a",
+    "private_runtime_sha256": "a607bcaca4a78fd9e2a75ba900a3bdea7ef32a456a2f49a7974a878a18e0d9eb",
+    "runtime_status": "not recovered",
+    "milestones_verified": 19,
+    "milestones_total": 27,
+    "excluded_as_replacements": [
+      "Dot ROM silhouette candidate",
+      "Asset Labs 01–04 synthetic rig"
+    ],
+    "handoff": "HANDOFFS/PRIMARY-YOUNG-LINK-RECOVERY.md"
+  }
 }
