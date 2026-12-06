@@ -8,7 +8,9 @@ const p=meta.radialOak;
 assert.equal(p.screen,27);
 assert.deepEqual(p.placement,[87,-10.25]);
 assert.equal(p.tips.length,3);
-assert.match(html,/\['radial','radial-swell','radial-v1'\]\.includes\(radialMode\)/);
+assert.match(html,/radial\.instances\.find/);
+assert.equal(p.instances.length,2);
+assert.notDeepEqual(p.instances[0].base,p.instances[1].base);
 const root=vm.runInNewContext(fs.readFileSync('kakariko-connected/live-house/environment/radial-oak.js','utf8')+'\nradialOakStudy;');
 const wood=[],leaf=[];
 root(p,0,0,0,()=>0,(q,n,c,m)=>{
@@ -86,3 +88,25 @@ assert.deepEqual(new Set(pixels.map(p=>p.join(','))),seen,'exact one-to-one grou
 assert.equal(pixels.length,seen.size);
 assert(bark.filter(([x,y,z])=>y>2.22&&y<2.52&&Math.hypot(x,z)>1).length>=3*100,'three tapered branches extend beneath the canopy');
 console.log('Umbrella oak: three source root tip groups, registered rim diameter, raised concave underside and visible branches verified.');
+
+const mesh=seed=>{const out=[];root(p,0,0,0,()=>0,(q,n,c,m)=>out.push([q,n,c,m]),'knots',seed);return out;};
+const seeds=p.instances.map(({base:[px,pz]})=>{
+ const cx=p.base[0]-1872,cz=p.base[1]-1840;
+ return (Math.imul(px-cx,73856093)^Math.imul(pz-cz,19349663))>>>0;
+});
+const A=mesh(seeds[0]), B=mesh(seeds[1]);
+assert.notEqual(seeds[0],seeds[1]);
+assert.deepEqual(A,mesh(seeds[0]),'deterministic seed');
+assert.notDeepEqual(A,B,'real geometry and shading variation');
+const layer=(m,v)=>m.filter(([q,n,c,k])=>k===5&&q.every(v)).map(([q])=>q);
+assert.deepEqual(layer(A,p=>p[1]>=.003&&p[1]<=.018).slice(0,seen.size),layer(B,p=>p[1]>=.003&&p[1]<=.018).slice(0,seen.size),'exact source mask not subject to seed');
+const ring=(m)=>m.filter(([q,n,c,k])=>k===5).flatMap(([q])=>q.filter(p=>Math.abs(p[1]+.024)<1e-8));
+assert.deepEqual(ring(A),ring(B),'seed must not slide root tips');
+for(const build of [A,B]){
+ const leaf=build.filter(([q,n,c,k])=>k===8).flatMap(([q])=>q);
+ assert(Math.max(...leaf.map(([x,y,z])=>Math.hypot(x,z)))<p.canopyWidthPx/32+.14,'canopy noise is within a few pixels');
+ for(const [q,n,c,m] of build)for(let i=0;i<4;i++)assert(q[i].every(Number.isFinite)&&Math.abs(Math.hypot(...n[i])-1)<1e-6);
+}
+const crownVerts=m=>m.filter(([q,n,c,k])=>k===8).map(([q])=>q);
+assert.notDeepEqual(crownVerts(A),crownVerts(B),'asymmetry changes the canopy’s 3D geometry');
+console.log('Both registered placements use one profile: coherent visible seed variation with byte-identical local ground pad and root tips.');

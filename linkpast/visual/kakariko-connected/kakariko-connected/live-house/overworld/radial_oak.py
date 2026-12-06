@@ -70,5 +70,8 @@ def radial_oak_profile(art, trees, footprints):
     fitted=[[h+.025, min(half-.55,r),tone,rim] for h,r,tone,rim in layered if h>=2.72]
     shell.extend(fitted)
     assert shell[0][0]-shell[7][0]>.58
-    return dict(screen=27,placement=[x,z],base=[px+cx,pz+cz],tips=[[u-cx,v-cz] for u,v in tips],
+    placements=[dict(screen=27, anchor=[X,Z], base=[PX+cx,PZ+cz])
+                for X,Z,f,_,k,PX,PZ in trees['27'] if f=='oak' and k==i]
+    assert len(placements)==2
+    return dict(screen=27,placement=[x,z],base=[px+cx,pz+cz],instances=placements,tips=[[u-cx,v-cz] for u,v in tips],
                 bark=fit[2],leaf=greens,crown=crown,layeredCrown=layered,umbrellaCrown=shell,canopyWidthPx=width,groundRuns=[[j-cz,l-cx,r-cx] for j,l,r in fit[0]])

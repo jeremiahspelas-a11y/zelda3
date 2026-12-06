@@ -1,16 +1,42 @@
-// Single Castle West study. Native bark tips and crown profile are generated
+// Shared Castle West oak. Native bark tips and crown profile are generated
 // privately from one registered tree stamp. Root depth on the back is inferred.
-function radialOakStudy(profile,x,y,z,ground,put,style="umbrella"){
+function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const umbrella=style==="umbrella";
+ const varied=style==="knots", umbrella=style==="umbrella"||varied;
+ const clamp=t=>Math.max(0,Math.min(1,t));
+ const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+ // Low-frequency, coherent variation in world-placement seeded local space.
+ const hash=k=>{const v=Math.sin((seed+17)*24.7151+k*83.17)*46139.215;return v-Math.floor(v);};
+ const warp=(a,h,k)=>.55*Math.sin(a*2.0+h*1.7+hash(k)*tau)
+   +.31*Math.cos(a*3.0-h*2.15+hash(k+1)*tau)+.14*Math.sin(a*7+h*4.2+hash(k+2)*tau);
+ const dAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ const knobs=[
+  [1.22+hash(6)*.65,1.22+hash(7)*.22,.24,.18,.16],
+  [3.70+hash(8)*.82,1.24+hash(9)*.23,.23,.19,.13],
+  [5.45+hash(10)*.57,1.40+hash(11)*.21,.21,.15,.105],
+  [.48+hash(12)*.31,.45+hash(13)*.11,.20,.13,.105],
+ ];
+ function knots(a,h){
+  let raise=0,dark=0,rim=0;
+  for(const [p,y,w,t,b] of knobs){
+   const v=(h-y)/t,u=(dAngle(a,p)+v*.025)/w,dist=(u*u+v*v);
+   raise+=b*(1.24*Math.exp(-dist*.61)-.60*Math.exp(-dist*5.7));
+   dark=Math.max(dark,Math.exp(-dist*4.2));
+   rim=Math.max(rim,Math.exp(-((Math.sqrt(dist)-.67)**2)*19));
+  }
+  return [raise,dark,rim];
+ }
  const directions=(umbrella?profile.tips:profile.tips.flatMap(([u,v])=>[[u,v],[u,-v]])).map(([u,v])=>[Math.atan2(v,u),Math.hypot(u,v)/16]);
  const lo=profile.bark.map(c=>c/255), crown=profile.leaf.map(rgb=>rgb.map(c=>c/255));
  const mix=(a,b,w)=>a.map((c,i)=>c+(b[i]-c)*w);
- function lobe(a){
-  return Math.max(...directions.map(([b,r])=>{
-   const d=Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+ function lobe(a,h=0){
+  return Math.max(...directions.map(([b,r],i)=>{
+   const rise=varied?smooth(h/.28)*(1-smooth((h-.45)/.36)):0;
+   const curl=rise*(hash(20+i)-.5)*.24;
+   const spread=.39+rise*(.16+(hash(24+i)-.5)*.12);
+   const d=Math.abs(dAngle(a,b+curl));
    // Separately rounded shoulders, with a real valley between spokes.
-   return Math.max(0,Math.cos(Math.min(1,d/.39)*Math.PI/2))**1.8*Math.max(0,r-.29);
+   return Math.max(0,Math.cos(Math.min(1,d/spread)*Math.PI/2))**1.8*Math.max(0,r-.29);
   }));
  }
  const legacyWood=[[0,.29,1],[.09,.31,.87],[.23,.37,.57],[.43,.44,.24],[.62,.44,.06],
@@ -64,7 +90,9 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella"){
   const limb=[[.16,1.94,.16,0],[.32,2.08,.152,.018],[.61,2.21,.123,.07],
    [.89,2.29,.103,.11],[1.14,2.37,.076,.125],[1.38,2.46,.053,.103],[1.62,2.46,.030,.073]];
   function ring(j,i){
-   const [r,h,w,s]=limb[j], t=i*2*Math.PI/10, c=Math.cos(t),f=Math.sin(t);
+   const [r,H,W,S]=limb[j], t=i*2*Math.PI/10, c=Math.cos(t),f=Math.sin(t);
+   const h=H+(varied?(hash(34+index)-.5)*.10*Math.sin(r/1.62*Math.PI):0);
+   const w=W*(varied?.92+hash(41+index)*.16:1),s=S*(varied?.75+hash(45+index)*.55:1);
    const prev=limb[Math.max(0,j-1)],next=limb[Math.min(limb.length-1,j+1)];
    const slope=(next[1]-prev[1])/Math.max(.01,next[0]-prev[0]),l=Math.hypot(1,slope);
    const u=r-f*w*slope/l, v=s*sign+w*c;
@@ -78,21 +106,35 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella"){
   }
  }
  function shell(rings,isLeaf){
+  if(varied&&!isLeaf){
+   // Add subdivisions for the bark eyes without duplicating the runtime asset.
+   rings=rings.flatMap((a,i)=>{
+    if(!i)return [a];
+    const prev=rings[i-1], count=Math.ceil((a[0]-prev[0])/.045);
+    return Array.from({length:count},(_,j)=>prev.map((v,k)=>v+(a[k]-v)*(j+1)/count));
+   });
+  }
   const pts=[], norms=[], shades=[], faces=[];
   for(const [h,b,amount,edge=0] of rings)for(let i=0;i<N;i++){
    const a=tau*i/N;
+   const flex=varied&&!isLeaf?smooth((h-.055)/.36):0;
+   const k=varied&&!isLeaf?knots(a,h):[0,0,0];
    const ripple=old?0:(.011*Math.cos(6*a+h*2.8)+.009*Math.sin(a*11-h*3.9));
-   const want=b+lobe(a)*amount;
-   const r=isLeaf?b*(1+ripple*(1-edge*.70)):
-    umbrella&&h<=.23?Math.min(want,groundLimit[i]):want;
-   const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;
+   const leafNoise=varied?.038*warp(a,h,1):0;
+   const broadRoot=varied?1+.34*smooth(h/.22)*(1-smooth((h-.35)/.35)):1;
+   const want=b+(lobe(a,h)*amount)*broadRoot+flex*(k[0]+.052*warp(a,h,4));
+   const r=isLeaf?b*(1+(ripple+leafNoise)*(1-edge*.70)):
+    umbrella&&h<=.23?Math.min(want,groundLimit[i]):Math.max(.065,want);
+   const drift=(varied?Math.sin(h*.98)*.075*smooth(h/.9):0);
+   const X=x+Math.cos(a)*r+drift*Math.cos(hash(14)*tau),Z=z+Math.sin(a)*r+drift*Math.sin(hash(14)*tau);
    const base=isLeaf?y:floor(X,Z)*Math.max(0,1-h/.65)+y*Math.min(1,h/.65);
-   const scallop=isLeaf&&!old?b*(.014*Math.cos(a*8+h*3.6)+.009*Math.sin(a*5)) : 0;
+   const scallop=isLeaf&&!old?b*(.014*Math.cos(a*8+h*3.6)+.009*Math.sin(a*5)+.031*(varied?warp(a,h,18):0)) : 0;
    pts.push([X,base+h+scallop-(isLeaf?0:.024),Z]);norms.push([0,0,0]);
-   const variegation=.065*Math.sin(a*13+h*14)+.052*Math.cos(a*17-h*9);
+   const variegation=.065*Math.sin(a*13+h*14)+.052*Math.cos(a*17-h*9)+(varied?.075*warp(a,h,16):0);
+   const barkTone=.88+.14*Math.cos(a*6)+.11*Math.min(1,h)+flex*(.24*k[2]-.43*k[1]+.095*warp(a,h,13));
    const tone=isLeaf?(old?mix(crown[0],crown[1],amount):
-    mix(mix(crown[0],greenPeak,Math.max(0,Math.min(1,amount+variegation))),darkRim,edge)):
-    lo.map(v=>v*(.88+.14*Math.cos(a*6)+.11*Math.min(1,h)));
+    mix(mix(crown[0],greenPeak,clamp(amount+variegation)),darkRim,edge)):
+    lo.map(v=>clamp(v*barkTone));
    shades.push(tone);
   }
   for(let j=0;j<rings.length-1;j++)for(let k=0;k<N;k++){
