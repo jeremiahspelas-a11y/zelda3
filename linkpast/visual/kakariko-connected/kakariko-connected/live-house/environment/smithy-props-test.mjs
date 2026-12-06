@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const here='./kakariko-connected/live-house/environment/';
 const html=fs.readFileSync('kakariko-reference/private-site/dist/connected-village/index.html','utf8');
 const module=JSON.parse(html.match(/const SMITHY_MODULE=(.*);/)[1]);
-const scene=fs.readFileSync(here+'smithy-props.js','utf8');
+const scene=fs.readFileSync(here+'smithy.js','utf8')+'\n'+fs.readFileSync(here+'smithy-props.js','utf8');
 const area=JSON.parse(fs.readFileSync('./kakariko-connected/data/world.json','utf8')).areas[34];
 const result=vm.runInNewContext(`
  ${scene}

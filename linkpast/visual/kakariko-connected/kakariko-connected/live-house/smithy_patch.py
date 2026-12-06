@@ -68,7 +68,7 @@ const fitted=s&&(s.id===34||s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANN
    const k=tile(s,x,z);
    if(smithyPropHit(s,x,z,0,y))return true;
    if(s.id===34&&smithyFaceRun(x-s.ox)){
-    const edge=s.oz+smithyFaceZ(),d=z-edge, [mouthX]=SMITHY_MODULE.cave.door;
+    const edge=s.oz+smithyToeAt(x-s.ox),d=z-edge, [mouthX]=SMITHY_MODULE.cave.door;
     if(Math.abs(d)<.12&&y<smithyLocalHeight(x,edge,true)-.02&&y>.025&&
        !(Math.abs(x-s.ox-mouthX)<.48&&y<.97))return true;
     if(smithyProjectedFace(s,x,z,k))return false;
@@ -81,8 +81,8 @@ const fitted=s&&(s.id===34||s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANN
    const [u,v]=SMITHY_MODULE.shop.door,x=s.ox+u,z=s.oz+v+.36;
    return set(s,{x,z,y:areaHeight(s,x,z)},0);
   }
-  const x=kind==='ledge'?51.7:kind==='toe'?52.25:kind==='cave'?48.99:kind==='well'||kind==='drop'?51:46;
-  const z=kind==='ledge'||kind==='drop'?14.68:kind==='toe'?15.43:kind==='cave'?smithyFaceZ()+.62:kind==='well'?17.42:15.17;
+  const x=kind==='ledge'?51.7:kind==='diagonal'?54.1:kind==='toe'?52.25:kind==='cave'?48.99:kind==='well'||kind==='drop'?51:46;
+  const z=kind==='ledge'||kind==='drop'?14.68:kind==='diagonal'?15.1:kind==='toe'?15.43:kind==='cave'?smithyFaceZ()+.62:kind==='well'?17.42:15.17;
   return set(s,{x,z,y:areaHeight(s,x,z)},kind==='ledge'||kind==='drop'?Math.PI:0);
  }
  function section(h,actions)""")
@@ -91,7 +91,7 @@ const fitted=s&&(s.id===34||s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANN
  one("openTrail,active:","openTrail,smithyProof,releaseElevationInput:()=>{heldSmithyLedge=null;},active:")
  one("if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){","if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){conn.releaseElevationInput();")
  one("const requestedTrail = new URLSearchParams(location.search).get('trail');","""const smithyHint = new URLSearchParams(location.search).get('smithy');
-if((['shop','stairs','ledge','toe','cave','well','drop'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
+if((['shop','stairs','ledge','toe','diagonal','cave','well','drop'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
 const requestedTrail = new URLSearchParams(location.search).get('trail');""")
  one("Village · Maze · South Annex refined. Smithy, Fortune Teller and Lost Woods remain earlier blockouts.","Village · Maze · South Annex · Smithy refined. Fortune Teller and Lost Woods remain earlier blockouts.")
  return s

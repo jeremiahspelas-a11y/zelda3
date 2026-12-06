@@ -34,7 +34,10 @@ function smithyPropLayout(grid){
   let pts=typeof run[2]==='number'?range(...run):run;
   // Only the upper fence belongs to the cliff's top projection.
   // Its southern ends are seated just inside the actual vertical edge.
-  if(group===0)pts=pts.map(([x,z],i)=>[x,i>=6?postCenter:z+shift+Math.max(0,i-2)*.14]);
+  if(group===0)pts=pts.map(([x])=>{
+   const [toe,slope]=smithyProfileAt(x,SMITHY_MODULE.cliff.toeLine);
+   return [x,toe-.22*Math.hypot(1,slope)];
+  });
   if(group===1)pts=pts.map(([x,z])=>[x,z+shift]);
   if(group===2)pts=pts.map((_,i)=>[15.64+(18.25-15.64)*i/(pts.length-1),postCenter]);
   for(let i=0;i<pts.length;i++){

@@ -27,8 +27,23 @@
   const zz=Array.from({length:65},(_,i)=>s.oz+i*.5);
   for(const [z] of QUARRY_RENDER)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
   zz.sort((a,b)=>a-b);
+  const xx=Array.from({length:65},(_,i)=>s.ox+i*.5);
+  if(s.id===34)for(const [u] of SMITHY_MODULE.cliff.toeLine)if(!xx.includes(s.ox+u))xx.push(s.ox+u);
+  xx.sort((a,b)=>a-b);
+  // Clip against a line in plan, retaining exact intersection vertices.
+  function clip(poly,distance){
+   const result=[];
+   for(let k=0;k<poly.length;k++){
+    const p=poly[k],q=poly[(k+1)%poly.length],a=distance(p),b=distance(q);
+    if(a>=-1e-9)result.push(p);
+    if((a>1e-9&&b< -1e-9)||(a< -1e-9&&b>1e-9)){
+     const t=a/(a-b);result.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+    }
+   }
+   return result;
+  }
   function h(x,z,bankSide,stairSide){
-   if(s.id===34&&x>42.5&&x<54.5&&z>=12&&z<=16&&bankSide!==undefined)
+   if(s.id===34&&x>=40&&x<=59.25&&z>=10&&z<=16&&bankSide!==undefined)
     return smithyLocalHeight(x,z,bankSide,stairSide)-.022;
    const R=quarryAt(z,QUARRY_RENDER),N=quarryAt(z);
    if(!R||!N)return areaHeight(s,x,z)-.022;
@@ -42,39 +57,39 @@
   const dry=(x,z)=>h(Math.max(x,quarryAt(z,QUARRY_RENDER)?.[0]??x),z);
   const cache=new Map();
   function vertex(x,z,bankSide,stairSide){
-   const onFace=s.id===34&&Math.abs(z-smithyFaceZ())<1e-8&&smithyFaceWeight(x-s.ox)>0;
+   const onFace=s.id===34&&Math.abs(z-smithyToeAt(x-s.ox))<1e-8&&smithyFaceWeight(x-s.ox)>0;
    const key=x+'/'+z+(s.id===34?'/'+bankSide+'/'+stairSide:'');
    if(cache.has(key))return cache.get(key);
+   // The terrain on each side is flat here. A centered normal probe
+   // crossing the height discontinuity makes a fake stepped shadow.
+   const insideLip=s.id===34&&smithyFaceWeight(x-s.ox)>.99&&Math.abs(z-smithyToeAt(x-s.ox))<.32;
    const R=quarryAt(z,QUARRY_RENDER),inside=R&&x-.14<R[0];
    const x0=inside?x:x-.14;
    const n=[dry(x0,z)-dry(x+.14,z),x+.14-x0,
     (dry(x,z-.14)-dry(x,z+.14))*(x+.14-x0)/.28];
    const d=Math.hypot(...n)||1;
-   const packed=[x,h(x,z,bankSide,stairSide),z,1,1,1,mat,...(onFace?[0,1,0]:n.map(k=>k/d))];
+   const packed=[x,h(x,z,bankSide,stairSide),z,1,1,1,mat,...(onFace||insideLip?[0,1,0]:n.map(k=>k/d))];
    cache.set(key,packed);return packed;
   }
   for(let j=0;j<zz.length-1;j++){
    const z=zz[j],Z=zz[j+1],A=quarryAt(z,QUARRY_RENDER)?.[0]??32,B=quarryAt(Z,QUARRY_RENDER)?.[0]??32;
-   for(let i=0;i<64;i++){
-    const x=s.ox+i*.5,X=x+.5;
-    // Clip a cell against the shared bank segment, without adding patches or
-    // putting green pixels underneath the wall (also clips reference mode).
+   for(let i=0;i<xx.length-1;i++){
+    const x=xx[i],X=xx[i+1];
     if(X<=Math.min(A,B)||s.id===34&&smithyShaft(s,(x+X)*.5,(z+Z)*.5))continue;
     const q=[[x,z],[x,Z],[X,Z],[X,z]];
-    const distance=([a,b])=>a-(A+(B-A)*(b-z)/(Z-z));
-    const outline=[];
-    for(let k=0;k<4;k++){
-     const p=q[k],r=q[(k+1)%4],u=distance(p),w=distance(r);
-     if(u>=-1e-9)outline.push(p);
-     if((u<0)!==(w<0)){
-      const t=u/(u-w);
-      outline.push([p[0]+t*(r[0]-p[0]),p[1]+t*(r[1]-p[1])]);
-     }
-    }
+    const outline=clip(q,([a,b])=>a-(A+(B-A)*(b-z)/(Z-z)));
     if(outline.length<3)continue;
-    const stair=s.id===34&&x>=s.ox+SMITHY_MODULE.stairs[0][0]&&X<=s.ox+SMITHY_MODULE.stairs[0][2];
-    const points=outline.map(p=>vertex(...p,z<smithyFaceZ(),stair));
-    for(let k=1;k<points.length-1;k++)for(const V of [points[0],points[k],points[k+1]])v.push(...V);
+    function emit(poly,bankSide,stair){
+     if(poly.length<3)return;
+     const pts=poly.map(p=>vertex(...p,bankSide,stair));
+     for(let k=1;k<pts.length-1;k++)for(const V of [pts[0],pts[k],pts[k+1]])v.push(...V);
+    }
+    if(s.id!==34){emit(outline);continue;}
+    const stair=x>=s.ox+SMITHY_MODULE.stairs[0][0]&&X<=s.ox+SMITHY_MODULE.stairs[0][2];
+    if(x<s.ox+8||X>s.ox+27.25){emit(outline,z<smithyToeAt((x+X)*.5-s.ox),stair);continue;}
+    const distance=([x,z])=>smithyToeAt(x-s.ox)-z;
+    emit(clip(outline,distance),true,stair);
+    emit(clip(outline,p=>-distance(p)),false,stair);
    }
   }
  }

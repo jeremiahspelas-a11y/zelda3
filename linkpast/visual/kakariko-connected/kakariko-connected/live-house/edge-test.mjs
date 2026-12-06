@@ -156,6 +156,31 @@ const shrub=layout.bushes.find(t=>t.x===16.5&&t.z===16.5),startX=47.64;
 assert(conn.testFree(ss,startX,16.5));
 const nudge=conn.walk({x:startX,z:16.5,y:h(startX,16.5)},1,0),expectedX=48.5-shrub.r-.16;
 assert(nudge.reason&&nudge.x<=expectedX+1e-8&&nudge.x>expectedX-.056,'walk stops at modeled bush, not a remote native square: '+JSON.stringify(nudge));
+// The lower traced diagonal, the underside edge and the upper seam
+// share coordinates, not merely matching colors in projection.
+const toeAt=conn.testSmithyToe;
+for(const X of [10.50,22.50]){
+ const x=ss.ox+X,toe=toeAt(X);
+ assert(Math.abs(toe-toeAt(X+.31))>.2,'fixture must be on a real diagonal');
+ assert(h(x,toe-.001)>1.14&&Math.abs(h(x,toe+.001))<.03,'vertical height step on diagonal');
+ const land={x,z:toe+.9,y:h(x,toe+.9)},wall=conn.walk(land,0,-1.4);
+ assert(wall.reason&&wall.z-toe>.20&&wall.z-toe<.30&&wall.y<.03,'Link reaches the diagonal wall without climbing: '+JSON.stringify(wall));
+}
+const faceVertices=new Set(),groundVertices=new Set();
+let angledFaces=0;
+const faceKey=([x,y,z])=>[x,y,z].map(v=>Math.round(v*1e4)).join(',');
+for(let i=0;i<smithMesh.length;i+=30){
+ const q=Array.from({length:3},(_,j)=>Array.from(smithMesh.slice(i+j*10,i+j*10+10)));
+ if(q[0][6]===32)for(const p of q)groundVertices.add(faceKey(p));
+ const angle=q.every(p=>(p[0]>41.1&&p[0]<43.9||p[0]>53.12&&p[0]<55.60)&&Math.abs(p[2]-toeAt(p[0]-ss.ox))<2e-5);
+ if(!angle||q[0][6]!==11||Math.abs(q[0][7])<.2)continue;
+ assert(q.every(p=>Math.abs(p[8])<1e-8),'angled in plan, plumb in mesh');
+ assert(Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))>1.10);
+ angledFaces++;
+ for(const p of q)faceVertices.add(faceKey(p));
+}
+assert(angledFaces>20&&faceVertices.size>24);
+assert([...faceVertices].every(k=>groundVertices.has(k)),'both clipped terrain surfaces share every angled face vertex');
 const cave=SMITHY_MODULE.cave.door,caveX=ss.ox+cave[0],mouthAt=conn.doorOutside(CONNECTED_WORLD.portals.find(p=>p.id===17));
 assert.ok(h(47.2,14.999)>.98&&h(47.2,15.001)<.10,'Smithy cliff still ramps down');
 let caveStep={x:caveX,z:mouthAt.z,y:0};
@@ -510,7 +535,7 @@ window.results=results;
 
 
 `;
-vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 
