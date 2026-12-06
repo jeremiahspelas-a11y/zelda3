@@ -263,6 +263,13 @@ function ovalDoor(){
   const nx=ct/A,ny=st/B,n=Math.hypot(nx,ny),s=doorJoint.gap/n;
   return [ct*A-s*nx,into.shoulder-(st*B-s*ny)/.053];
  }
+ const unit=v=>Math.max(0,Math.min(1,v)),ease=t=>t*t*(3-2*t);
+ function jambProfile(y){
+  const t=unit((y-16.65)/(30.4-16.65)),foot=ease(unit((y-30.4)/(outer.base-30.4)));
+  const swell=Math.sin(Math.PI*t)*Math.sin(Math.PI*3.3*t);
+  return {width:-.112*ease(t)+.023*swell+.053*foot,
+          depth:-.045*ease(t)+.009*swell+.024*foot};
+ }
  function x(o,y,k){
   if(o===leaf){
    if(y>=leaf.shoulder)return cx+k*leaf.rx;
@@ -273,8 +280,7 @@ function ovalDoor(){
    }
    return cx+k*leafEdge((lo+hi)/2)[0]/.052;
   }
-  const t=o.foot?Math.max(0,Math.min(1,(y-(o.base-3.4))/3.4)):0;
-  const flare=(.022/.052)*t*t*(3-2*t); // Rounded foot, outward only.
+  const flare=o.foot?jambProfile(y).width/.052:0;
   return cx+k*(flare+o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2)));
  }
  for(let j=0;j<=16;j++){
@@ -354,9 +360,27 @@ function ovalDoor(){
    assert.equal(p[first+i+a+1],p[middle+i+b+1]);
   }
  }
+ const stripeColors=[shadow,board,arch];
+ function sideStripe(y,k){
+  if(y>=27)return board; // Plain lower return; the small flare provides the detail.
+  // Pick the dominant wood swatch in this source row, ignoring its
+  // outline. Carry it across the entire depth at that height instead
+  // of letting a dark source column turn into a vertical stripe.
+  const row=Math.floor(y),columns=k<0?[5,6,7,8,9]:[27,28,29,30,31];
+  const colors=columns.map(u=>stamp(u,row).join(','));
+  return stripeColors.map((rgb,i)=>[rgb,colors.filter(c=>c===rgb.join(',')).length,i])
+   .sort((a,b)=>b[1]-a[1]||a[2]-b[2])[0][0];
+ }
+ function jambFacePaint(u,v){
+  const k=u+.5<cx?-1:1;
+  const distance=Math.abs(x(outerLip,v+.5,k)-(u+.5));
+  // The outermost painted wood on both faces meets the same crosswise
+  // stripe as the rounded edge and side, rather than starting a new band.
+  return v>=13&&distance<1.2?sideStripe(v+.5,k):color(u,v,board);
+ }
  function paintTrim(at,reverse){
   frontRange(lipTop,mouth,bounds(outerLip),at,frontCrownPaint,reverse);
-  for(const k of [-1,1])frontRange(mouth,outer.base,y=>k<0?[x(outerLip,y,-1),x(innerLip,y,-1)]:[x(innerLip,y,1),x(outerLip,y,1)],at,(u,v)=>color(u,v,board),reverse);
+  for(const k of [-1,1])frontRange(mouth,outer.base,y=>k<0?[x(outerLip,y,-1),x(innerLip,y,-1)]:[x(innerLip,y,1),x(outerLip,y,1)],at,jambFacePaint,reverse);
  }
  matchedFaces(paintTrim,()=>frameFront,()=>frameBack);
  function wall(a,b,Z,z,tone,reverse=false){
@@ -383,17 +407,6 @@ function ovalDoor(){
  // width: no repeating cap rows or longitudinal striping.
  const tilt=spriteTilt*Math.PI/180,apex=(outer.base-top)*.053;
  const sourceRowAtCrownJoin=9;
- const stripeColors=[shadow,board,arch];
- function sideStripe(y,k){
-  if(y>=27)return board; // Plain lower return; the small flare provides the detail.
-  // Pick the dominant wood swatch in this source row, ignoring its
-  // outline. Carry it across the entire depth at that height instead
-  // of letting a dark source column turn into a vertical stripe.
-  const row=Math.floor(y),columns=k<0?[5,6,7,8,9]:[27,28,29,30,31];
-  const colors=columns.map(u=>stamp(u,row).join(','));
-  return stripeColors.map((rgb,i)=>[rgb,colors.filter(c=>c===rgb.join(',')).length,i])
-   .sort((a,b)=>b[1]-a[1]||a[2]-b[2])[0][0];
- }
  const wrapColor=(u,y,z,k)=>{
   if(y>=outer.shoulder+1)return sideStripe(y,k);
   const Y=(outer.base-y)*.053;
@@ -453,6 +466,12 @@ function ovalDoor(){
    const A=band*Math.PI/6,B=(band+1)*Math.PI/6;
    tris([edgePoint(O0,face,A),edgePoint(I0,face,A),edgePoint(I0,face,B),edgePoint(O0,face,B)],shadow,Boolean((k<0)^(face>0)));
   }
+ }
+ // Taper the depth around the fixed mid-plane, on both faces together.
+ // Only the static timber so far is shaped; the hinge and door are later.
+ for(let i=0;i<p.length;i+=3){
+  const y=outer.base-p[i+1]/.053,{depth}=jambProfile(y);
+  p[i+2]=snap(panelCenter+(p[i+2]-panelCenter)*(1+2*depth/(frameFront-frameBack)));
  }
  // A low sill ends at floor level. Both hinge pins share the same
  // vertical axis; each fixed pair of knuckles traps a moving middle one.
@@ -559,7 +578,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The crown follows the 2.5D sprite. The side stripes cross the jambs, ending above the lightly flared wood feet. The front and back still match.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The thick frame ripples inward down the jambs, then flares at the feet. The wood marks follow the curved profile around both faces. The door opening and hinge geometry are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
@@ -597,7 +616,7 @@ const depthDiagram=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 30
 <rect width="620" height="300" rx="14" fill="#17251f"/>
 <g font-family="system-ui,sans-serif" fill="#fff3d7" text-anchor="middle">
 <text x="310" y="37" font-size="25">Door centered through the frame</text>
-<text x="310" y="62" font-size="15">Cross-section through the closed door</text>
+<text x="310" y="62" font-size="15">Cross-section above the jamb taper</text>
 <text x="100" y="100" font-size="17">Outside</text><text x="520" y="100" font-size="17">Inside</text>
 <rect x="100" y="117" width="420" height="50" rx="4" fill="#735a42"/>
 <text x="310" y="148" font-size="17">Jamb</text>

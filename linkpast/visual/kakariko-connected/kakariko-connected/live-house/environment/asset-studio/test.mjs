@@ -53,22 +53,29 @@ for(let i=0;i<door.movingStart;i+=3){
 }
 assert(topDepth.size>=2,'sprite top highlights occupy actual depth with upward normals');
 assert.equal(faceCrownHighlights,0,'the top highlight no longer runs down the front or back face');
-const feet=[new Set(),new Set()],crossRows=[new Map(),new Map()],flare=[false,false];
+const feet=[new Set(),new Set()],crossRows=[new Map(),new Map()],sections=new Map();
 for(let i=0;i<door.movingStart;i+=9){
- const xx=[0,3,6].map(k=>door.p[i+k]),yy=[1,4,7].map(k=>door.p[i+k]);
+ const xx=[0,3,6].map(k=>door.p[i+k]),yy=[1,4,7].map(k=>door.p[i+k]),zz=[2,5,8].map(k=>door.p[i+k]);
  const x=xx.reduce((a,b)=>a+b)/3,y=yy.reduce((a,b)=>a+b)/3,side=x<0?0:1;
  const [nx]=door.n.slice(i,i+3),ink=door.c.slice(i,i+3).join(',');
- if(Math.abs(x)>.79&&y<.24&&Math.abs(nx)>.95)feet[side].add(ink);
- if(Math.abs(x)>.823&&y<.035)flare[side]=true;
- if(Math.abs(x)>.79&&y>.40&&y<1.05&&Math.abs(nx)>.99){
+ if(Math.abs(x)>.67&&y<.24&&Math.abs(nx)>.92)feet[side].add(ink);
+ if(Math.abs(x)>.67&&y>.40&&y<1.05&&Math.abs(nx)>.92){
   const key=Math.min(...yy).toFixed(4),p=crossRows[side].get(key)??new Set();
   p.add(ink);crossRows[side].set(key,p);
  }
+ for(let k=0;k<3;k++)if(xx[k]>.64&&yy[k]>=0&&yy[k]<=1.05){
+  const q=sections.get(yy[k])??{x:0,lo:Infinity,hi:-Infinity};
+  q.x=Math.max(q.x,xx[k]);q.lo=Math.min(q.lo,zz[k]);q.hi=Math.max(q.hi,zz[k]);sections.set(yy[k],q);
+ }
 }
-assert(feet.every(c=>c.size===1),'no striping in the plain lower end');
-assert(flare.every(Boolean),'both feet flare slightly outward');
+const nearest=h=>[...sections].sort((a,b)=>Math.abs(a[0]-h)-Math.abs(b[0]-h))[0][1];
+const upper=nearest(.94),neck=nearest(.16),foot=nearest(.023),depth=q=>q.hi-q.lo;
+assert(upper.x>neck.x+.075&&foot.x>neck.x+.024&&foot.x<upper.x,'thick shoulder, narrow neck, flared foot');
+assert(depth(upper)>depth(neck)+.06&&depth(foot)>depth(neck)+.021,'front-back thickness also tapers and flares');
+assert([upper,neck,foot].every(q=>Math.abs((q.hi+q.lo)-(doorData.hinge.trimFace+doorData.hinge.trimBack))<.001),'profile stays centered front to back');
+assert(feet.every(c=>c.size===1),'no striping in the lower side finish');
 assert(crossRows.every(m=>m.size>6&&[...m.values()].every(c=>c.size===1)&&new Set([...m.values()].flatMap(c=>[...c])).size>=2),
- 'stripe color changes with height, not along the depth of either side');
+ 'stripe color changes with height, not alone along the depth of either side');
 assert(fs.existsSync(rel+'door-sprite-angle-review.png'));
 assert(door.movingStart>0&&door.movingStart%9===0);
 const fit=doorData.hinge;
