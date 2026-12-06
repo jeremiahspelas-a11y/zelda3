@@ -17,11 +17,20 @@ function sculptOakRootProfile(directions,seed){
   return {a,r,swell,width,rise,off,radius};
  });
 }
+// The observed middle toe sets the phase. Use the lengths and body language
+// of the three traced toes as templates, not their uneven projected angles.
+function evenOakRootProfile(tips,seed){
+ const polar=tips.map(([x,z])=>[Math.atan2(z,x),Math.hypot(x,z)/16]).sort((a,b)=>a[0]-b[0]);
+ const phase=polar[1][0]-Math.PI/4;
+ const reaches=[polar[0][1],polar[1][1],polar[2][1],polar[1][1]*1.08,
+  polar[0][1]*.85,polar[1][1]*1.13,polar[2][1]*.88,polar[1][1]*1.08];
+ return sculptOakRootProfile(reaches.map((r,i)=>[phase+i*Math.PI/4,r]),seed);
+}
 // Shared Castle West oak. Native bark tips and crown profile are generated
 // privately from one registered tree stamp. Root depth on the back is inferred.
 function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const writhe=style==="writhe", outer=style==="outer"||writhe, rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
+ const even=style==="even", writhe=style==="writhe", outer=style==="outer"||writhe||even, rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  // Low-frequency, coherent variation in world-placement seeded local space.
@@ -50,7 +59,8 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  // Keep the three registered front tips exact, and do not add extra branches.
  const rear=outer?[[3.39,1.21],[4.02,1.24],[4.68,1.30],[5.35,1.23],[5.98,1.15]]:
   tapered?[[3.39,.85],[4.02,.94],[4.68,.94],[5.35,.9],[5.98,.82]]:[];
- const wrap=[...directions,...rear];
+ const evenRoots=even?evenOakRootProfile(profile.tips,seed):null;
+ const wrap=even?evenRoots.map(({a,r})=>[a,r]):[...directions,...rear];
  const roots=writhe?sculptOakRootProfile(wrap,seed):null;
  function rootSample(root,U,V){
   const c=Math.cos(root.a),s=Math.sin(root.a),t=(U*c+V*s)/root.r;
@@ -167,10 +177,14 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  }
  let neck=null;
  function shell(rings,isLeaf){
-  const welded=fused&&!isLeaf;
+  const welded=fused&&!isLeaf&&!even;
   if(welded)rings=joined?
    [[.382,1.033,.092],[.455,1.010,.066],...rings.filter(r=>r[0]>=.50)]:
    [[.385,.70,.12],[.447,.84,.11],...rings.filter(r=>r[0]>=.50)];
+  if(even&&!isLeaf)rings=[
+   [-.023,.710,1],[.015,.710,1],[.052,.724,.980],[.094,.742,.930],
+   [.14,.768,.838],[.19,.808,.706],[.25,.870,.515],[.32,.951,.265],
+   [.38,1.023,.079],[.455,1.010,.025],...rings.filter(r=>r[0]>=.50).map(([h,b])=>[h,b,0])];
   if(outer&&!isLeaf)rings=[...rings.filter(([h])=>h<=2.36),[2.55,.30,0],[2.743,.286,0]];
   if(outer&&isLeaf)rings=rings.slice(1);
   if(varied&&!isLeaf){
@@ -285,6 +299,7 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    M=square.length; angles=square.map(([u,v])=>Math.atan2(v,u));
    liveLoop=square.map(([u,v])=>gridId(u,v,true));
   }
+  if(even&&!isLeaf)angles=Array.from({length:M},(_,i)=>i*tau/M);
   if(outer&&isLeaf){angles=neck.angles;M=angles.length;}
   const offset=pts.length;
   for(const [row,[h,b,amount,edge=0]] of rings.entries())for(let i=0;i<M;i++){
@@ -296,15 +311,26 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    const broadRoot=varied?1+.34*smooth(h/.22)*(1-smooth((h-.35)/.35)):1;
    const want=b+(lobe(a,h)*amount)*broadRoot+flex*((tapered?.58:1)*k[0]+.052*warp(a,h,4));
    const behind=tapered&&Math.sin(a)<-.08;
-   const r=isLeaf?b*(1+(ripple+leafNoise)*(1-edge*.70)):
+   const evenLobe=even&&!isLeaf&&amount>0?Math.max(0,...evenRoots.map(root=>{
+    // Every root has the same 45-degree spoke center and collar; between
+    // toe and collar the continuous surface can lean and swell individually.
+    const turn=root.off(clamp(1-amount))*1.0;
+    const d=Math.abs(dAngle(a,root.a+turn));
+    const w=.245+(root.width-.24)*.63+.058*Math.sin(amount*Math.PI);
+    const bell=Math.cos(Math.min(1,d/w)*Math.PI/2)**1.3;
+    const bulge=smooth(h/.09)*(1-smooth((h-.13)/.18))*(root.rise-.09);
+    return Math.max(0,root.r-.710+bulge)*bell;
+   })):0;
+   const shaped=b+amount*evenLobe+(amount<.99?flex*(.36*k[0]+.039*warp(a,h,4)):0);
+   const r=even&&!isLeaf?shaped:isLeaf?b*(1+(ripple+leafNoise)*(1-edge*.70)):
     umbrella&&h<=.23&&!behind?Math.min(want,groundLimit[i]):Math.max(.065,want);
    const drift=(varied?Math.sin(h*.98)*.075*smooth(h/.9):0);
    const X=x+Math.cos(a)*r+drift*Math.cos(hash(14)*tau),Z=z+Math.sin(a)*r+drift*Math.sin(hash(14)*tau);
-   const base=isLeaf?y:floor(X,Z)*Math.max(0,1-h/.65)+y*Math.min(1,h/.65);
+   const base=even&&!isLeaf&&row<=1?floor(X,Z):isLeaf?y:floor(X,Z)*Math.max(0,1-h/.65)+y*Math.min(1,h/.65);
    const scallop=isLeaf&&!old?b*(.014*Math.cos(a*8+h*3.6)+.009*Math.sin(a*5)+.031*(varied?warp(a,h,18):0)) : 0;
-   const rise=joined&&!isLeaf?.11*flare(a)*(1-smooth((h-.38)/.40)):0;
+   const rise=joined&&!isLeaf&&!even?.11*flare(a)*(1-smooth((h-.38)/.40)):0;
    const position=outer&&isLeaf&&row===0?neck.points[i]:
-    [X,base+h+rise+scallop-(isLeaf?0:.024),Z];
+    [X,base+h+rise+scallop-(isLeaf||even?0:.024),Z];
    const variegation=.065*Math.sin(a*13+h*14)+.052*Math.cos(a*17-h*9)+(varied?.075*warp(a,h,16):0);
    const tone=isLeaf?(old?mix(crown[0],crown[1],amount):
     mix(mix(crown[0],greenPeak,clamp(amount+variegation)),darkRim,edge)):
@@ -323,9 +349,9 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
   // foliage bottom cap; only the final outside shell is emitted.
   // Crown poles are tapered rings, not large flat lids.
   for(const [j,h,flip] of [[0,rings[0][0],true],[rings.length-1,rings.at(-1)[0],false]]){
-   if(welded&&flip||!welded&&!isLeaf&&!flip||outer&&(isLeaf===flip))continue;
+   if(welded&&flip||!welded&&!isLeaf&&!flip||outer&&(isLeaf===flip)&&!(even&&!isLeaf&&flip))continue;
    const idx=pts.length;
-   pts.push([x,y+h-(isLeaf?0:.03),z]);norms.push([0,0,0]);shades.push(shades[offset+j*M]);
+   pts.push([x,y+h-(isLeaf||even?0:.03),z]);norms.push([0,0,0]);shades.push(shades[offset+j*M]);
    for(let i=0;i<M;i++){
     const a=offset+j*M+i,b=offset+j*M+(i+1)%M;
     faces.push(flip?[idx,a,b,b]:[idx,b,a,a]);

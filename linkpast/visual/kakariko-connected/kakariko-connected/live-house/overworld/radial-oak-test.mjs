@@ -296,3 +296,36 @@ for(const [i,{base:[px,pz]}] of p.instances.entries()){
  },'writhe',seed);
  assert([...edges.values()].every(v=>v===2)&&verts.size-edges.size+count===2,`single outside shell for instance ${i}`);
 }
+
+const equal=vm.runInNewContext(fs.readFileSync('kakariko-connected/live-house/environment/radial-oak.js','utf8')+'\nevenOakRootProfile;');
+for(const [i,{base:[px,pz]}] of p.instances.entries()){
+ const seed=(Math.imul(px-32,73856093)^Math.imul(pz-61,19349663))>>>0;
+ const spokes=equal(p.tips,seed);
+ const edges=new Map(),verts=new Set(), rim=new Map();let count=0;
+ root(p,0,0,0,()=>0,(q,n,c,k)=>{
+  assert(n.every(a=>Math.abs(Math.hypot(...a)-1)<1e-6));
+  if(k===5)for(const [x,y,z] of q)if(Math.abs(y+.023)<1e-8&&Math.hypot(x,z)>.05){
+   const a=Math.atan2(z,x), j=(Math.round(a/Math.PI*36)+72)%72;
+   rim.set(j,Math.hypot(x,z));
+   assert(Math.hypot(x,z)<=Math.max(...p.tips.map(([u,v])=>Math.hypot(u,v)/16))+1e-8,"toes stay within traced maximum spread");
+  }
+  for(const t of [[0,1,2],[0,2,3]]){
+   const a=t.map(j=>key(q[j]));if(new Set(a).size!==3)continue;
+   count++;a.forEach(k=>verts.add(k));
+   for(let j=0;j<3;j++){
+    const u=a[j],v=a[(j+1)%3], e=[u,v].sort().join('|');
+    const [occ,dir]=edges.get(e)??[0,0];edges.set(e,[occ+1,dir+(u<v?1:-1)]);
+   }
+  }
+ },'even',seed);
+ assert([...edges.values()].every(([n,d])=>n===2&&d===0)&&verts.size-edges.size+count===2,'single sealed, consistently oriented exterior');
+ assert.equal(rim.size,72);
+ const peaks=[...rim.keys()].filter(j=>rim.get(j)-rim.get((j+71)%72)>1e-6&&rim.get(j)-rim.get((j+1)%72)>1e-6).sort((a,b)=>a-b);
+ assert.equal(peaks.length,8,'eight modeled tips rather than only eight parameter records');
+ assert(peaks.every((j,i)=>(peaks[(i+1)%8]-j+72)%72===9),'exact 45-degree spacing measured on bottom geometry');
+ for(const {a,r} of spokes){
+  const j=(Math.round(a/Math.PI*36)+72)%72;
+  assert(Math.abs(rim.get(j)-r)<1e-8&&rim.get(j)-rim.get((j+4)%72)>.35,'broad, separated roots match template lengths');
+ }
+}
+console.log('Even oak: eight actual toe peaks at 45 degrees, deterministic sculpt variation, trace envelope, one closed oriented exterior on all four trees.');

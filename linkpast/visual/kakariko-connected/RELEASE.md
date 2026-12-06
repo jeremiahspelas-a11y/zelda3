@@ -1,7 +1,6 @@
-# Castle oaks: eight individual root sweeps
-
-The four preview oaks now use a common family of eight broad, raised root sweeps with individually seeded curvature, shoulder width, swell position, and height. They bend in both directions rather than repeating the same mirrored shape. The three observed front contacts still follow the source sprite. The five modeled rear roots curve independently inside the original blocked region. The exterior stays one closed mesh and the existing crown and collision are unchanged.
-
-[Compare the root flares](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/oak-comparison/) · [Walk up to the oak](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-roots&roots=radial) · [Previous root shape](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-roots&roots=radial-outer)
-
-Verified distinct sweep parameters, a closed exterior in every seeded placement, unchanged front contacts and canopy, and modeled rear facets inside native blockers. The actual geometry was rendered for review. Android gameplay remains untested.
+# Even oak roots
+- Optional Castle model: four existing placements, original center; three source root shapes guide one regular eight-spoke root foot.
+- At the ground ring, eight exact 45° intervals; widths, bends and swells vary with the placement seed. Previous exact-ground-trace layout remains at `roots=radial-writhe`.
+- Single closed exterior; no internal trunk lids, branches, or stacked root meshes. Full native field unchanged; decorative ground edges are visual, not new blockers.
+- Scoped screen 27 / radial-oak-study. Inspect the top-down and front/rear geometry proofs. Actual Android gameplay not verified.
+- Next: match the Castle East boundary fence and pale ornaments before fitting new assets.
