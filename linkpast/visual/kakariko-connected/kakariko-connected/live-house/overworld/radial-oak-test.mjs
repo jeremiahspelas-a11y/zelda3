@@ -8,7 +8,7 @@ const p=meta.radialOak;
 assert.equal(p.screen,27);
 assert.deepEqual(p.placement,[87,-10.25]);
 assert.equal(p.tips.length,3);
-assert.match(html,/get\('roots'\)==='radial'/);
+assert.match(html,/\['radial','radial-v1'\]\.includes\(radialMode\)/);
 const root=vm.runInNewContext(fs.readFileSync('kakariko-connected/live-house/environment/radial-oak.js','utf8')+'\nradialOakStudy;');
 const wood=[],leaf=[];
 root(p,0,0,0,()=>0,(q,n,c,m)=>{
@@ -17,7 +17,7 @@ root(p,0,0,0,()=>0,(q,n,c,m)=>{
   assert(Math.abs(Math.hypot(...n[i])-1)<1e-6);
  }
  (m===5?wood:leaf).push(...q);
-});
+},"v1");
 const rim=wood.filter(v=>Math.abs(v[1]+.024)<1e-6 && Math.hypot(v[0],v[2])>.01);
 const radii=new Map(rim.map(([x,y,z])=>[Math.round((Math.atan2(z,x)+Math.PI*2)/(Math.PI*2)*72)%72,Math.hypot(x,z)]));
 assert.equal(radii.size,72);
@@ -30,3 +30,23 @@ const stem=wood.filter(v=>Math.abs(v[1]-.796)<1e-6);
 assert(stem.length>=72&&stem.every(([x,y,z])=>Math.abs(Math.hypot(x,z)-.37)<1e-6),'roots blend back into one lathed trunk');
 for(const [h,r] of p.crown)assert(leaf.filter(v=>v[1]===h&&Math.hypot(v[0],v[2])>.001).every(([x,y,z])=>Math.abs(Math.hypot(x,z)-r/16)<1e-9));
 console.log('Radial oak: three native front roots and three mirrored rear roots, separated valleys, continuous stem, and concentric crown profile verified.');
+
+const updated={wood:[],leaf:[],green:[]};
+root(p,0,0,0,()=>0,(q,n,c,m)=>{
+ for(const [i,v] of q.entries()){
+  assert(v.every(Number.isFinite)&&c[i].every(Number.isFinite));
+  assert(Math.abs(Math.hypot(...n[i])-1)<1e-6);
+ }
+ updated[m===5?'wood':'leaf'].push(...q);
+ if(m===8)updated.green.push(...c.map(v=>v[1]));
+});
+const radius=(pts,h)=>Math.max(...pts.filter(p=>Math.abs(p[1]-h+.024)<1e-7).map(([x,y,z])=>Math.hypot(x,z)));
+assert.equal(radius(updated.wood,0),radius(wood,0),'exact same root spread');
+assert(radius(updated.wood,.86)<.35,'pinch above the roots');
+assert(radius(updated.wood,1.36)>radius(wood,1.47)*1.75,'noticeably wider middle');
+assert(radius(updated.wood,1.94)<.35,'taper below the crown');
+const top=Math.max(...updated.leaf.map(p=>p[1]));
+const span=Math.max(...updated.leaf.map(([x,y,z])=>Math.hypot(x,z)));
+assert(top>3.7&&top<3.85&&span>1.85&&span<1.94,'hold the measured outline envelope');
+assert(Math.max(...updated.green)-Math.min(...updated.green)>.18,'visible dark rim and bright nested tiers');
+console.log('Revised oak: base radius unchanged, distinct pinch, 1.03-unit mid-bulge and upper taper. Three darker/brighter crown shoulders under the original outline envelope.');
