@@ -57,3 +57,7 @@ The default stays one physical screen. If the ROM and sprite register establish 
 The first structure is native Castle owner 27. Its connected teal terrace overlaps screens 27/28/35/36. The 3D deck has a single fitted height and anchored upper door faces. The isolated dark lower entrance patch, courtyard and moat stay at their prior levels. The west/east interior staircase route and tower story behavior remain open and must not be promoted as playable.
 
 The `castle-walls` named scope is geometry-only: it verifies that the complete private field stays byte-identical. The stone kit keeps the native wall footprint, a world-aligned masonry material, and separately anchored south grille and main hall entrance surrounds. The visible closed gate does not implement its original story transitions; keep that development separate.
+
+### Modular boundary roles
+
+Use `live-house/environment/MODULES.md` as the placement record for future pieces. First distinguish walkable deck, low parapet, tall wall, doorway and water; a shared pale stone palette is not a shared height. The Castle bridge uses a reusable straight kit with independent axis, bank anchors, rail height and water span. The native grille and its collision stay separate. Evidence for new versions should retain the known-use module, parameters and the tests proving both directions stay passable and the sides stay blocked.

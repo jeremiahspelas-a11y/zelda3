@@ -45,5 +45,6 @@ for(const s of f.segments){
 for(let j=192;j<320;j++)for(let i=192;i<320;i++){
  if(f.feature(i,j)===8)assert.equal(f.height(-31.75+i/2,-127.75+j/2),meta.terrace.height);
 }
-assert(caps>=3089&&faces>145&&seams>=5);
+const bridgeRailCells=meta.bridge?meta.bridge.rails.reduce((a,[x,y])=>a+(y-x)*2,0)*(meta.bridge.run[1]-meta.bridge.run[0])*2:0;
+assert(caps===3089-bridgeRailCells&&faces>145&&seams>=5);
 console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,gateStopsAt:q.z});

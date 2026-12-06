@@ -85,7 +85,16 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
  // Stable cap height instead of sculpting masonry out of the wavy ground.
  // Preserve the native walls and close small isolated pinholes only when the
  // underlying native cell already blocks and all four neighboring stone cells exist.
+ function bridgeRole(x,z){
+  const b=meta.bridge;if(!b)return '';
+  const [u,v]=b.axis==='x'?[z,x]:[x,z];
+  if(v<b.run[0]||v>=b.run[1])return '';
+  if(b.rails.some(([a,c])=>u>=a&&u<c))return 'parapet';
+  if(u>=b.deck[0]&&u<b.deck[1])return 'deck';
+  return '';
+ }
  function castleStoneAt(i,j){
+  if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
   if(feature(i,j)===3)return true;
   if(!meta.masonry||feature(i,j)!==0||![1,2,3].includes(cell(i,j)))return false;
   return [[1,0],[-1,0],[0,1],[0,-1]].every(([u,v])=>feature(i+u,j+v)===3);
@@ -119,6 +128,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7,deck=f0===8;
+   const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
    const col=(tree||fitted||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
    const surfaceColor=deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
    put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4||deck?2:0);
@@ -153,7 +163,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
@@ -164,5 +174,5 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const [i,j]=grid(x,z);
   return castleStoneAt(i,j)?wallLevel(i,j):null;
  }
- return {castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {bridgeRole,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

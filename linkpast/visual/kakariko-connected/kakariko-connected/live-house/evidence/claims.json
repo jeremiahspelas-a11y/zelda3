@@ -113,6 +113,18 @@
             "overworld/masonry-test.mjs",
             "overworld/terrace-test.mjs"
           ]
+        },
+        {
+          "id": "moat-bridge",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Two pale stone rows run north\u2013south alongside a different-colored walkable center; they end at the bank rather than continuing into the high castle wall.",
+          "rom": "Twenty half-unit rows have solid parapet edges and a twelve-cell dry central strip. Deep moat water is separately tagged outside the bridge.",
+          "decision": "Use the straight bridge kit with short stone parapets and an underside above water. Keep the native deck grade, terrain, collision and gate state.",
+          "checks": [
+            "overworld/bridge-test.mjs",
+            "overworld/masonry-test.mjs"
+          ]
         }
       ]
     }
@@ -128,6 +140,11 @@
     "castle-walls": {
       "owner": 27,
       "claim": "castle-masonry",
+      "geometryOnly": true
+    },
+    "castle-bridge": {
+      "owner": 27,
+      "claim": "moat-bridge",
       "geometryOnly": true
     }
   }

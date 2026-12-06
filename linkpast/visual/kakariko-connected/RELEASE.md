@@ -1,9 +1,7 @@
-# Hyrule Castle: source-fit exterior masonry
+# Hyrule Castle moat bridge: low stone parapets
 
-Native Castle owner 27 remains the unit of work. This pass replaces generic retaining blocks with cut limestone coping and level ashlar courses along the original curtain walls, puts taller shoulders at the side bastions and gatehouse, and fits the iron grille and lower entrance surround to the SNES atlas. Four stone corbels are located by the source green emblems and checked against native solid tiles.
+One structural pass under original Castle owner 27 (render screens 35/36). The two north–south light stone strips are low bridge parapets, not extensions of the tall castle walls. The original dry center, two native solid strips and the water beyond are independently checked. The parapets stand 0.46 units above the deck. The modeled underside fits above the existing moat water.
 
-The south grille is modeled in the original static closed state. Dynamic story-dependent gates, the interior Castle route and the tower barrier are not implemented here. The raised terrace, moat, all corridor and courtyard collision, and the private field bytes are unchanged.
+The bridge is now a reusable axis-aligned kit, with original anchors, deck width, rail limits, wet span, cap height and stone-course length as parameters. The same generator is tested in both axes. The entire original terrain/collision/water field and the terrace and gatehouse are unchanged. Walking checks cross the bridge both directions and stop at its rail sides. Android controls were not tested.
 
-Use the **castle-walls** named geometry-only scope. Regression tests confirm native wall support, the central gate still blocks the same approach, terrace height is unchanged, and no wall mesh appears outside the Castle region. Compared generated geometry against the reference. No Android test.
-
-[South Castle gatehouse](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-gatehouse) · [Castle source comparison](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=27)
+[Walk up to the moat bridge](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-bridge) · [Castle evidence](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=27)
