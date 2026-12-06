@@ -87,10 +87,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const f0=feature(i,j),castle=f0===3,tree=f0===5;
-   const col=(tree||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
+   const f0=feature(i,j),castle=f0===3,tree=f0===5,fitted=f0===7;
+   const col=(tree||fitted||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
    const surfaceColor=f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
-   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree?11:f0===1||tree?1:f0===2?9:f0===4?2:0);
+   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4?2:0);
    if(f0===6){
     // Raised clipped flowering hedge from the native courtyard footprint.
     const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
@@ -120,7 +120,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
       detail([up(p,level),up(p,h),up(q,h),up(q,level)],n,col,m);level=h;
      }
     }
-    if(!castle&&!tree&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }

@@ -38,6 +38,9 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='west-courtyard'){
+    for(const [x,z] of [[85,-13],[85.75,-12],[81.5,-12]])if(w.canStand(x,z,.32)&&set(null,{x,z,y:w.height(x,z)},Math.PI))return;
+   }
    if(start==='castle-approach'){
     const x=96.25;
     for(let z=-4.25;z>=-10;z-=.25)if(w.canStand(x,z)&&set(null,{x,z,y:w.height(x,z)},Math.PI))return;
