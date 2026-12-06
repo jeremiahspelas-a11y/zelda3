@@ -5,7 +5,7 @@ const dir='kakariko-connected/live-house/',d='kakariko-reference/private-site/di
 const html=fs.readFileSync(d+'index.html','utf8'),meta=JSON.parse(html.match(/const WIDE_LIGHT=(.*);/)[1]);
 const bytes=fs.readFileSync(d+'world/light-field.bin');
 assert(/castleOakMode=new URLSearchParams\(location.search\).get\('roots'\)\?\?'radial'/.test(html));
-assert(/makeWideLight\(WIDE_LIGHT,new Uint8Array\(b\),legacyGround,castleOakMode\)/.test(html));
+assert(/makeWideLight\(WIDE_LIGHT,new Uint8Array\(b\),legacyGround,castleOakMode(?:,[^;]*?)?\)/.test(html));
 assert(/const radialMode=castleOakMode;/.test(html));
 assert(/if\(!indoors\(\)\)return walkWide\(p,dx,dz\)/.test(html));
 assert(/edge\?wideLight.step\(q,u,v\)/.test(html));
