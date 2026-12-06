@@ -22,8 +22,7 @@ function snap(x){return Math.round(x*10000)/10000;}
 const read=n=>fs.readFileSync(r+n,'utf8');
 const kits=vm.runInNewContext([read('rom-props.js'),read('kit.js'),read('radial-oak.js'),
  read('kit.js').replace('function environmentKit','function studioFenceKit')
- .replace('rail(p,q,aY+.44,bY+.43,.056,.096,c);','rail(p,q,aY+.43,bY+.43,.062,.115,c);')
- .replace('    rail(p,q,aY+.25,bY+.25,.045,.069,shade(c,.83));',''),
+ .replace('h=.68+seed(...a)*.16','h=.95+seed(...a)*.22'),
  '({environmentKit,studioFenceKit,radialOakStudy,castleOakPlacement,romPropDraw})'].join('\n'));
 function emit(fn){
  const v=[];
@@ -49,6 +48,35 @@ trial.p=trial.p.map(([x,y,z])=>{
 const bush=fromModel(trial);
 const cfg={posts:[[-20,-13],[-4,-13],[12,-13]],rails:[[[-20,-13],[-4,-13]],[[-4,-13],[12,-13]]]};
 const fence=which=>emit((v,put)=>kits[which]({ox:0,oz:0},cfg,v,put,null,()=>0).fence());
+const tallFence=emit((v,put)=>{
+ // Same centers and post turning tool, with a single continuous beam rather
+ // than overlapping rails at the middle post. Only the actual run ends show
+ // end grain; don't repeat an ornamental overhang at every interior post.
+ kits.studioFenceKit({ox:0,oz:0},{posts:cfg.posts,rails:[]},v,put,null,()=>0).fence();
+ const L=-1.25,R=1.25,Y=.655,H=.083,W=.073,B=.016;
+ const perimeter=[[-H+B,-W],[-H,-W+B],[-H,W-B],[-H+B,W],
+                  [H-B,W],[H,W-B],[H,-W+B],[H-B,-W]];
+ const wood=[[.45,.324,.212],[.61,.462,.30],[.63,.476,.313],[.61,.462,.30],
+             [.67,.52,.34],[.71,.56,.365],[.66,.501,.323],[.53,.386,.248]];
+ const pt=(x,[y,z],scale=1)=>[x,Y+y*scale,z*scale];
+ function surface(q,n,c){put(q,n,c,5);}
+ for(let k=0;k<8;k++){
+  const j=(k+1)%8;
+  const [dy,dz]=perimeter[j].map((q,i)=>q-perimeter[k][i]);
+  const len=Math.hypot(dy,dz);
+  surface([pt(L,perimeter[k]),pt(R,perimeter[k]),pt(R,perimeter[j]),pt(L,perimeter[j])],
+          [0,-dz/len,dy/len],wood[k]);
+ }
+ for(const [x,sign] of [[L,-1],[R,1]]){
+  const tint=[[.63,.457,.296],[.49,.332,.203],[.67,.49,.311],[.54,.369,.23]];
+  const radii=[1,.76,.58,.36,0];
+  for(let band=0;band<4;band++)for(let k=0;k<8;k++){
+   const j=(k+1)%8,a=perimeter[k],b=perimeter[j],t=radii[band],u=radii[band+1];
+   const q=[pt(x,a,t),pt(x,b,t),pt(x,b,u),pt(x,a,u)];
+   surface(sign<0?q:[...q].reverse(),[sign,0,0],tint[band]);
+  }
+ }
+});
 const doorParts=data.parts.filter(([name])=>/^west cottage (door|arch frame|timber jamb)$/.test(name));
 assert.equal(doorParts.length,13);
 function door(study){
@@ -106,7 +134,7 @@ const [tx,tz]=wide.trees[27].find(d=>d[0]===wide.radialOak.placement[0]&&d[1]===
 const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',note:'The sprite shows a crown above the visible lower leaves, not a footprint. The trial rises at the same ground pivot and uses less depth than the flat study. Hidden depth is inferred.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
- fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'Keep the source post spacing. The new rail matches the single visible crosspiece in this stamp; the current kit has two rails.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:fence('studioFenceKit')},
+ fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'The same post spacing, with taller posts and a single beam raised above the grass. The beam projects through the two end posts and has cut end grain. The exposed ends are a studio interpretation, not a change to the game.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:tallFence},
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',note:'The original separates the warm arch from darker upright jambs. The study makes the uprights taller, separates the boards and models the little heart and latch visible in the sprite. The existing doorway is untouched.',crop:[189,1890,225,1928],at:[19,31],angle:46,base:door(false),trial:door(true)},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
@@ -118,7 +146,9 @@ for(const k of ['small','large','pile']){
 assert(B.bush.trial.p.length===B.bush.base.p.length);
 assert(dims(bush)[1][1]>.65&&dims(bush)[1][0]===dims(b0)[1][0]);
 assert(dims(bush)[2][1]-dims(bush)[2][0]<.85*(dims(b0)[2][1]-dims(b0)[2][0]));
-assert(B.fence.trial.p.length<B.fence.base.p.length);
+assert(dims(tallFence)[1][1]>dims(B.fence.base)[1][1]+.22);
+assert(dims(tallFence)[0][0]===-1.25&&dims(tallFence)[0][1]===1.25);
+for(const x of [-1.25,1.25])assert(tallFence.p.some((v,i)=>i%3===0&&v===x&&tallFence.n[i]===Math.sign(x)));
 assert(B.door.trial.p.length>B.door.base.p.length);
 for(let i=0;i<tree.p.length;i+=3)if(tree.p[i+1]<=1.9)assert.deepEqual(treeTrial.p.slice(i,i+3),tree.p.slice(i,i+3));
 for(const [id,a] of Object.entries(B)){

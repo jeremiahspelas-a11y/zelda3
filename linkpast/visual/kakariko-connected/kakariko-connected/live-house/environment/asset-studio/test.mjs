@@ -14,6 +14,14 @@ const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
 const h=m=>m[1][1]-m[1][0],bush=data.bush;
 assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
+const fence=data.fence;
+assert(h(fence.trialDim)>h(fence.dim)+.22);
+assert.deepEqual(fence.trialDim[0],[-1.25,1.25]);
+const joint=G('fence').trial;
+for(const x of [-1.25,1.25]){
+ const cap=joint.p.filter((v,i)=>i%3===0&&v===x&&joint.n[i]===Math.sign(x));
+ assert(cap.length>=32,'beam must have true cap faces at both exposed ends');
+}
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
@@ -70,6 +78,7 @@ for(const ready of [true,false]){
  get('notes').value='Try a fuller skirt';get('notes').oninput();
  await buttons.find(b=>b.dataset.asset==='fence').onclick();
  assert.equal(get('source').src,'./fence.png');
+ assert.equal(get('height').max,200);
  assert.equal(get('notes').value,'');
  await buttons.find(b=>b.dataset.asset==='bush').onclick();
  assert.equal(get('notes').value,'Try a fuller skirt');

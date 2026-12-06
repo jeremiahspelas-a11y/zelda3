@@ -79,7 +79,7 @@ async function show(id,v,keep=false){
  $('note').textContent=a.note;$('notes').value=remember(id);
  $(version).setAttribute('aria-pressed','true');$(version==='trial'?'base':'trial').setAttribute('aria-pressed','false');
  for(const b of document.querySelectorAll('[data-asset]'))b.setAttribute('aria-pressed',String(b.dataset.asset===id));
- if(!keep){$('height').value=100;look('sprite');}
+ if(!keep){$('height').max=id==='fence'?200:150;$('height').value=100;look('sprite');}
  if(r){
   if(mesh){S.remove(mesh);mesh=null;}
   const hash=id+'-'+version;
@@ -118,5 +118,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);
-const requested=new URLSearchParams(location.search).get('asset');
-show(Object.hasOwn(data,requested)?requested:'bush','trial');
+const query=new URLSearchParams(location.search);
+const requested=query.get('asset'),v=query.get('view');
+await show(Object.hasOwn(data,requested)?requested:'bush','trial');
+if(cams.includes(v))look(v);
