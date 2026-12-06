@@ -72,3 +72,21 @@ for count,(id,obj) in enumerate(study.items()):
    board.paste(f.resize((181,181),Image.Resampling.LANCZOS),(x,y))
   d.text((18,y+186),obj['name'],fill='#e4eedf',font=font)
 board.save(out/'boards.png',optimize=True)
+
+# Isolate the door in one review sheet: compare the source, the matching
+# tilt, the turned frame, and the side in a phone-readable 2x2 layout.
+tiles=[('Original sprite','door.png'),('Sprite angle','door-trial-sprite.png'),
+       ('3/4 view','door-trial-orbit.png'),('Side view','door-trial-side.png')]
+if (out/'door-trial-side.png').exists():
+    proof=Image.new('RGB',(600,640),'#17251f')
+    grid=ImageDraw.Draw(proof)
+    for q,(title,name) in enumerate(tiles):
+        x=(q%2)*300;y=(q//2)*320
+        grid.text((x+25,y+17),title,fill='#fff3d7',font=font)
+        m=Image.open(out/name)
+        m.thumbnail((260,260))
+        if q==0:
+            lod=min(260//m.width,260//m.height)
+            m=m.resize((m.width*lod,m.height*lod),Image.Resampling.NEAREST)
+        proof.paste(m,(x+150-m.width//2,y+168-m.height//2))
+    proof.save(out/'door-sprite-angle-review.png',optimize=True)

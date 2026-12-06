@@ -244,7 +244,7 @@ const doorPalette=[...new Map(doorStamp.filter(c=>doorWood(c)||c[0]===c[2]&&c[1]
  .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
 assert.equal(doorPalette.length,5);
 const [outline,shadow,board,arch,ivory]=doorPalette;
-const frameFront=.104,frameBack=-.135,leafThickness=.044;
+const frameFront=.104,frameBack=-.135,leafThickness=.044,spriteTilt=46;
 const panelCenter=(frameFront+frameBack)/2;
 const doorJoint={x:-.462,z:panelCenter+.083,degrees:90,gap:.012,
  leafFace:panelCenter+leafThickness/2,leafBack:panelCenter-leafThickness/2,
@@ -331,7 +331,7 @@ function ovalDoor(){
  const bounds=o=>y=>[x(o,y,-1),x(o,y,1)];
  // Source rows 4–9 are an exposed top in the SNES camera, not
  // extra height on the vertical trim. The visible face resumes at row 10.
- const capSource=[9,8,7,6,5,4,4,5,6,7,8,9],edgeSize=.019;
+ const edgeSize=.019;
  const inset=(o,sign)=>({...o,rx:o.rx+sign*edgeSize/.052,rise:o.rise+sign*edgeSize/.053});
  const outerLip=inset(outer,-1),innerLip=inset(into,1);
  const lipTop=outerLip.shoulder-outerLip.rise,mouth=innerLip.shoulder-innerLip.rise;
@@ -375,15 +375,21 @@ function ovalDoor(){
    return {skin:[x(base,Y,k),Y],face:[x(lip,y,k),y]};
   });
  }
- // Unroll the outside of the frame as one surface strip. Around the
- // oval the source columns follow X; past a shoulder they advance down
- // the jamb instead of clamping at the last pixel and making plain bands.
- function motifColumn(u,y,k){
-  if(y<=outer.shoulder)return Math.floor(9+18*Math.max(0,Math.min(1,(u-(cx-outer.rx))/(2*outer.rx))));
-  const travel=(y-outer.shoulder)*18/(outer.base-outer.shoulder-.25);
-  const fold=9-Math.abs(9-(travel%18));
-  return Math.round(k<0?9+fold:27-fold);
- }
+ // Project the actual source pixels at the Sprite angle, with a crown
+ // join pinned to the original front/top seam. The side returns use the
+ // sprite's jamb pixels at the corresponding heights, across their
+ // width: no repeating cap rows or longitudinal striping.
+ const tilt=spriteTilt*Math.PI/180,apex=(outer.base-top)*.053;
+ const sourceRowAtCrownJoin=9;
+ const wrapColor=(u,y,z,k)=>{
+  const Y=(outer.base-y)*.053;
+  const py=sourceRowAtCrownJoin+
+   ((z-frameFront)*Math.sin(tilt)-(Y-apex)*Math.cos(tilt))/(.053*Math.cos(tilt));
+  const across=Math.max(0,Math.min(1,(z-frameBack)/(frameFront-frameBack)));
+  const sideU=k<0?5+across*5:31-across*5;
+  const w=Math.max(0,Math.min(1,(y-(outer.shoulder-1.0))/2));
+  return color(Math.floor(u*(1-w)+sideU*w),Math.floor(py*(1-w)+y*w),board);
+ };
  const frontCore=frameFront-edgeSize,backCore=frameBack+edgeSize;
  function edgePoint(l,face,t){
   const f=1-Math.cos(t),dz=edgeSize*Math.sin(t);
@@ -401,15 +407,24 @@ function ovalDoor(){
   const O=contours(outer,outerLip,k,[mouth]),I=contours(into,innerLip,k,[]);
   for(let j=0;j+1<O.length;j++){
    const a=O[j],b=O[j+1];
-   const u=motifColumn((a.skin[0]+b.skin[0])*.5,(a.skin[1]+b.skin[1])*.5,k);
-   const paint=row=>color(u,capSource[row],board);
-   for(let row=0;row<capSource.length;row++){
-    const depth=t=>backCore+(frontCore-backCore)*t/capSource.length;
-    wall(a.skin,b.skin,depth(row+1),depth(row),paint(row),k<0);
+   // Subdivide the broad arcs by projected sprite pixels as well as
+   // depth. This keeps each individual notch across the arch or jamb.
+   const span=Math.max(1,Math.ceil(Math.abs(b.skin[0]-a.skin[0])*2));
+   const mix=(a,b,t)=>Object.fromEntries(['skin','face'].map(key=>[key,a[key].map((v,k)=>v+(b[key][k]-v)*t)]));
+   for(let part=0;part<span;part++){
+    const p=mix(a,b,part/span),q=mix(a,b,(part+1)/span),
+     u=(p.skin[0]+q.skin[0])*.5,y=(p.skin[1]+q.skin[1])*.5;
+    const depth=t=>backCore+(frontCore-backCore)*t/8;
+    for(let row=0;row<8;row++){
+     const paint=wrapColor(u,y,depth(row+.5),k);
+     wall(p.skin,q.skin,depth(row+1),depth(row),paint,k<0);
+    }
+    roundedEdge(p,q,(face,band)=>{
+     const ang=(band+.5)*Math.PI/6;
+     const z=(face>0?frontCore:backCore)+face*edgeSize*Math.sin(ang);
+     return wrapColor(u,y,z,k);
+    },k);
    }
-   // Color the roundover from the same motif phase as the crown. Both
-   // faces meet the same highlight at their rim, no material reset.
-   roundedEdge(a,b,(face,band)=>paint(face>0?capSource.length-1-band:band),k);
   }
   for(let j=0;j+1<I.length;j++){
    const a=I[j],b=I[j+1];
@@ -530,7 +545,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The original carved marks and colors wrap over the crown and corners and continue down the side walls. Both faces meet the same pattern at the rim.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The crown is sampled at the sprite’s 2.5D angle. The side walls continue the source trim marks across their width, not as lengthwise stripes.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
