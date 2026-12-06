@@ -53,6 +53,14 @@ for(let i=0;i<door.movingStart;i+=3){
 }
 assert(topDepth.size>=2,'sprite top highlights occupy actual depth with upward normals');
 assert.equal(faceCrownHighlights,0,'the top highlight no longer runs down the front or back face');
+const feet=[new Set(),new Set()],bevelSides=[false,false];
+for(let i=0;i<door.movingStart;i+=3){
+ const [x,y,z]=door.p.slice(i,i+3),[nx,ny,nz]=door.n.slice(i,i+3),side=x<0?0:1;
+ if(Math.abs(x)>.79&&y<.01&&Math.abs(nx)>.99)feet[side].add(door.c.slice(i,i+3).join(','));
+ if(Math.abs(x)>.77&&y<.4&&Math.abs(nx)>.15&&Math.abs(nz)>.15)bevelSides[side]=true;
+}
+assert(feet.every(p=>p.size>=3),'the original depth-band pattern runs all the way to both feet');
+assert(bevelSides.every(Boolean),'side-to-face bevel has intermediate normals on each jamb');
 assert(door.movingStart>0&&door.movingStart%9===0);
 const fit=doorData.hinge;
 const outside=fit.trimFace-fit.leafFace,inside=fit.leafBack-fit.trimBack;
