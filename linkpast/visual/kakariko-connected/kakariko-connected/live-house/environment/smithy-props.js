@@ -23,14 +23,20 @@ const SMITHY_WOOD_ONLY=[
 const smithyPropCache=new WeakMap();
 function smithyPropLayout(grid){
  const old=smithyPropCache.get(grid);if(old)return old;
+ const {shift,postCenter,bushZone}=SMITHY_MODULE.upperProjection;
  const layout={solid:[],fences:[],posts:[],bushes:[],boulders:[],furniture:[]}, postKeys=new Set();
  const addDisc=(x,z,r,h)=>layout.solid.push({a:[x,z],b:[x,z],r,h});
  const range=(a,b,spacing)=>{
   const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/spacing));
   return Array.from({length:n+1},(_,i)=>a.map((c,j)=>c+(b[j]-c)*i/n));
  };
- for(const run of SMITHY_RAIL_RUNS){
-  const pts=typeof run[2]==='number'?range(...run):run;
+ for(const [group,run] of SMITHY_RAIL_RUNS.entries()){
+  let pts=typeof run[2]==='number'?range(...run):run;
+  // Only the upper fence belongs to the cliff's top projection.
+  // Its southern ends are seated just inside the actual vertical edge.
+  if(group===0)pts=pts.map(([x,z],i)=>[x,i>=6?postCenter:z+shift+Math.max(0,i-2)*.14]);
+  if(group===1)pts=pts.map(([x,z])=>[x,z+shift]);
+  if(group===2)pts=pts.map((_,i)=>[15.64+(18.25-15.64)*i/(pts.length-1),postCenter]);
   for(let i=0;i<pts.length;i++){
    const [x,z]=pts[i],key=x.toFixed(3)+','+z.toFixed(3);
    if(!postKeys.has(key)){postKeys.add(key);layout.posts.push([x,z]);addDisc(x,z,.17,.58);}
@@ -43,7 +49,9 @@ function smithyPropLayout(grid){
   const x=i*.5+.5,z=j*.5+.5,key=i+64*j;
   if(q===0x50){
    const r=.347+.034*Math.abs(Math.sin(key*.067));
-   layout.bushes.push({x,z,r,key});addDisc(x,z,r,.47);
+   const [l,t,R,b]=bushZone, relaid=x>=l&&x<R&&z>=t&&z<b;
+   const placedZ=z+(relaid?shift:0);
+   layout.bushes.push({x,z:placedZ,r,key,source:[x,z]});addDisc(x,placedZ,r,.47);
   }else{
    const r=.405+.045*Math.abs(Math.sin(key*.58));
    layout.boulders.push({x,z,r,key});addDisc(x,z,r*.92,.56);
@@ -51,11 +59,15 @@ function smithyPropLayout(grid){
  }
  // The square bench east of the shop and the two blue troughs are visible
  // on the source map. Their collision follows the actual box, not extra cells.
- for(const it of [{box:[16.05,9.23,17.97,9.91],kind:'bench'},
+ for(const it of [{box:[16.05,9.23+shift,17.97,9.91+shift],kind:'bench'},
   {box:[14.09,20.12,15.94,21.09],kind:'trough'},{box:[14.09,24.12,15.94,25.09],kind:'trough'}]){
   layout.furniture.push(it);layout.solid.push({rect:it.box,h:.60});
  }
- layout.nearStump=[18.5,10.52];addDisc(...layout.nearStump,.26,.49);
+ layout.nearStump=[18.5,10.52+shift];addDisc(...layout.nearStump,.26,.49);
+ const [L,T,R]=SMITHY_MODULE.shop.bbox;
+ // Same outside wall planes as annexArchitecture, not the overhanging roof.
+ layout.shop={rect:[L+.22,T+.28,R-.22,SMITHY_MODULE.shop.front],h:1.9};
+ layout.solid.push(layout.shop);
  // Local 2-unit buckets protect the tight movement/camera loop from scanning
  // every tree, bush, rock and fence on every collision sample.
  layout.index=new Map();
@@ -76,6 +88,9 @@ function smithyPropMasksTile(s,x,z,k){
   // Only override a stamp that was actually emitted by smithyPropLayout.
   const i=Math.floor(X)*2,j=Math.floor(Z)*2;
   return i>=0&&j>=0&&i<64&&j<64&&[0,1,64,65].every(d=>s.grid[j*64+i+d]===k);
+ }
+ if(k===1||k===2){
+  return [SMITHY_MODULE.upperProjection.houseMask,SMITHY_MODULE.upperProjection.benchMask].some(([l,t,r,b])=>X>=l&&X<r&&Z>=t&&Z<b);
  }
  if(k!==0x27)return false;
  return SMITHY_WOOD_ONLY.some(([l,t,r,b])=>X>=l&&X<r&&Z>=t&&Z<b);

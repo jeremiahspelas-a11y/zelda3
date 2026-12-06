@@ -22,7 +22,7 @@ def install_smithy(s,out):
  one(" function outdoorStep(p,dx,dz){"," function outdoorStep(p,dx,dz){\n  if(p.drop&&performance.now()-p.drop.t0<320)return {...p,reason:''};")
  one("if(s){\n    const next=free(s,x,z);","""if(s){
     if(s.id===34){
-     if(smithyPropHit(s,x,z,.16))return {...q,reason:'Bush, rock or fence'};
+     if(smithyPropHit(s,x,z,.16,q.y+.06))return {...q,reason:'Bush, rock or fence'};
      const mouth=smithyPortalStep(s,q,x,z);
      if(mouth){if(mouth.smithyPortal)return mouth;q=mouth;continue;}
      const q2=smithyTransition(s,q,x,z,dx,dz);
@@ -76,17 +76,22 @@ const fitted=s&&(s.id===34||s.id===40||s.id===41)?[...ANNEX_MODULE.buildings,ANN
    return !smithyPropMasksTile(s,x,z,k)&&!laneAt(x,z)&&hard(k,false)&&y<areaHeight(s,x,z)+1.22;
   }""")
  one(" function section(h,actions)", """ function smithyProof(kind){
-  const s=getScene('area',34),x=kind==='ledge'?51.7:kind==='toe'?52.25:kind==='cave'?48.99:kind==='well'||kind==='drop'?51:46;
+  const s=getScene('area',34);
+  if(kind==='shop'){
+   const [u,v]=SMITHY_MODULE.shop.door,x=s.ox+u,z=s.oz+v+.36;
+   return set(s,{x,z,y:areaHeight(s,x,z)},0);
+  }
+  const x=kind==='ledge'?51.7:kind==='toe'?52.25:kind==='cave'?48.99:kind==='well'||kind==='drop'?51:46;
   const z=kind==='ledge'||kind==='drop'?14.68:kind==='toe'?15.43:kind==='cave'?smithyFaceZ()+.62:kind==='well'?17.42:15.17;
   return set(s,{x,z,y:areaHeight(s,x,z)},kind==='ledge'||kind==='drop'?Math.PI:0);
  }
  function section(h,actions)""")
- one("  const mapNote=document.createElement('p');", """  if(scene?.type==='area'&&scene.id===34)section('Smithy elevation',[['Foot of the stairs',()=>smithyProof('stairs')],['Top of the south ledge',()=>smithyProof('ledge')],['Foot of the dirt cliff',()=>smithyProof('toe')],['Cave approach',()=>smithyProof('cave')],['Open well shaft',()=>smithyProof('well')],['Walk off toward the well',()=>smithyProof('drop')]]);
+ one("  const mapNote=document.createElement('p');", """  if(scene?.type==='area'&&scene.id===34)section('Smithy elevation',[['Smithy door',()=>smithyProof('shop')],['Foot of the stairs',()=>smithyProof('stairs')],['Top of the south ledge',()=>smithyProof('ledge')],['Foot of the dirt cliff',()=>smithyProof('toe')],['Cave approach',()=>smithyProof('cave')],['Open well shaft',()=>smithyProof('well')],['Walk off toward the well',()=>smithyProof('drop')]]);
   const mapNote=document.createElement('p');""")
  one("openTrail,active:","openTrail,smithyProof,releaseElevationInput:()=>{heldSmithyLedge=null;},active:")
  one("if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){","if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){conn.releaseElevationInput();")
  one("const requestedTrail = new URLSearchParams(location.search).get('trail');","""const smithyHint = new URLSearchParams(location.search).get('smithy');
-if((['stairs','ledge','toe','cave','well','drop'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
+if((['shop','stairs','ledge','toe','cave','well','drop'].includes(smithyHint))&&gl)requestAnimationFrame(()=>conn.smithyProof(smithyHint));
 const requestedTrail = new URLSearchParams(location.search).get('trail');""")
  one("Village · Maze · South Annex refined. Smithy, Fortune Teller and Lost Woods remain earlier blockouts.","Village · Maze · South Annex · Smithy refined. Fortune Teller and Lost Woods remain earlier blockouts.")
  return s

@@ -117,8 +117,8 @@ for(const x of [51.70,52.20,52.60]){
  const side=conn.walk(lower,.15,0);
  assert.ok(!side.reason&&side.x>lower.x+.14&&Math.abs(side.y)<.03,'sideways walking stays open at toe');
 }
-const fence=conn.walk({x:47.75,z:10.85,y:h(47.75,10.85)},0,.80);
-assert.ok(fence.reason&&fence.z<11,'untouched fence still blocks');
+const fence=conn.walk({x:48.25,z:14.10,y:h(48.25,14.10)},0,.80);
+assert.ok(fence.reason&&fence.z>14.38&&fence.z<14.62,'edge fence blocks at the relocated posts: '+JSON.stringify(fence));
 const rockSeam=new Map(),round=v=>Math.round(v*100000);
 for(let i=0;i<smithMesh.length;i+=10){
  const [x,y,z,,,,m]=smithMesh.slice(i,i+7);
@@ -139,7 +139,18 @@ for(const {x,z,r} of [...layout.bushes,...layout.boulders]){
  const X=ss.ox+x,Z=ss.oz+z;
  assert(!conn.testFree(ss,X,Z),'fitted bush/boulder blocks Link at its visible center');
 }
-assert(!conn.testFree(ss,48.25,11.25),'upper fence blocks at a post contact');
+assert(!conn.testFree(ss,48.25,14.78),'upper fence blocks at a post contact');
+const movedShop=SMITHY_MODULE.shop,sourceShop=SMITHY_MODULE.sourceShop;
+assert.equal(movedShop.door[1]-sourceShop.door[1],2.5,'remove the depth projected by the cliff face');
+const shopDoor=CONNECTED_WORLD.portals.find(p=>p.id===100),landing=conn.doorOutside(shopDoor);
+assert.ok(landing.z>movedShop.front+.20&&landing.z<12.05&&landing.y>1.12);
+assert(conn.testFree(ss,45,5.10),'abandoned house footprint no longer blocks');
+assert(!conn.testFree(ss,45,8.72),'relocated house wall physically blocks');
+assert(conn.smithyProof('shop')&&conn.enter(shopDoor)&&conn.indoors(),'relocated door still enters the original room');
+assert(conn.leave(shopDoor)&&!conn.indoors()&&walker.z>movedShop.front,'return from shop exits at the new doorway');
+const landingFromStairs=conn.walk({x:46,z:12.45,y:h(46,12.45)},0,-.59);
+assert(!landingFromStairs.reason&&landingFromStairs.z<11.9,'unobstructed stair-to-porch approach');
+
 assert(conn.testFree(ss,46,13)&&conn.testFree(ss,51,17.70),'stairs and well approach remain clear');
 const shrub=layout.bushes.find(t=>t.x===16.5&&t.z===16.5),startX=47.64;
 assert(conn.testFree(ss,startX,16.5));

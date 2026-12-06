@@ -22,5 +22,18 @@ def make_smithy(src,out,evidence):
     def soft(a,s):return gaussian_filter(a.astype('float32'),s,mode='nearest')
     rgb=np.stack([soft(dirt,4.8),soft(rock,4.7),soft(leaf,3.8)],axis=-1)
     # Smithy props now follow decoded unit stamps, not pigment sampling.
+    # Collapse the projected face width out of the upper grouping, while
+    # keeping the source position for comparison and native mask ownership.
+    native=d['shop']
+    shift=d['cliff']['toe']-d['cliff']['projectedCrest']
+    assert shift==2.5
+    d['upperProjection']={'shift':shift,'postCenter':d['cliff']['toe']-.22,
+        'houseMask':[11,4.5,17,9],'benchMask':[16,9,18,10],
+        'bushZone':[18,8,22,10.5]}
+    d['sourceShop']=native
+    L,T,R,B=native['bbox']
+    d['shop']={**native,'bbox':[L,T+shift,R,B+shift],'front':native['front']+shift,
+        'door':[native['door'][0],native['door'][1]+shift]}
+    assert d['stairs'][0][1]-d['shop']['front']>=.40
     Image.fromarray(np.uint8(np.clip(rgb*255,0,255))).resize((256,256),Image.Resampling.LANCZOS).save(out/'a34-material.png',optimize=True)
     return json.dumps(d,separators=(',',':'))
