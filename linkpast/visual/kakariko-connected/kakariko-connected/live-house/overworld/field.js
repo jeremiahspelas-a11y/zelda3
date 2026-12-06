@@ -1,5 +1,6 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
 function makeWideLight(meta,bytes,legacyGround=()=>null){
+ const eastBushCells=new Set(meta.eastGarden?.bushCells??[]);
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
  const moatFenceCells=new Set(meta.moatFence?.cells??[]);
@@ -128,7 +129,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7,deck=f0===8;
+   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i),deck=f0===8;
    const fence=moatFenceCells.has(j*512+i);
    const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
    const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;

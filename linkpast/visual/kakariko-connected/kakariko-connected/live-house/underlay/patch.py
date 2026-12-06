@@ -42,6 +42,13 @@ def apply(s,out):
      }
      drawMeadowFlowers(a.flowers,wideLight.height,put);
     }
+    if(s.id===WIDE_LIGHT.eastGarden.screen){
+     const bush=villageBushKit(data.parts);
+     WIDE_LIGHT.eastGarden.bushes.forEach(([u,w],i)=>{
+      const x=u/16-32,z=w/16-128;
+      bush.place(i,x,wideLight.height(x,z),z,v);
+     });
+    }
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
     one("wideBuffers.set(s.id,[b,v.length/10]);","wideBuffers.set(s.id,[b,v.length/10,groundCount]);")
     one("const [b,count]=wideBuffers.get(s.id);","const [b,count,groundCount]=wideBuffers.get(s.id);")

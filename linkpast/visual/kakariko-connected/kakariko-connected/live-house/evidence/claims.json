@@ -146,7 +146,9 @@
           "sprite": "The original 16px bush stamp has a grass color, dark outline, and green leaf lobes.",
           "rom": "The stamp has 210 non-grass pixels at the source registration. Existing anchors remain on native 0x50 cells.",
           "decision": "Offer an opt-in model study using the measured stamp silhouette and palette. Its height, depth, and overlapping lobes are a fit, not measured geometry. Keep the approved exact Kakariko meshes as the default.",
-          "checks": ["overworld/botany-test.mjs"]
+          "checks": [
+            "overworld/botany-test.mjs"
+          ]
         },
         {
           "id": "radial-oak-study",
@@ -155,7 +157,9 @@
           "sprite": "The inspected oak stamp has three marked visible forward root tips and a concentric leaf canopy.",
           "rom": "Use original bark and leaf sampling and leave native collision data unchanged. The occluded rear roots are not recoverable from this stamp.",
           "decision": "Opt-in study on one oak. Revolve the tree profile about the center between its roots. Keep the three observed radiating fronts fixed on the native bark mask. Model five smaller roots on the hidden rear side inside the native blocked region. Join the layered eight-root flare and tapered trunk into one closed surface, preserving the front grid. Sculpt a full-width variable-height circumference and evaluate the same continuous bark field on both sides. Smooth the rendered ground contour by less than a single original sprite pixel without changing native collision or root placement. Add a fuller bulbous mushroom crown with layered shoulders and a rounded raised tip. Measure the dark outline as part of the canopy width, fit a raised concave underside, and add three tapering interior limbs. Use the same grounded profile with seeded upper-root, bark knot and crown variation on both matching Castle West oak stamps. Preserve the earlier tests for comparison.",
-          "checks": ["overworld/radial-oak-test.mjs"]
+          "checks": [
+            "overworld/radial-oak-test.mjs"
+          ]
         },
         {
           "id": "tree-root-outline",
@@ -182,6 +186,25 @@
           ]
         }
       ]
+    },
+    "28": {
+      "status": "preview",
+      "claims": [
+        {
+          "id": "east-foliage",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Two oak stamps share the exact Castle West footprint. All 66 Map16 bush stamps use the same Kakariko bush classification. The east fence and pale ground ornament are marked but not interpreted here.",
+          "rom": "Each bush covers four native 0x50 cells at its original position. Original movement grid is kept intact.",
+          "decision": "Reuse the same exact Kakariko bush meshes and show both seeded Castle oaks in the radial preview. Suppress only the generic visual collision boxes under matched plants.",
+          "checks": [
+            "overworld/east-garden-test.mjs",
+            "evidence/test.mjs"
+          ]
+        }
+      ],
+      "region": "Castle East courtyard and garden",
+      "mobile": "pending"
     }
   },
   "structures": {

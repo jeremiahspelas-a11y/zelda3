@@ -1,9 +1,7 @@
-# Rounded oak roots and Kakariko lakeshore
+# Castle East garden: reuse the foliage kit at native anchors
 
-Castle West oak roots use a rounded rendered contour instead of exposed steps from the sprite grid. The adjustment stays under one source pixel. The original placement trace, manifold root and trunk join, crown, and collision remain unchanged.
+Screen 28 now has 66 annotated native bush placements using the exact shared Kakariko mesh variants. Their four-cell native footprints are intact. Only the generic rendering underneath those plants is suppressed. The two source oak stamps match Castle West's bark, palette and root profile exactly, so the opt-in radial preview uses the same procedural oak, seeded by original position. The default broader world and West garden are not changed by these tree variants.
 
-The east bank of Kakariko’s quarry lake uses a smoother visible crest, with the original west bank and both joins pinned. The wall remains a vertical drop, the water stays level, and the dry grass meets the crest without wrapping underneath. Render normals are sampled only on the dry side, so the submerged floor no longer creates dark stair steps along the lip. The original walking boundary and grades are preserved.
+[East garden evidence and annotations](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=28&mode=assets) · [Walk into Castle East](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-east-garden&roots=radial) · [Work plan](LIGHT-WORLD-WORKPLAN.md)
 
-[See the root edges before and after](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/oak-comparison/) · [Try the oak in-game](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-roots&roots=radial) · [Kakariko quarry flyover](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?shore=quarry)
-
-The private reference map and native gameplay rules are unchanged. Android gameplay was not verified.
+The complete field is byte-identical, including source collision and water. Verified all 264 matched bush cells, the safe playtest start, the two exact oak sources, and the broader release gate. Inspected a generated geometry render. Android playtesting is still open. The east boundary fence and pale ground decorations are marked but deliberately not modeled in this pass.

@@ -26,7 +26,7 @@ for(let id=0;id<64;id++){
  s.value=id;s.onchange();
  assert.deepEqual(paint[0].slice(1,3),[(id%8)*256,Math.floor(id/8)*256]);
  assert.equal(querySelector('#doors').hidden,id!==27);
- assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27,35,36].includes(id));
+ assert.equal(querySelector('#record').innerHTML.includes('Indexed'),![19,24,27,28,35,36].includes(id));
 }
 s.value=35;s.onchange();assert.equal(btns[2].hidden,false);btns[2].onclick();
 assert.match(querySelector('#caption').textContent,/Dots: post bases/);
@@ -34,5 +34,7 @@ s.value=34;s.onchange();assert.equal(btns[2].hidden,true);assert.equal(btns[0]['
 s.value=27;s.onchange();assert.equal(btns[3].hidden,false);btns[3].onclick();
 assert.match(querySelector('#caption').textContent,/White: flowers/);
 assert.equal(querySelector('#picked').hidden,false);
-s.value=28;s.onchange();assert.equal(btns[3].hidden,true);assert.equal(btns[0]['aria-pressed'],'true');
+s.value=28;s.onchange();assert.equal(btns[3].hidden,false);assert.equal(btns[3]['aria-pressed'],'true');
+assert.match(querySelector('#record').innerHTML,/66 native bush stamps/);
+assert.match(querySelector('#play').href,/start=castle-east-garden/);
 console.log('64 selectable registered sprite/collision views; Castle, Well and Sanctuary are explicitly separated from pending reviews.');

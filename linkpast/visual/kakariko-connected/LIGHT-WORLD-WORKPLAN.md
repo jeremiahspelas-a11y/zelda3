@@ -19,7 +19,7 @@
 | Light World terrain | 64 registered screens share one terrain/collision lattice; original sprite underlay available | Authored props, elevations, entrances, playable traversal and Android coverage vary by screen |
 | Castle bridge and moat (27/28/35/36) | Verified short north–south stone parapets; Kakariko east–west wood kit at matched moat/courtyard footprints | Interior progression and story-state gate; do not replace stone or iron with wooden kit |
 | Castle West garden (27) | 62 prop annotations; 17 passable flowers; 13 exact Kakariko bush mesh instances at original anchors; matching wood fence; two oaks share a traced, centered 3D root profile; optional two seeded oaks sharing one sprite-width umbrella crown template, wide taper, a layered rounded cap, and a joined mesh for three traced front and five inferred rear roots and original-sprite bush study; unchanged native field | Device playtest; bush cutting/lifting behavior not added here |
-| Castle East (28) | Registered atlas, collision and shared castle structure | **Next:** annotate foliage and props; match asset families, then fit only verified marks. If Castle West regresses, fix that before advancing. |
+| Castle East (28) | Annotated original foliage; reused exact assets at 66 bush and two oak anchors; kept original collision | **Next:** match the east boundary fence and pale ground ornaments from original tile pairs, then verify the terrain joins and test on Android. |
 | Sanctuary (19) and mountain passage | First exterior/connected passage passes | Native interiors, reliable transition tests and device review |
 | Western Well (24) | Running ledge drop and original exit | Original bombable Heart Piece behavior and device review |
 
