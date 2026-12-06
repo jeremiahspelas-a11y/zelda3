@@ -12,7 +12,6 @@ def patch(s,out=None):
  one("if(!ocarinaActor)loadYoungLink();else{", "conn.renderPractice(gl,p,attr,bindMain,now);if(!ocarinaActor)loadYoungLink();else{")
  one('readyExplore,rollStep,cancelPad,lookOnly:', 'readyExplore,rollStep,cancelPad,tickPractice,renderPractice,linkEvent,lookOnly:')
  one(" function walk(p,dx,dz){", " function walk(p,dx,dz){\n  if(trainingVisible()){const t=training.target,d=Math.hypot(p.x-t.x,p.z-t.z);if(Math.hypot(p.x+dx-t.x,p.z+dz-t.z)<.40&&Math.hypot(p.x+dx-t.x,p.z+dz-t.z)<d)return {...p,reason:'Practice target'};}")
- one("const ok=place==='lake'?", "const ok=place==='practice'?startPractice():place==='lake'?")
  one("const allowed=()=>handset&&cameraMode==='third'&&!referenceOpen();", "const allowed=()=>handset&&cameraMode==='third'&&!referenceOpen();\n"+(here/'in-scene.js').read_text())
  one("  if(hide)return;\n  if(looking", "  if(keyboardGuardUntil&&performance.now()>=keyboardGuardUntil){keyboardGuardUntil=0;if(guardPointer===null)touchActor?.guard(false);}\n  if(!trainingVisible())trainingHud.hidden=true;\n  if(hide)return;\n  if(looking")
  one("rollingUntil=0,rollYaw=0,guardPointer=null", "rollingUntil=0,rollYaw=0,keyboardGuardUntil=0,guardPointer=null")
@@ -31,7 +30,6 @@ def patch(s,out=None):
  one(" function rollStep(now,dt){", " function linkEvent(event){\n  if(event==='sword.contact'&&trainingVisible())training.rules.queue(performance.now(),0);\n  document.dispatchEvent(new CustomEvent('link-action-cue',{detail:event}));\n }\n function rollStep(now,dt){")
  one("<style>#inside,#secret",'''<style>
  #oot-sparring{position:absolute;top:57px;left:50%;transform:translateX(-50%);pointer-events:none;max-width:min(62vw,360px);width:max-content;z-index:4;text-align:center;padding:.3rem .5rem;border-radius:.45rem;background:#261d13ec;color:#fff3c7;font-size:.75rem}
- .oot-touch:has(#oot-sparring:not([hidden])) #explore-help{display:none}
  </style><style>#inside,#secret''')
- one("Movement, ledge drops and camera controls are playable. Other clips can be previewed in Young Link animations; that does not enable combat or gear.", "Movement, ledge drops and camera controls are playable. Open Start → Sparring yard to try the sword and shield; this is a training drill, not the full Ocarina combat system.")
+ one("Movement, ledge drops and camera controls are playable. Other clips can be previewed in Young Link animations; that does not enable combat or gear.", "Movement, ledge drops and camera controls are playable. Open Start → Sparring yard to try the N64 Kokiri Sword and Deku Shield; this is a training drill, not the full Ocarina combat system.")
  return s

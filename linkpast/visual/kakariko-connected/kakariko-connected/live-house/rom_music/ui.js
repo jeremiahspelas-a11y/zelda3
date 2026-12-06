@@ -4,7 +4,7 @@
  const browse=document.createElement('button');browse.className='conn-main';browse.id='kakariko-soundtrack';browse.type='button';browse.textContent='Soundtrack';bar.append(browse);
  const d=document.createElement('dialog');d.className='conn-guide';d.setAttribute('aria-label','Original SNES soundtrack');
  const heading=document.createElement('h2');heading.textContent='Original SNES soundtrack';
- const note=document.createElement('p');note.textContent='Music from A Link to the Past. In game, tracks follow the ROM’s location rules. Pick a cue here to hear it anywhere.';
+ const note=document.createElement('p');note.textContent='Music from A Link to the Past. In game, tracks follow the ROM’s location rules. Pick a cue here to hear it anywhere. Effects use the original SNES swing and block, with Ocarina sword and shield handling.';
  const selector=document.createElement('select');selector.setAttribute('aria-label','ROM music track');selector.style.cssText='max-width:100%;min-height:46px;font:inherit;padding:6px';
  const ctl=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
  const plain=document.createElement('p');plain.setAttribute('role','status');
@@ -27,7 +27,7 @@
  async function audioReady(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return false;
-  if(!audio){audio=new Audio();effects=makeRomEffects(audio,SNES_EFFECTS,bytes);effects.setEnabled(fxEnabled);void effects.preload();}
+  if(!audio){audio=new Audio();effects=makeRomEffects(audio,GAME_EFFECTS,bytes);effects.setEnabled(fxEnabled);void effects.preload();}
   if(audio.state!=='running')await audio.resume();
   return true;
  }

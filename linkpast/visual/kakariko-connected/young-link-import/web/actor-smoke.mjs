@@ -29,6 +29,8 @@ try{
  const actor=await importYoungLink(gl,{},[],()=>{},.945);
  assert.equal(actor.stats.height,.945);
  assert.equal(actor.stats.animations,573);
+ assert.equal(actor.stats.swordTriangles,114);
+ assert.equal(actor.stats.shieldTriangles,26);
  let clock=1,info;
  const events=[];
  function advance(seconds,opts={}){
@@ -40,10 +42,13 @@ try{
  }
  const stowedClip=advance(.1).clip,stowedTriangles=triangles;
  assert.equal(actor.swordDrawn,false);
+ assert.equal(info.shieldPlacement,'back');assert.equal(info.swordPlacement,'scabbard');
+ assert.equal(stowedTriangles,696+26);
  assert(actor.action('swing')>0);advance(.1);assert.equal(actor.swordDrawn,false);
  const heldClip=advance(.5).clip,drawnTriangles=triangles;
  assert.equal(actor.swordDrawn,true);assert.equal(actor.canStow,true);
- assert.notEqual(heldClip,stowedClip);assert(drawnTriangles>stowedTriangles);
+ assert.notEqual(heldClip,stowedClip);assert.equal(drawnTriangles,696-20+114+26);
+ assert.equal(info.shieldPlacement,'hand');assert.equal(info.swordPlacement,'hand');
  assert.match(advance(.26,{moving:true}).clip,/normal_walk$/);
  assert.match(advance(.25,{moving:true,running:true}).clip,/fighter_run$/);
  assert.equal(triangles,drawnTriangles);
@@ -51,11 +56,14 @@ try{
  assert.deepEqual(events,['sword.draw','sword.swish','sword.contact']);
  assert.equal(triangles,drawnTriangles);
  actor.guard(true);advance(.85);assert.equal(actor.guardReady,true);
- assert(triangles>drawnTriangles);actor.guard(false);advance(.85);assert.equal(triangles,drawnTriangles);
+ assert.equal(triangles,drawnTriangles);actor.guard(false);advance(.85);assert.equal(triangles,drawnTriangles);
  assert(actor.action('stow')>0);advance(.12);actor.cancelAction();
  advance(.24);assert.equal(actor.canStow,true);assert.equal(triangles,drawnTriangles);
  assert(actor.action('stow')>0);advance(.85);
  assert.equal(actor.canStow,false);assert.equal(triangles,stowedTriangles);
- assert.deepEqual(events,['sword.draw','sword.swish','sword.contact','sword.stow']);
+ assert.equal(info.shieldPlacement,'back');
+ actor.guard(true);advance(.85);assert.equal(info.shieldPlacement,'hand');assert.equal(info.swordPlacement,'scabbard');assert.equal(triangles,stowedTriangles);
+ actor.guard(false);advance(.85);assert.equal(info.shieldPlacement,'back');assert.equal(triangles,stowedTriangles);
+ assert.deepEqual(events,['sword.draw','sword.swish','sword.contact','shield.raise','shield.lower','sword.stow','shield.raise','shield.lower']);
  console.log('Real GLB/mixer passed: draw, carry during walk/run, slash, guard, interrupted stow, and completed stow.');
 }finally{await rm(tmp,{recursive:true,force:true});}

@@ -1,12 +1,11 @@
-# Latest Kakariko playtest: persistent sword, original effects and new trees
+# Latest owner-only playtest: N64 equipment and clean launch
 
-[Owner-only browser playtest](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=practice)
+[Play Kakariko](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=village)
 
-- Private source commit `7084f274610d22b91941bc970c6cdfaa9a965d7f`; Site deployment `appgdep_6b14f79421788191acf022d5d208bf8e` succeeded.
-- B draws the sword, then B swings. A puts it away when stationary with no nearby action; navigation actions and moving rolls keep priority. The armed pose survives locomotion, guard and recovery. Draw/stow uses the original item-change clip and a grip-transfer marker. The slash contact marker drives reach/facing checks in sparring.
-- Two genuine USA SNES effects: Fighter's Sword swish and shield repulse. They are separate from the existing 34 original music cues.
-- Young Link is 75% of the prior scale, about 0.945 m to his cap tip. The existing 2.08 m arch stays adult-sized. Camera boom is 3.25 instead of 3.9; the door cutaway and camera angle remain continuous.
-- 55 green trees use broad flared trunks and sculpted canopies. 13 flowering trees are taller and use slimmer branching trunks. Existing anchors and the shared forest kit are retained.
-- Verified the changed composition and loaded actor visually in local Chrome; cloud input timed out. Automated checks used the actual GLB and Three.js mixer plus atlas/travel, doorway, tree collision, independent audio effects, and sparring rules. No physical Android playtest.
-- See [integration roadmap](kakariko-connected/MECHANICS.md). Current practice props remain; nothing was imported from the inaccessible gear archive.
-- Public GitHub contains authored source and tests only, not any ROM, generated audio, original model, or game payload.
+- Private Site source 886a1ce62e8004c26fc1b156f6cd668308059b75; deployment appgdep_6b14fa34e0a481919e279b1c3b5d427a succeeded.
+- Opens directly in Kakariko, with no practice target, intro helper, or drill counters. An old practice link now starts in Kakariko too. Optional sparring can still be started from Pause.
+- The original N64 Deku Shield is on the back when stowed and on the right arm when armed or guarding. The original scabbard remains on the back, only the original sheathed hilt is hidden while the sword is in the left hand. No duplicate gear.
+- The blade in hand is the original N64 chest-reward Kokiri Sword mesh, not the separately authored handheld display list. See [source and fit details](young-link-import/web/GEAR.md). The user's Drive archive is still inaccessible.
+- Added four original OoT sound-library captures for draw, stow, shield raise and lower. The original SNES sword swish, confirmed shield block, and soundtrack are retained.
+- Verified both equipped and stowed placements with the real GLB and Three.js mixer, and visually checked both poses and the clean launch in Chrome. Audio routing and input states were tested, not Android hardware.
+- No ROM, extracted assets, or audio binaries in the public GitHub branch.

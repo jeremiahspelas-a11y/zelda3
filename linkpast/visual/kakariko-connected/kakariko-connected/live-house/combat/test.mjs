@@ -16,6 +16,8 @@ a.tick(3232,p,yaw,false);a.tick(4082,p,yaw,true);assert.equal(a.status(4082).blo
 const b=create(enemy);b.tick(1000,p,yaw,false);b.tick(1850,p,0,true);assert.equal(b.status(1850).hearts,2);
 b.tick(3100,p,yaw,false);b.tick(3950,{...p,z:-1},yaw,false);assert.equal(b.status(3950).result,'Counter dodged');
 b.tick(5200,p,yaw,false);b.suspend();b.tick(6050,p,yaw,false);assert.equal(b.status(6050).hearts,2);
+assert.doesNotMatch(html,/place==='practice'\?startPractice\(\)/,'legacy play links must not spawn a drill');
+assert.doesNotMatch(html,/id='explore-help'/,'no start-of-game movement tutorial');
 if(html.includes('function startPractice')){
  const t=JSON.parse(fs.readFileSync('kakariko-reference/verify-data.json','utf8')), ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]), r=new RegExp(html.match(/const terrainOverlay=\/(.*?)\//)[1]);
  const c=vm.createContext({sourceLedges:ledge,parts:t.parts.map(p=>[p[0],p[1],r.test(p[0])?[]:p[2],p[3]]),performance:{now:()=>1000}});

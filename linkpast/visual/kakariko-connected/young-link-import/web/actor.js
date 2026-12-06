@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {advanceShot,swordGrip} from './equipment.js';
+import {GEAR_FILES,mountOriginalGear,showGear} from './original-gear.js';
 const oot='gPlayerAnim_link_';
 const actions={
  draw:[oot+'normal_fighter2free'],
@@ -20,7 +21,8 @@ const clips={
 const ready={idle:oot+'normal_wait',walk:oot+'normal_walk',run:oot+'fighter_run'};
 export async function importYoungLink(gl,program,attributes,restore,height){
  const loader=new GLTFLoader();
- const source=await loader.loadAsync(new URL('oot-22deba2f42229ddd.glb',import.meta.url).href);
+ const get=file=>loader.loadAsync(new URL(file,import.meta.url).href);
+ const [source,sword,shield]=await Promise.all([get('oot-22deba2f42229ddd.glb'),get(GEAR_FILES.sword),get(GEAR_FILES.shield)]);
  const root=source.scene,skinned=[];
  root.traverse(m=>{if(m.isSkinnedMesh)skinned.push(m);});
  if(!skinned.length||source.animations.length!==573||skinned[0].skeleton.bones.length!==21)throw Error('Unexpected Young Link source');
@@ -51,13 +53,14 @@ export async function importYoungLink(gl,program,attributes,restore,height){
   const uv=attributes[tex?.channel?'uv'+tex.channel:'uv']??attributes.uv;
   for(let i=0;i<p.count;i++){min=Math.min(min,p.getY(i));max=Math.max(max,p.getY(i));}
   const count=index?.count??p.count,start=total;total+=count;tri+=count/3;
-  return {o,p,n,uv,index,count,start,map:region(tex),color:m.color?.toArray()??[1,1,1],a:m.alphaTest??0};
+  return {o,p,n,uv,index,count,start,gear:/^f3dlite_material[._]039$/.test(m.name)?'sword-hilt':undefined,map:region(tex),color:m.color?.toArray()??[1,1,1],a:m.alphaTest??0};
  });
  if(tri!==696||!origin||!Number.isFinite(max-min)||textures.size<10)throw Error('Young Link geometry or textures incomplete');
  if(!Number.isFinite(height)||height<=0)throw Error('Invalid player scale');
  const S=height/(max-min);
  const baseParts=parts.length;
- addTrainingGear(T,parts,skinned[0].skeleton.bones,1.26/(max-min));
+ const gearStats=mountOriginalGear(T,parts,skinned[0].skeleton.bones,{sword:sword.scene,shield:shield.scene},region);
+ if(parts.filter(p=>p.gear==='sword-hilt').length!==1)throw Error('Original sheathed sword hilt missing');
  for(const entry of parts.slice(baseParts)){entry.start=total;total+=entry.count;}
  const buffer=gl.createBuffer(),data=new Float32Array(total*12),P=new T.Vector3(),N=new T.Vector3(),B=new T.Vector3(),temp=new T.Vector3();
  const coord=gl.getAttribLocation(program,'ootUv'),mapLoc=gl.getUniformLocation(program,'ootTex'),use=gl.getUniformLocation(program,'ootMapOn'),cut=gl.getUniformLocation(program,'ootAlpha');
@@ -105,7 +108,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
  select(clips.idle);
  return {
   animations:source.animations.map(a=>a.name),
-  stats:{bones:21,animations:573,triangles:tri,textures:textures.size,height},
+  stats:{bones:21,animations:573,triangles:tri,textures:textures.size,height,...gearStats},
   get swordDrawn(){return grip.drawn;},
   get guardReady(){return held&&(!sequence||mode==='block');},
   get canStow(){return grip.drawn&&!held&&!sequence&&!override;},
@@ -129,13 +132,16 @@ export async function importYoungLink(gl,program,attributes,restore,height){
    select(wanted,override?null:shot,shot?Math.min(.10,Math.max(.045,shot.duration*.5)):.17);
    const dt=shotStarted?0:elapsed;
    if(shotStarted&&mode==='swing'&&shot.n===actions.swing[0])onEvent?.('sword.swish');
+   if(shotStarted&&mode==='raise')onEvent?.('shield.raise');
+   if(shotStarted&&mode==='lower')onEvent?.('shield.lower');
    if(shot&&advanceShot(shot,dt,event=>{grip.transfer(event);onEvent?.(event);})){
     sequence.entries.shift();if(!sequence.entries.length){sequence=null;mode='';}
    }
    updateBlend(elapsed);
    const swordActive=override?actions.swing.includes(override)||Object.values(ready).includes(override):grip.drawn;
-   const shieldActive=held||['raise','lower','guard','block'].includes(mode)&&!!shot||
-    Boolean(override&&['raise','lower','guard','block'].some(k=>actions[k].includes(override)));
+   const shieldActive=override?swordActive||['raise','lower','guard','block'].some(k=>actions[k].includes(override)):
+    swordActive||held||shot?.n===actions.lower[0];
+   const visible=a=>showGear(a.gear,swordActive,shieldActive);
    // Keep the imported clips as authored; remove only X/Z root translation
    // at the bridge so gameplay's accepted walk is the only position source.
    mix.update(dt);root.updateMatrixWorld(true);
@@ -144,7 +150,7 @@ export async function importYoungLink(gl,program,attributes,restore,height){
    const sy=Math.sin(yaw),cy=Math.cos(yaw);floor=Infinity;
    for(const a of parts){
     const {o,p,n,uv,index,count,start,color,bone}=a;
-    if((a.gear==='sword'&&!swordActive)||(a.gear==='shield'&&!shieldActive))continue;
+    if(!visible(a))continue;
     // Skin source vertices once; indices are expanded into one upload below.
     if(!a.skin)a.skin=new Float32Array(p.count*6);
     const b=a.skin;
@@ -170,38 +176,13 @@ export async function importYoungLink(gl,program,attributes,restore,height){
    gl.enableVertexAttribArray(coord);gl.vertexAttribPointer(coord,2,gl.FLOAT,false,48,40);
    gl.activeTexture(gl.TEXTURE7);gl.uniform1i(mapLoc,7);
    for(const a of parts){
-    if((a.gear==='sword'&&!swordActive)||(a.gear==='shield'&&!shieldActive)||(!a.bone&&swordActive&&a.o.material.name==='f3dlite_material_039'))continue;
-    if(!a.bone&&swordActive&&a.o.material.name==='f3dlite_material.039')continue;
+    if(!visible(a))continue;
     gl.bindTexture(gl.TEXTURE_2D,a.map);gl.uniform1f(use,a.map?1:0);gl.uniform1f(cut,a.a);
     gl.drawArrays(gl.TRIANGLES,a.start,a.count);
    }
    gl.uniform1f(use,0);gl.disableVertexAttribArray(coord);gl.activeTexture(gl.TEXTURE0);restore();tick++;
-   return {clip:name,floor:y,frames:tick,swordDrawn:grip.drawn,phase:mode||'locomotion'};
+   return {clip:name,floor:y,frames:tick,swordDrawn:grip.drawn,swordPlacement:swordActive?'hand':'scabbard',shieldPlacement:shieldActive?'hand':'back',phase:mode||'locomotion'};
   }
  };
 }
 
-// Original source has a sword hilt on the back bone, but no equipped blade/shield.
-// These low-poly practice props are mounted in existing hand-local coordinates.
-function addTrainingGear(T,parts,bones,scale){
- const left=bones.find(b=>b.name.includes('LeftHand')),right=bones.find(b=>b.name.includes('RightHand'));
- if(!left||!right)throw Error('Young Link equipment bones missing');
- function material(gear,bone,geometry,color,pos,rotate=null){
-  if(rotate)geometry[rotate[0]](rotate[1]);geometry.translate(...pos);
-  const p=geometry.attributes.position,n=geometry.attributes.normal,index=geometry.index;
-  parts.push({bone,gear,p,n,index,color,count:index?.count??p.count,map:null,a:0});
- }
- const box=(gear,bone,whd,color,p)=>material(gear,bone,new T.BoxGeometry(...whd),color,p);
- const L=(x)=>x/scale;
- box('sword',left,[.48,.19,.14],[.22,.13,.08],[-.13,.25,-.03]);
- box('sword',left,[.12,.19,.62],[.94,.64,.29],[.14,.25,-.03]);
- const blade=new T.BufferGeometry(),x=.18,d=.073,z=.21,end=L(.49),point=end+.42;
- const verts=[[-x,0,z],[0,d,z],[x,0,z],[0,-d,z],[-x*.8,0,end],[0,d,end],[x*.8,0,end],[0,-d,end],[0,0,point]];
- const ix=[];for(let i=0;i<4;i++){const v=(i+1)%4;ix.push(i,v,4+v,i,4+v,4+i,4+i,4+v,8);}
- blade.setIndex(ix);blade.setAttribute('position',new T.BufferAttribute(new Float32Array(verts.flat()),3));blade.computeVertexNormals();
- material('sword',left,blade,[.72,.82,.89],[0,.25,-.03],['rotateY',Math.PI/2]);
- // A domed shield. Local hand +Y runs toward the knuckles; shield front faces local -Z in the source guard pose.
- const face=(radius,offset,color)=>material('shield',right,new T.CylinderGeometry(radius,radius,.115,9),color,[0,.31,-offset],['rotateX',Math.PI/2]);
- face(L(.241),.25,[.75,.65,.43]);face(L(.216),.32,[.37,.22,.11]);
- material('shield',right,new T.SphereGeometry(.27,8,5),[.76,.66,.42],[0,.31,-.365]);
-}

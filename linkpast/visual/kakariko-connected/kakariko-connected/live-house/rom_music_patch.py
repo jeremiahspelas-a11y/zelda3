@@ -23,8 +23,23 @@ def add_rom_music(s,out):
     assert fx['romSha1']==data['romSha1']
     assert {k:(v['apuPort'],v['command'],v['file']) for k,v in fx['cues'].items()}=={
         'sword.swish':(2,1,'sword-swish.opus'),'shield.block':(2,6,'shield-block.opus')}
-    (d/'effects.json').write_text(json.dumps(fx,separators=(',',':'))+'\n')
     for r in fx['cues'].values():shutil.copyfile(fxdir/r['file'],d/r['file'])
+    # Distinguish catalogued N64 gear cues from our authenticated SNES captures.
+    from runpy import run_path
+    verifier=run_path(str(music/'prepare_oot_gear.py'))
+    oot_dir=here.parent.parent/'work-oot-gear-audio'
+    oot=json.loads((oot_dir/'manifest.json').read_text())
+    assert oot['catalog']==verifier['CATALOG'] and oot['commandReference']==verifier['SFX_TABLE']
+    assert set(oot['cues'])=={cue[0] for cue in verifier['GEAR']}
+    for cue in verifier['GEAR']:
+        name=cue[0]
+        r=oot['cues'][name]
+        f=oot_dir/('oot-'+name.replace('.','-')+'.wav')
+        assert verifier['verify_wav'](cue,f.read_bytes())==r
+        shutil.copyfile(f,d/r['file'])
+    fx={**fx,'cues':{**fx['cues'],**oot['cues']},'ootGear':{
+        'catalog':oot['catalog'],'commandReference':oot['commandReference']}}
+    (d/'effects.json').write_text(json.dumps(fx,separators=(',',':'))+'\n')
     scene='return {referenceOpen,'
     init='window.connectedVillage=conn.debug;'
     assert s.count(scene)==1 and s.count(init)==1
@@ -38,6 +53,6 @@ def add_rom_music(s,out):
     assert s.count(anchor)==1
     s=s.replace(anchor,anchor+"document.querySelector('dialog[aria-label=\"Original SNES soundtrack\"][open]')||",1)
     code='const SNES_MUSIC='+json.dumps(data,separators=(',',':'))+';\n'
-    code+='const SNES_EFFECTS='+json.dumps(fx['cues'],separators=(',',':'))+';\n'
+    code+='const GAME_EFFECTS='+json.dumps(fx['cues'],separators=(',',':'))+';\n'
     code+=(music/'player.js').read_text()+'\n'+(music/'effects.js').read_text()+'\n'+(music/'ui.js').read_text()
     return s.replace(init,init+'\n'+code,1)

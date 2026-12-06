@@ -9,7 +9,16 @@ def young_link(s,out):
  assert hashlib.sha256(src.read_bytes()).hexdigest()=='b61c061e59fb4cb0836c098e0b8569a44b2c43664b142e5a293220341272923c'
  dest.mkdir(exist_ok=True)
  shutil.copyfile(src,dest/src.name)
- for module in ('actor.js','equipment.js'):
+ # Unchanged original equipment geometry and textures; never staged to public GitHub.
+ gear={
+  'oot-446601280b83acb7.glb':'dfc778009a9a923c0890163c006e6c087c4d5d5741d40eb477fe1b68ca57e423',
+  'oot-f9c057360cab4ee3.glb':'ef570087b636f672c13609f718bfc9741eac9697ad6e6c59da2b6da85dbf459f',
+ }
+ for file,checksum in gear.items():
+  asset=root/'gear-source'/file
+  assert hashlib.sha256(asset.read_bytes()).hexdigest()==checksum
+  shutil.copyfile(asset,dest/file)
+ for module in ('actor.js','equipment.js','original-gear.js'):
   shutil.copyfile(root/'web'/module,dest/module)
  def one(a,b):
   nonlocal s

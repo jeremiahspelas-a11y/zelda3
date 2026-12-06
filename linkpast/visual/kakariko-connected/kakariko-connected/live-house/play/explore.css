@@ -3,7 +3,6 @@
 .play-explore #refEntry,.play-explore #note,.play-explore #cameraHint,.play-explore #reticle,.play-explore #atlas-overlay-off{display:none}
 #explore-controls[hidden],#explore-controls [hidden]{display:none!important}
 #explore-controls button{min-height:44px;touch-action:manipulation;text-shadow:0 1px #0005}
-#explore-help{position:absolute;top:60px;left:9px;max-width:51%;padding:7px 9px;border-radius:8px;font-size:12px;background:#18281de8;line-height:1.32;pointer-events:none}
 #explore-mini{position:absolute;top:58px;right:9px;pointer-events:auto;padding:4px;background:#16291fe8;border-color:#a8ae86;width:clamp(93px,27vw,147px);display:grid;gap:4px;align-items:center;font-size:9px}
 #explore-mini canvas{width:100%;height:auto;aspect-ratio:1/1;image-rendering:pixelated;display:block}
 #explore-bearing{line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -21,4 +20,4 @@
 .play-explore #conn-action{bottom:calc(214px + env(safe-area-inset-bottom));right:10px;max-width:62%;font-size:12px}
 .play-explore #fpsControls>.conn-exit{bottom:calc(214px + env(safe-area-inset-bottom));right:10px}
 @media(max-width:420px){.play-explore #bar>button{padding:7px 5px;font-size:12px}.play-explore .conn-badge{font-size:10px}.play-explore #bar strong{font-size:11px}}
-@media(max-height:540px){#explore-mini{width:80px}#explore-help{display:none}}
+@media(max-height:540px){#explore-mini{width:80px}}

@@ -1,0 +1,8 @@
+# Authentic equipment, owner-only runtime
+
+- [Deku Shield](https://www.nostalgia64.com/assets/ocarina-of-time/models/deku-shield/): gLinkChildDekuShieldDL, 26 triangles. Uses the original UVs/textures and the same shield on one of two mounts. SHA-256 ef570087b636f672c13609f718bfc9741eac9697ad6e6c59da2b6da85dbf459f.
+- [Gi Kokiri Sword](https://www.nostalgia64.com/assets/ocarina-of-time/models/gi-kokiri-sword/): gGiKokiriSwordDL, the original N64 item-reward display list, 114 triangles and the catalog's static reflection conversion. This is not an invented sword, but neither is it the handheld display list. SHA-256 dfc778009a9a923c0890163c006e6c087c4d5d5741d40eb477fe1b68ca57e423.
+- The sheathed hilt and scabbard come from the pinned original Young Link rig. The 20-triangle hilt stays visible only in the sheathed state; the scabbard is never hidden. No body geometry was replaced. The handheld sword is bound to the left palm.
+- The shield uses the right wrist for sword-ready/guard poses, and falls back to the Back limb with weapons put away. This adapts the original [limb/display-list attachment concept](https://github.com/zeldaret/oot/blob/main/assets/xml/objects/object_link_child.xml), with locally calibrated attachments for the delivered glTF. Grip transfer and audio cues do not create duplicate props.
+- The Drive pack was not accessible during this pass. If the original N64 handheld display list and exact rigid mount are supplied later, substitute them for the item-reward variant and test the sequence again.
+- Add the two pinned GLBs to local young-link-import/gear-source/ before building the owner-only preview. Do not commit either binary or any extracted audio to public GitHub.

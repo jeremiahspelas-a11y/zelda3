@@ -2,7 +2,6 @@
  const handset=new URLSearchParams(location.search).get('play')!==null;
  const romPixel=(x,z)=>[(x+32)*16,(z+128)*16];
  const mobileHUD=document.createElement('div');mobileHUD.id='explore-controls';mobileHUD.hidden=true;
- const phoneHelp=document.createElement('div');phoneHelp.id='explore-help';phoneHelp.textContent='Left stick to move · drag the view to look';mobileHUD.append(phoneHelp);
  const btn=(label,name,fn)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',name);b.onclick=fn;return b;
  };

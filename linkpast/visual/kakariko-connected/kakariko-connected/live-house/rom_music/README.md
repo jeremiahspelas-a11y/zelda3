@@ -10,3 +10,11 @@ Never push the ROM, APU RAM captures, music manifest with ROM tables, Opus clips
 ## Authentic practice effects
 
 Run `python kakariko-connected/live-house/rom_music/extract-sfx.py OWNED_USA_ROM ZELDA3_ENGINE_CHECKOUT work-rom-effects` before the web build. The same SPC driver renders original APU port 2 command 1 (standard sword swing) and command 6 (shield repulse). Their triggers are the slash animation and a confirmed block. The effects can be muted separately in Soundtrack. PCM, ROM, and encoded sounds remain out of public Git.
+
+## Ocarina gear handling
+
+The audio bus adds original short N64 cues for sword draw/stow and shield posture/retract. These are WAVs from [Dayjo's Ocarina sound capture catalog](https://noproblo.dayjo.org/zeldasounds/oot/) (one neutral shield raise variant), matched to [the documented Ocarina item bank](https://github.com/zeldaret/oot/blob/main/include/tables/sfx/itembank_table.h) and pinned by SHA-256. The game keeps the SNES swish and actual shield block. Nothing is synthesized or ported from the GLB; the N64 WAVs are catalog-based, not an extraction independently reproduced by this project.
+
+    python kakariko-connected/live-house/rom_music/prepare_oot_gear.py work-oot-gear-audio
+
+For an offline build supply those four WAVs with --local-catalog-wavs /path/to/catalog-files. Generated work-oot-gear-audio/, private distribution, and clips are not committed to public Git. Cue events: sword.draw (0x1803), sword.stow (0x1802), shield.raise (0x181f), shield.lower (0x1826).
