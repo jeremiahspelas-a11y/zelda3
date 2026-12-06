@@ -331,7 +331,7 @@ function ovalDoor(){
  const bounds=o=>y=>[x(o,y,-1),x(o,y,1)];
  // Source rows 4–9 are an exposed top in the SNES camera, not
  // extra height on the vertical trim. The visible face resumes at row 10.
- const capSource=[4,5,6,7,8,9],edgeSize=.019;
+ const capSource=[9,8,7,6,5,4,4,5,6,7,8,9],edgeSize=.019;
  const inset=(o,sign)=>({...o,rx:o.rx+sign*edgeSize/.052,rise:o.rise+sign*edgeSize/.053});
  const outerLip=inset(outer,-1),innerLip=inset(into,1);
  const lipTop=outerLip.shoulder-outerLip.rise,mouth=innerLip.shoulder-innerLip.rise;
@@ -368,12 +368,21 @@ function ovalDoor(){
  // The facing edges and the outer/reveal shell use the same row samples.
  function contours(base,lip,k,breaks){
   const top=lip.shoulder-lip.rise;
-  const rows=[...new Set([top,lip.base,...breaks,...Array.from({length:38},(_,v)=>v)]
+  const rows=[...new Set([top,lip.shoulder,lip.base,...breaks,...Array.from({length:38},(_,v)=>v)]
    .filter(y=>y>=top&&y<=lip.base))].sort((a,b)=>a-b);
   return rows.map(y=>{
    const Y=y<lip.shoulder?base.shoulder-(lip.shoulder-y)*base.rise/lip.rise:y;
    return {skin:[x(base,Y,k),Y],face:[x(lip,y,k),y]};
   });
+ }
+ // Unroll the outside of the frame as one surface strip. Around the
+ // oval the source columns follow X; past a shoulder they advance down
+ // the jamb instead of clamping at the last pixel and making plain bands.
+ function motifColumn(u,y,k){
+  if(y<=outer.shoulder)return Math.floor(9+18*Math.max(0,Math.min(1,(u-(cx-outer.rx))/(2*outer.rx))));
+  const travel=(y-outer.shoulder)*18/(outer.base-outer.shoulder-.25);
+  const fold=9-Math.abs(9-(travel%18));
+  return Math.round(k<0?9+fold:27-fold);
  }
  const frontCore=frameFront-edgeSize,backCore=frameBack+edgeSize;
  function edgePoint(l,face,t){
@@ -392,15 +401,15 @@ function ovalDoor(){
   const O=contours(outer,outerLip,k,[mouth]),I=contours(into,innerLip,k,[]);
   for(let j=0;j+1<O.length;j++){
    const a=O[j],b=O[j+1];
-   // The same source rows wrap across the cap, around the shoulders,
-   // and continue as stretched bands down each full-height outer side.
-   const u=Math.max(9,Math.min(27,Math.floor((a.skin[0]+b.skin[0])*.5)));
+   const u=motifColumn((a.skin[0]+b.skin[0])*.5,(a.skin[1]+b.skin[1])*.5,k);
    const paint=row=>color(u,capSource[row],board);
    for(let row=0;row<capSource.length;row++){
     const depth=t=>backCore+(frontCore-backCore)*t/capSource.length;
     wall(a.skin,b.skin,depth(row+1),depth(row),paint(row),k<0);
    }
-   roundedEdge(a,b,face=>paint(face>0?5:0),k);
+   // Color the roundover from the same motif phase as the crown. Both
+   // faces meet the same highlight at their rim, no material reset.
+   roundedEdge(a,b,(face,band)=>paint(face>0?capSource.length-1-band:band),k);
   }
   for(let j=0;j+1<I.length;j++){
    const a=I[j],b=I[j+1];
@@ -521,7 +530,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The crown’s pattern wraps across rounded corners and reaches the ground on both side walls. The front trim stays distinct; the door fit and swing are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The original carved marks and colors wrap over the crown and corners and continue down the side walls. Both faces meet the same pattern at the rim.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
