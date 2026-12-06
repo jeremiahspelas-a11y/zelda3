@@ -1,5 +1,6 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
-function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
+function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null){
+ const visualPropCells=propCatalog?romPropCellSet(propCatalog,meta.legacy):null;
  const eastRails=new Set(meta.eastExpansion?.bridge.railCells??[]);
  const eastChannel=new Set(meta.eastExpansion?.bridge.channelCells??[]);
  const eastMoundCells=new Set(meta.eastExpansion?.mounds.cells??[]);
@@ -179,7 +180,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const eastWater=eastChannel.has(j*N+i),mound=eastMoundCells.has(j*N+i);
-   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||mound,deck=f0===8;
+   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||visualPropCells?.has(j*N+i)||mound,deck=f0===8;
    const key=j*N+i,stoneRail=stoneRails.has(key),underStone=stoneChannel.has(key),stoneWalk=stoneDeck.has(key);
    const fence=moatFenceCells.has(key)||routeFences.has(key);
    const styled=routeWet.has(key);

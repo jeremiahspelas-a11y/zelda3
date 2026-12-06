@@ -160,8 +160,16 @@ function smithyProps(s,v,put,box){
    v[i+7]=nx/len;v[i+8]=ny/len;v[i+9]=nz/len;
   }
  }
- for(const {x,z,r,key} of L.boulders)
+ const exact=typeof ROM_PROP_MODE!=='undefined'&&ROM_PROP_MODE?romPropRecords(ROM_PROP,34).filter(r=>r[0]==='pile'&&romPropForArea(ROM_PROP,s,r)):[];
+ for(const rec of exact){
+  const [x,z]=romPropPosition(rec);
+  romPropDraw(ROM_PROP.models.pile,x,height(x-s.ox,z-s.oz),z,v);
+ }
+ for(const {x,z,r,key} of L.boulders){
+  const place=s.ox+x,depth=s.oz+z;
+  if(exact.some(rec=>{const [u,w]=romPropPosition(rec);return Math.abs(place-u)<1&&Math.abs(depth-w)<1;}))continue;
   rad(x,z,height(x,z)-.025,[[0,r*.66],[.14,r],[.34,r*.86],[.49,r*.51],[.54,r*.26]],8,rgb('#929c8a'),11,key);
+ }
  for(const {box:[L0,T,R,B],kind} of L.furniture){
   const x=s.ox+L0,z=s.oz+T,w=R-L0,d=B-T,y=height((L0+R)/2,(T+B)/2);
   for(const dx of [.1,w-.22])for(const dz of [.08,d-.21])box(x+dx,z+dz,.13,.13,.34,shadow,y);

@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sprite-fit props</title>
+<style>
+:root{color-scheme:dark;background:#18241f;color:#f4ead8;font:16px/1.45 system-ui}main{max-width:750px;margin:auto;padding:16px}h1{margin:.2em 0}a{color:#ffda9f}nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}button{min-height:44px;border-radius:7px;border:1px solid #a09f7b;background:#29392e;color:inherit;font:inherit;padding:6px 10px}[aria-pressed=true]{background:#635136}.pair{display:grid;grid-template-columns:minmax(86px,1fr) minmax(0,2.2fr);gap:8px}figure{margin:0;min-width:0}img{display:block;width:100%;image-rendering:pixelated}canvas{width:100%;aspect-ratio:1;display:block;touch-action:none;background:#1f342b}figcaption{font-size:.84rem;margin-top:4px}.note{color:#c5d3c9}#status:empty{display:none}
+</style><body><main>
+<p class="note">LIGHT WORLD · PROP STUDY</p><h1>Same sprite, real volume</h1>
+<p>Switch shapes, then drag to see the modeled sides. Use Sprite angle to compare the outline and Ground view to check where it sits.</p>
+<nav id="shapes" aria-label="Prop shapes"></nav>
+<div class="pair"><figure><img id="source" alt="Original registered game sprite"><figcaption>Original sprite</figcaption></figure>
+<figure><canvas id="viewer" aria-label="Draggable 3D prop"></canvas><figcaption>Sprite-fit mesh used in the world build</figcaption></figure></div>
+<nav aria-label="Camera angles"><button id="angle">Sprite angle</button><button id="top">Ground view</button><button id="side">Side view</button></nav>
+<p id="status" role="status"></p>
+<p><a href="../?play=light-world&start=castle-foliage">Play with the new props</a> · <a href="../?play=light-world&start=castle-foliage&props=classic">Play the previous visuals</a></p>
+<p><a href="comparison.png">See the four main props side by side</a></p>
+<details><summary>What was matched</summary><p>The silhouette, palette, ground center and placement identity come from the original sprite and collision stamp. The depth and rear surface are modeled. The live swap leaves Link’s existing collision and interactions alone. The heap is five separate solids, not a flat slab.</p><p><a href="sprite-props.blend">Blender asset</a> · <a href="sprite-props.glb">GLB asset</a></p></details>
+<script type="module">
+import * as T from '../young/vendor/three.module.min.js';
+const data=await (await fetch('./models.json')).json(),cv=document.querySelector('#viewer'),source=document.querySelector('#source');
+const names={bush:'Bush',small:'Small stone',large:'Large stone',pile:'Rock pile',dryBush:'Dry bush',darkSmall:'Dark small stone',darkLarge:'Dark large stone'};
+const S=new T.Scene();S.background=new T.Color('#263c32');
+const camera=new T.OrthographicCamera(-1,1,1,-1,.1,40);
+let yaw=.13,pitch=1.06,model=null,span=.85;
+const hemi=new T.HemisphereLight(0xf4fff4,0x768f7c,1.58),lit=new T.DirectionalLight(0xfff6df,1.46);
+lit.position.set(-3,7,4);S.add(hemi,lit);
+let r=null;
+try{r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.6));}
+catch{document.querySelector('#status').textContent='WebGL could not start. The sprite and the game links are still available.';}
+function render(){
+ if(!r)return;
+ const w=cv.clientWidth,h=cv.clientHeight;
+ r.setSize(w,h,false);
+ camera.left=-span;camera.right=span;camera.top=span*h/w;camera.bottom=-camera.top;
+ camera.updateProjectionMatrix();
+ const p=Math.min(1.569,pitch);
+ camera.position.set(Math.sin(yaw)*Math.cos(p)*4,Math.sin(p)*4+.13,Math.cos(yaw)*Math.cos(p)*4);
+ camera.lookAt(0,.13,0);r.render(S,camera);
+}
+function show(key){
+ source.src='./'+key+'.png';
+ const d=data.models[key];
+ if(model){S.remove(model);model.geometry.dispose();model.material.dispose();}
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(d.p.flat(),3));
+ g.setAttribute('color',new T.Float32BufferAttribute(d.c.flatMap(c=>{const q=new T.Color().setRGB(...c.map(x=>x/255),T.SRGBColorSpace);return [q.r,q.g,q.b];}),3));
+ g.setIndex(d.f.flat());g.computeVertexNormals();
+ model=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.84}));
+ S.add(model);span=key==='pile'||key.toLowerCase().includes('large')?1.3:.69;
+ for(const b of document.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String(b.dataset.shape===key));
+ render();
+}
+for(const [id,label] of Object.entries(names)){
+ const b=document.createElement('button');b.textContent=label;b.dataset.shape=id;b.onclick=()=>show(id);document.querySelector('#shapes').append(b);
+}
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{
+ if(!drag)return;
+ yaw+=(e.clientX-drag[0])*.014;pitch=Math.max(-.12,Math.min(1.567,pitch+(e.clientY-drag[1])*.01));
+ drag=[e.clientX,e.clientY];render();
+};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
+document.querySelector('#angle').onclick=()=>{yaw=0;pitch=1.06;render();};
+document.querySelector('#top').onclick=()=>{yaw=0;pitch=1.565;render();};
+document.querySelector('#side').onclick=()=>{yaw=.13;pitch=.20;render();};
+window.addEventListener('resize',render);show('bush');
+</script></main></body></html>

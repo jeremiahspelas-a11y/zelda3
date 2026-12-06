@@ -15,7 +15,8 @@
 
 | Area | Done | Open |
 | --- | --- | --- |
-| Kakariko baseline | Original village, authored proportions, native reference points and modular kit | Audit ordinary wooden fence runs for consistency; verify gaps and unchanged collision per run |
+| Kakariko baseline | Original village, authored proportions, native reference points, modular kit and sprite-fit cuttable bushes | Audit ordinary wooden fence runs for consistency; verify gaps and unchanged collision per run |
+| Light World sprite-fit props | 951 certified placements (816 green/dry bushes, 127 small/large stones, 8 piles); seven closed palette-sampled meshes, same original collision, classic visual switch, private Blender review | Android performance test; cutting and lifting only where already implemented |
 | Light World terrain | 64 registered screens share one terrain/collision lattice; original sprite underlay available | Authored props, elevations, entrances, playable traversal and Android coverage vary by screen |
 | Castle bridge and moat (27/28/35/36) | Verified short stone parapets on the south bridge and supported blue terrace; Kakariko east–west wood kit at matched moat/courtyard footprints | Interior progression and story-state gate; do not replace stone or iron with wooden kit |
 | Castle West garden (27) | 62 prop annotations; 17 passable flowers; 13 exact Kakariko bush mesh instances at original anchors; matching wood fence; two oaks share a traced, centered 3D root profile; two seeded oaks share a closed eight-root shell and matching Link collision; archive preserves the earlier root layout; original-sprite bush study | Device playtest; bush cutting/lifting behavior not added here |

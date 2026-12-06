@@ -372,6 +372,24 @@
           ]
         }
       ]
+    },
+    "32": {
+      "region": "Kakariko southwest",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "fitted-village-props",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Kakariko_Village",
+          "sprite": "Model seven foliage and stone forms from original registered masks and palettes.",
+          "rom": "Exact Map16 footprints and all native behavior bytes agree; cuttable bush centers are unchanged.",
+          "decision": "Swap meshes only, preserve earlier visual mode; apply exact stamps on all 64 Light World screens.",
+          "checks": [
+            "environment/rom-props-test.mjs",
+            "collision/test.mjs"
+          ]
+        }
+      ]
     }
   },
   "structures": {

@@ -106,5 +106,7 @@ from overworld.patch import install_overworld
 s=install_overworld(s,out)
 from underlay.patch import apply as underlay
 s=underlay(s,out)
+from environment.rom_prop_patch import install as install_rom_props
+s=install_rom_props(s,out)
 out.write_text(s)
 print('Patched',out)

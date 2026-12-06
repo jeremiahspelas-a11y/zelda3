@@ -11,7 +11,7 @@ for parent in [src,root/'young-link-import/web']:
   r=p.relative_to(root).as_posix()
   if r.startswith('kakariko-connected/release/') or p.name=='baseline.html':
    continue
-  if r in {'kakariko-connected/live-house/environment/forest-map.html','kakariko-connected/live-house/underlay/review.html','kakariko-connected/live-house/evidence/review.html','kakariko-connected/live-house/evidence/claims.json'}:
+  if r in {'kakariko-connected/live-house/environment/prop-review/index.html','kakariko-connected/live-house/environment/forest-map.html','kakariko-connected/live-house/underlay/review.html','kakariko-connected/live-house/evidence/review.html','kakariko-connected/live-house/evidence/claims.json'}:
    files[r]=p
    continue
   if p.suffix not in {'.py','.js','.mjs','.css','.glsl','.md','.sh'}:

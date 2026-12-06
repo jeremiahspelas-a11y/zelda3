@@ -14,6 +14,9 @@ function villageBushKit(parts){
  if(!models.length)throw new Error('No aligned Kakariko village bushes found');
  return {
   place(index,x,y,z,out){
+   if(typeof ROM_PROP_MODE!=='undefined'&&ROM_PROP_MODE){
+    romPropDraw(ROM_PROP.models.bush,x,y,z,out);return;
+   }
    const {faces,offsets,color,normals}=models[index%models.length];
    for(const face of faces)for(const i of face){
     const [dx,dy,dz]=offsets[i];out.push(x+dx,y+dy,z+dz,...color,8,...normals[i]);
