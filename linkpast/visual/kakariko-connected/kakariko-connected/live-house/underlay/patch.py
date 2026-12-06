@@ -27,7 +27,16 @@ def apply(s,out):
     if(WIDE_LIGHT.bridge.screens.includes(s.id))drawBridgeKit(WIDE_LIGHT.bridge,wideLight.height,put,s);
     if(WIDE_LIGHT.masonry.screens.includes(s.id))drawCastleMasonry(s,WIDE_LIGHT.masonry,wideLight,put);
     if(WIDE_LIGHT.terrace.screens.includes(s.id))castleTerraceFace(s,WIDE_LIGHT.terrace,put);
-    if(s.id===WIDE_LIGHT.courtyard.screen)drawCourtyardProps(WIDE_LIGHT.courtyard,wideLight.height,put);
+    if(s.id===WIDE_LIGHT.courtyard.screen){
+     const a=WIDE_LIGHT.annotations,c=WIDE_LIGHT.courtyard;
+     drawCourtyardProps(c,wideLight.height,put,a.reuseFence);
+     if(a.reuseFence){
+      const local=([x,z])=>[x-(s.ox+32)*16-4,z-(s.oz+128)*16-13];
+      const fence={posts:c.props.filter(p=>p.kind==='post').map(p=>local(p.foot)),rails:c.rails.map(pair=>pair.map(local))};
+      environmentKit(s,fence,v,put,null,wideLight.height).fence();
+     }
+     drawMeadowFlowers(a.flowers,wideLight.height,put);
+    }
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
     one("wideBuffers.set(s.id,[b,v.length/10]);","wideBuffers.set(s.id,[b,v.length/10,groundCount]);")
     one("const [b,count]=wideBuffers.get(s.id);","const [b,count,groundCount]=wideBuffers.get(s.id);")

@@ -138,6 +138,19 @@
             "overworld/bridge-test.mjs",
             "evidence/test.mjs"
           ]
+        },
+        {
+          "id": "annotated-garden",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "West Castle ground includes tiny pale flower tiles distinct from grass pixels, cuttable bushes, paved motifs and pink hedges. Posts and the one courtyard rail have independent source footprints.",
+          "rom": "Seventeen flower stamps have native passable behavior. Thirteen bushes and the existing decorative rocks are already fitted. West courtyard wood blockers and gaps are unchanged.",
+          "decision": "Render flowers only at confirmed source anchors. Preserve the existing bushes and transplant the preferred Kakariko kit to verified west courtyard fences, leaving other style migrations pending annotation.",
+          "checks": [
+            "overworld/botany-test.mjs",
+            "overworld/courtyard-test.mjs",
+            "evidence/test.mjs"
+          ]
         }
       ]
     }

@@ -65,3 +65,7 @@ Use `live-house/environment/MODULES.md` as the placement record for future piece
 ### Fence reuse
 
 The verified Castle moat fence runs use the existing Kakariko wood-fence kit, not a copy of the geometry. The two exact tile words for a post and the two for a horizontal rail are checked independently. Geometry takes its base from the current terrain and leaves the native blockers unchanged. **Matched fences** in the area evidence viewer distinguishes post anchors, full spans and verified terminal pieces before an asset is reused elsewhere.
+
+### Annotation before placement
+
+Use the screen's **Asset marks** view first. Ground contacts, native behavior and asset reuse decisions are captured in the annotation record before the renderer consumes it. Castle West is the first example: 17 confirmed decorative blooms, 13 preserved bushes, two oak anchors, fitted rocks, gold markers, and marked fence parts. The west courtyard's known ordinary wooden pieces now use the preferred Kakariko kit. The remaining style migration is queued per footprint; never bulk-replace bridge parapets, iron gates, or unmatched fence gaps.

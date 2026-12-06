@@ -1,5 +1,5 @@
 // Source footprints are immutable; small differences in the mesh never alter collision.
-function drawCourtyardProps(layout,ground,put){
+function drawCourtyardProps(layout,ground,put,sharedFence=false){
  const position=([u,v])=>[u/16-32,v/16-128];
  const seed=(x,z)=>{const h=Math.sin(x*237.7+z*133.9)*43758.5453;return h-Math.floor(h);};
  function form(x,z,rx,rz,rings,faces,colors,m,irregular=.0,phase=0){
@@ -29,12 +29,12 @@ function drawCourtyardProps(layout,ground,put){
   }else if(o.kind==='gold'){
    form(x,z,.27,.176,[[-.02,.86],[.12,.91],[.20,.99],[.49,.96],[.63,.60],[.66,0]],8,
     [[.27,.20,.14],[.52,.35,.15],[.78,.51,.18],[.86,.62,.26],[.94,.72,.34]],11,.03);
-  }else if(o.kind==='post'){
+  }else if(o.kind==='post'&&!sharedFence){
    form(x,z,.20,.176,[[-.02,.84],[.10,1],[.52,.81],[.65,.94],[.73,.73],[.73,0]],8,
     [[.27,.19,.10],[.42,.33,.19],[.40,.31,.18],[.60,.47,.26],[.72,.58,.36]],5);
   }
  }
- for(const [a,b] of layout.rails){
+ for(const [a,b] of sharedFence?[]:layout.rails){
   const [x,z]=position(a),[X,Z]=position(b),y=ground(x,z)??0,Y=ground(X,Z)??0;
   const at=(f,h,d)=>[x+(X-x)*f,y+(Y-y)*f+h,z+(Z-z)*f+d];
   for(const [h,H] of [[.31,.41],[.50,.60]]){

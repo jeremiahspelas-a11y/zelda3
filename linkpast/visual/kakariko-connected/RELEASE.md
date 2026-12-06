@@ -1,7 +1,9 @@
-# Castle moat: source-matched east–west Kakariko fences
+# Castle West: annotate first, then place
 
-The original wood post/shaft and connecting rail tile pairs match the Kakariko fence kit. Applied that same emitter to the two east–west bank lines in the Castle's southern render screens (35/36, native owner 27), with only an alternate sampler for the local ground. It fits 86 original posts and 85 spans (81 complete, 4 partial terminal spans). It does not bridge native openings or extend the wooden fence along the north–south stone bridge parapets.
+Screen 27 only. The **Asset marks** layer registers 62 prop anchors against sprite art and original collision, together with wall, terrace, path, hedge, and water masks. Each marker records the selected asset and native tile behavior. Tagged 17 actual flower stamps separately from other grass/path pixels, then placed a small non-colliding bloom at each approved source position. Kept the 13 existing bushes, along with the trees and rocks.
 
-Byte-for-byte terrain, water and collision regression checks passed. The crossing stays open at both bank fence lines, and the shared Kakariko kit retains its original output with the default sampler. A layers view marks the original base anchors and classified spans. The visual comparison used actual generated geometry. Android controls were not tested.
+Reused the preferred Kakariko wood kit for the west courtyard's 19 original posts and one verified railing span. The moat fences already use the kit. Recorded outstanding wooden fence migrations; do not replace stone parapets or the iron grille. The checked terrain, water, and collision field is byte-for-byte unchanged.
 
-[See the marked fence runs](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=35&mode=fences) · [Try the bridge and banks in 3D](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-bridge)
+The annotation, same-kit, and full regression checks passed. Compared the generated flowers with their original tiles. Android controls were not verified.
+
+[See annotated Castle West](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/area-evidence/?screen=27&mode=assets) · [Walk into the flower garden](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-garden)

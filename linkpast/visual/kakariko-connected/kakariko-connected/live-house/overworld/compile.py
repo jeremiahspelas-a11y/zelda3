@@ -13,6 +13,7 @@ from .terrace import compile_terrace
 from .masonry import compile_masonry
 from .bridge import compile_castle_bridge
 from .moat_fence import compile_moat_fence
+from .botany import annotate_west_castle
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -86,10 +87,11 @@ def build_field(root, world):
     masonry=compile_masonry(art,tiles,material,ext,root/'kak-source')
     bridge=compile_castle_bridge(art,tiles,material,ext)
     moat_fence=compile_moat_fence(words,tiles,ext,read,bridge)
+    annotations=annotate_west_castle(ext,art,tiles,words,material,courtyard,tree,masonry)
     path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes()+material.tobytes())
     overlay=np.zeros((512,512,4),np.uint8)
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
     Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
     return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
-            'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}
+            'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'annotations':annotations,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}

@@ -6,9 +6,10 @@
 <p class="quiet">A LINK TO THE PAST · LIGHT WORLD</p><h1>Area evidence</h1>
 <p>Compare the original sprite and ROM collision in the same coordinates. The wiki explains the location and story. Neither source gives us a 3D height in meters.</p>
 <label for="screen">Screen</label><select id="screen"></select>
-<nav aria-label="Evidence layers"><button data-mode="sprite" aria-pressed="true">Sprite map</button><button data-mode="collision" aria-pressed="false">ROM collision</button><button data-mode="fences" aria-pressed="false" hidden>Matched fences</button></nav>
+<nav aria-label="Evidence layers"><button data-mode="sprite" aria-pressed="true">Sprite map</button><button data-mode="collision" aria-pressed="false">ROM collision</button><button data-mode="fences" aria-pressed="false" hidden>Matched fences</button><button data-mode="assets" aria-pressed="false" hidden>Asset marks</button></nav>
 <div class="canvasWrap"><canvas width="256" height="256" aria-label="Selected original Light World screen"></canvas></div>
 <p class="quiet" id="caption" aria-live="polite"></p>
+<p id="picked" class="quiet" aria-live="polite" hidden></p>
 <a id="play">Inspect this screen in 3D</a> · <a id="wiki">Wiki reference</a>
 <div id="record" class="card"></div>
 <details id="doors" hidden><summary>Original Castle door and room records</summary><ul id="door-list"></ul></details>
@@ -18,23 +19,29 @@
 const evidence=__EVIDENCE__,screen=document.querySelector('#screen'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),
  picture=new Image(),coll=new Image(),buttons=[...document.querySelectorAll('[data-mode]')];
 const requestedMode=new URLSearchParams(location.search).get('mode');
-let mode=['fences','collision'].includes(requestedMode)?requestedMode:'sprite';
+let mode=['fences','collision','assets'].includes(requestedMode)?requestedMode:'sprite';
 const initial=Number(new URLSearchParams(location.search).get('screen')??27);
 for(const s of evidence.screens)screen.add(new Option(String(s.id).padStart(2,'0')+' · '+s.name,s.id));
 screen.value=Number.isInteger(initial)&&initial>=0&&initial<64?initial:27;
 const reviewed={
- 27:{status:'Reviewed · exterior masonry preview',html:`<dl>
+ 27:{status:'Reviewed · exterior asset placement',html:`<dl>
  <dt>Wiki and Nintendo guide: what it is</dt><dd>The northwest screen belongs to Hyrule Castle. The <a href="https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past">SNES Castle entry</a> distinguishes the early hidden entrance from the later escape to Sanctuary. The <a href="https://db.hfsplay.fr/files/2019/07/04/Nintendo_Players_Guide_SNES_The_Legend_of_Zelda_A_Link_to_the_Past_1992_iWz8M3V.pdf#page=30">Nintendo floor plan</a> labels exits to a terrace. Neither shows a measured height.</dd>
  <dt>Sprite and collision: what we can prove</dt><dd>The inner blue-green surface is dry in the ROM across the northern castle pair; the outer blue is the moat. The light masonry edges bound the dry floor. The five source door records distinguish the west and east doors, main entrance, tower and side access. The early tower barrier is a story-state sprite, not a permanent wall.</dd>
- <dt>3D decision: what is still fitted</dt><dd>The matching upper entrances establish one terrace above the courtyard. The walkthrough has a fitted 3D deck at Y=1.92, not a height measured from the ROM. The moat and the lower entrance are unchanged. The walls use the original masonry footprint, and the south grille sits at the original bridge approach. <a href="../?play=light-world&amp;start=castle-bridge">Walk the low-parapet bridge over the moat</a>. The original interior stairs, gate states and tower barrier are still separate work. <a href="../?play=light-world&amp;start=castle-gatehouse">Inspect the south gatehouse in 3D</a>. <a href="../?play=light-world&amp;start=west-terrace">Inspect the upper west landing in 3D</a>.</dd>
- </dl>`,play:'?play=light-world&start=west-courtyard&overlay=1'},
+ <dt>Assets and reuse</dt><dd>Asset marks show Castle West’s flowers, existing bushes and trees, gold markers, rocks, and the wood-fence anchors. The posts and rail here now use the same Kakariko kit as the moat. The other wooden variants still need a footprint check.</dd><dt>3D decision: what is still fitted</dt><dd>The matching upper entrances establish one terrace above the courtyard. The walkthrough has a fitted 3D deck at Y=1.92, not a height measured from the ROM. The moat and the lower entrance are unchanged. The walls use the original masonry footprint, and the south grille sits at the original bridge approach. <a href="../?play=light-world&amp;start=castle-bridge">Walk the low-parapet bridge over the moat</a>. The original interior stairs, gate states and tower barrier are still separate work. <a href="../?play=light-world&amp;start=castle-gatehouse">Inspect the south gatehouse in 3D</a>. <a href="../?play=light-world&amp;start=west-terrace">Inspect the upper west landing in 3D</a>.</dd>
+ </dl>`,play:'?play=light-world&start=castle-garden&overlay=1'},
  19:{status:'Reviewed · exterior',html:`<dl><dt>Wiki and doors</dt><dd>The <a href="https://zeldawiki.wiki/wiki/Sanctuary#A_Link_to_the_Past">Sanctuary entry</a> explains the destination of the escape. The ROM confirms separate exterior door and staircase records; the current exterior does not implement the escape route.</dd><dt>Sprite and elevation</dt><dd>The directional ledges mark the west shelf. That reading does not make the entire courtyard a ramp. <a href="../sanctuary-elevation/">See the source-aligned elevation notes</a>.</dd></dl>`,play:'?play=light-world&start=sanctuary-yard&overlay=1'},
  24:{status:'Reviewed · Western Well',html:`<dl><dt>Wiki route</dt><dd><a href="https://zeldawiki.wiki/wiki/Kakariko_Cave#A_Link_to_the_Past">Kakariko Well</a> distinguishes the drop from the ledge and the side entry. The ROM lists two entrance records for the same room; a different room box on a map is not a different building.</dd><dt>3D decision</dt><dd>The running drop preserves momentum. The room’s assembled 3D height is a fit; it is not a measurement from sprite art.</dd></dl>`,play:'?play=well&overlay=1'}
 };
 function draw(){
  const i=Number(screen.value),s=evidence.screens[i];if(!s)return;
  const isFenceScreen=i===35||i===36;
- const fenceBtn=buttons.find(b=>b.dataset.mode==='fences');
+ const fenceBtn=buttons.find(b=>b.dataset.mode==='fences'),assets=buttons.find(b=>b.dataset.mode==='assets');
+ const marked=evidence.annotations?.screen===i;
+ assets.hidden=!marked;
+ if(!marked&&mode==='assets')mode='sprite';
+ const picked=document.querySelector('#picked');
+ picked.hidden=mode!=='assets';picked.textContent=mode==='assets'?'Tap a marker for the selected asset and native tile behavior.':'';
+
  fenceBtn.hidden=!isFenceScreen;
  if(!isFenceScreen&&mode==='fences')mode='sprite';
  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
@@ -53,7 +60,26 @@ function draw(){
    }
   }
  }
- document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':mode==='fences'?'Dots: post bases · green: complete rails · amber: terminal rails. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
+ if(mode==='assets'&&evidence.annotations){
+  const layers={stone:'#8bd4f522',terrace:'#c3a2ff3c',water:'#4985f631',hedge:'#ef7fa448',path:'#f0d57638'};
+  const attrs={post:'#f6cf78',rail:'#e89b65',flower:'#f9f0dc',bush:'#99f6a8',tree:'#5af09f',boulder:'#a5ddf4',gold:'#ffe57e'};
+  if(coll.complete&&coll.naturalWidth){
+   ctx.globalAlpha=.38;ctx.drawImage(coll,x,y,256,256,0,0,256,256);ctx.globalAlpha=1;
+  }
+  for(const [kind,runs] of Object.entries(evidence.annotations.layers)){
+   ctx.fillStyle=layers[kind];
+   for(const [x0,z0,w,h] of runs)ctx.fillRect(x0/2,z0/2,w/2,h/2);
+  }
+  for(const {kind,at:[u,v],edge} of evidence.annotations.notes){
+   if(edge){
+    ctx.strokeStyle=attrs[kind];ctx.lineWidth=1;ctx.beginPath();
+    ctx.moveTo(edge[0][0]/2,edge[0][1]/2);ctx.lineTo(edge[1][0]/2,edge[1][1]/2);ctx.stroke();
+   }
+   ctx.fillStyle='#17241f';ctx.fillRect(u/2-2.5,v/2-2.5,5,5);
+   ctx.fillStyle=attrs[kind]??'#fff';ctx.fillRect(u/2-1.6,v/2-1.6,3.2,3.2);
+  }
+ }
+ document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':mode==='assets'?'White: flowers · green: plants · amber: fence and gold markers · blue: rocks. Original collision is underneath. ':mode==='fences'?'Dots: post bases · green: complete rails · amber: terminal rails. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
  const a=document.querySelector('#wiki'),play=document.querySelector('#play'),card=document.querySelector('#record'),detail=reviewed[i];
  a.href=s.ref;a.textContent=s.chapter+' wiki reference';
  play.href='../'+(detail?.play??(isFenceScreen?'?play=light-world&start=castle-bridge':'?play=light-world&screen='+i+'&overlay=1'));
@@ -69,6 +95,13 @@ function draw(){
  }
  card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:isFenceScreen?'<p class="status">Verified · moat fence runs</p><p>Tap Matched fences to see the east–west runs and the open bridge entrance. The highlighted posts and rails reuse the Kakariko kit; orange ends preserve the original partial spans.</p>':'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
 }
+cv.onclick=e=>{
+ if(mode!=='assets'||!evidence.annotations)return;
+ const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*512/r.width,z=(e.clientY-r.top)*512/r.height;
+ const closest=evidence.annotations.notes.map(n=>[Math.hypot(n.at[0]-x,n.at[1]-z),n]).sort((a,b)=>a[0]-b[0])[0];
+ const hit=closest&&closest[0]<=17?closest[1]:null;
+ document.querySelector('#picked').textContent=hit?hit.asset+' · ROM 0x'+hit.native.toString(16).padStart(2,'0')+' · '+hit.placement+'. '+hit.note:'No marked prop there. Tap a colored square.';
+};
 screen.onchange=draw;
 for(const b of buttons)b.onclick=()=>{mode=b.dataset.mode;for(const a of buttons)a.setAttribute('aria-pressed',String(a===b));draw();};
 picture.onload=coll.onload=draw;picture.src='../world/overworld-light-overview.png';coll.src='../world/light-collision-overview.png';draw();
