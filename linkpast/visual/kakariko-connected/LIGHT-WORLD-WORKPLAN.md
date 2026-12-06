@@ -31,6 +31,10 @@
 | Eastern Ruins Bridge and Ridge (45/46) | Low stone bridge, six repeated carved pillars, 67 flowers; shared water and continuous bank shading | Trace the first compound terrace and stair pair next; Android pending |
 | Smithy (34) | Vertical bank from the original toe around the creek, rounded rim, both plan diagonals; shared mesh and collision edge, flush upper floor with no protrusion, and a momentum-based approach to the original well; stairs retained in a rock cut; house and porch shifted to remove the projected rock depth; upper fence seated at the lip, with fitted root-level prop collision | Android playtest |
 
+## Asset Studio (side track)
+
+Private review first, with the exact source sprite beside the existing mesh and an isolated candidate. Bush height is distinct from depth; use side and top to check. Fence, cottage doorway, and eight-root oak have separate trials. Stones are staged as baselines. No studio trial is in the live Light World.
+
 ## Queued after the current screen
 
 1. Begin with the Eastern Ruins compound’s first stair pair (38/45): verify both landings and native open path before raising another terrace. Iterate through one adjacent Light World screen at a time; reuse verified gates and keep shared seams exact. Reuse each identifiable tree sprite’s registered base outline and tapered root mesh; do not fit unrelated species to one stencil.

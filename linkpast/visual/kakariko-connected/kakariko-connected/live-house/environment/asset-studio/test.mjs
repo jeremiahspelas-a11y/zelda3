@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+const site='kakariko-reference/private-site/dist/connected-village/',rel=site+'asset-studio/';
+const data=JSON.parse(fs.readFileSync(rel+'studio.json','utf8'));
+const source=fs.readFileSync(rel+'viewer.mjs','utf8');
+const old=execFileSync('git',['-C','kakariko-reference/private-site','show',
+ '6845c968f89be1d4d9d5d3dd79d999ded3b49ac3:dist/connected-village/index.html'],{maxBuffer:12*1024*1024});
+assert.deepEqual(old,fs.readFileSync(site+'index.html'),'The studio must not alter gameplay');
+assert.equal(Object.keys(data).length,7);
+assert(fs.statSync(rel+'studio.json').size<8000,'gallery metadata must stay small');
+const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
+const h=m=>m[1][1]-m[1][0],bush=data.bush;
+assert(h(bush.trialDim)>h(bush.dim)+.30);
+assert(bush.trialDim[1][0]===bush.dim[1][0]);
+for(const id in data){
+ const spec=data[id],m=G(id);
+ assert.equal(!!m.trial,spec.hasTrial);
+ for(const v of Object.keys(m)){
+  for(const k of ['p','n','c'])assert.equal(m[v].p.length,m[v][k].length);
+  for(const angle of ['sprite','front','side','top','orbit'])assert(fs.existsSync(rel+id+'-'+v+'-'+angle+'.png'));
+ }
+}
+const three=await import(new URL('../../../../'+site+'young/vendor/three.module.min.js',import.meta.url));
+class Stub {
+ constructor(id){this.id=id;this.dataset={};this.attrs={};this.clientWidth=350;this.clientHeight=310;this.complete=true;this.naturalWidth=32;this.naturalHeight=32;}
+ setAttribute(a,b){this.attrs[a]=String(b);}
+ setPointerCapture(){}
+ append(e){buttons.push(e)}
+ getContext(){return {setTransform(){},drawImage(){}};}
+}
+let buttons;
+for(const ready of [true,false]){
+ buttons=[]; const nodes=new Map(),get=k=>{if(!nodes.has(k))nodes.set(k,new Stub(k));return nodes.get(k);};
+ get('height').value=100;get('opacity').value=0;
+ const queried=[],snapshots=[],prefs=new Map();
+ class Renderer{
+  constructor(){if(!ready)throw Error('No WebGL');}
+  setPixelRatio(){}setSize(){}
+  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y});}
+ }
+ const context=vm.createContext({console,URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){}},
+ document:{getElementById:get,createElement:()=>new Stub(),querySelectorAll:()=>buttons},
+ localStorage:{getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)},
+ fetch:async url=>{queried.push(url);return {ok:true,json:async()=>JSON.parse(fs.readFileSync(rel+url.slice(2),'utf8'))};}
+ });
+ const exports={...three,WebGLRenderer:Renderer};
+ const mod=new vm.SourceTextModule(source,{context});
+ await mod.link(()=>new vm.SyntheticModule(Object.keys(exports),function(){
+  for(const [k,v] of Object.entries(exports))this.setExport(k,v);
+ },{context}));
+ await mod.evaluate();await new Promise(r=>setImmediate(r));
+ assert.equal(buttons.length,7);
+ assert.equal(get('trial').attrs['aria-pressed'],'true');
+ if(ready)assert.deepEqual(queried,['./studio.json','./bush-geometry.json'],'do not load the whole catalog');
+ else assert.equal(get('proof').src,'./bush-trial-sprite.png');
+ await get('base').onclick();assert.equal(get('base').attrs['aria-pressed'],'true');
+ get('side').onclick();assert.equal(get('side').attrs['aria-pressed'],'true');
+ if(ready){
+  const p=snapshots.at(-1).pose;
+  assert(p[0]>14&&p[2]<.01);
+  get('height').value=130;get('height').oninput();assert.equal(snapshots.at(-1).height,1.3);
+  get('reset').onclick();assert.equal(snapshots.at(-1).height,1);
+  get('opacity').value=45;get('opacity').oninput();assert.equal(get('ghost').hidden,false);
+  get('view').onpointerdown({clientX:0,clientY:0,pointerId:1});
+  get('view').onpointermove({clientX:30,clientY:20});
+  assert.equal(get('sprite').attrs['aria-pressed'],'false');assert.equal(get('ghost').hidden,true);
+ }else assert.equal(get('proof').src,'./bush-base-side.png');
+ get('notes').value='Try a fuller skirt';get('notes').oninput();
+ await buttons.find(b=>b.dataset.asset==='fence').onclick();
+ assert.equal(get('source').src,'./fence.png');
+ assert.equal(get('notes').value,'');
+ await buttons.find(b=>b.dataset.asset==='bush').onclick();
+ assert.equal(get('notes').value,'Try a fuller skirt');
+}
+console.log('Seven assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');
