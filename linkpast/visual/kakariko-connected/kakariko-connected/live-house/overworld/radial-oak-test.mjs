@@ -110,3 +110,35 @@ for(const build of [A,B]){
 const crownVerts=m=>m.filter(([q,n,c,k])=>k===8).map(([q])=>q);
 assert.notDeepEqual(crownVerts(A),crownVerts(B),'asymmetry changes the canopy’s 3D geometry');
 console.log('Both registered placements use one profile: coherent visible seed variation with byte-identical local ground pad and root tips.');
+
+const taper=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>{taper.push([q,n,c,k]);},'taper',seeds[0]);
+const taperedBark=taper.filter(v=>v[3]===5).flatMap(([q])=>q);
+const avgRadius=h=>{
+ const pts=taperedBark.filter(v=>Math.abs(v[1]-h+.024)<1e-8);
+ assert(pts.length>=72);
+ return pts.reduce((sum,[x,y,z])=>sum+Math.hypot(x,z),0)/pts.length;
+};
+assert(avgRadius(.50)>.94,'broad lower trunk');
+assert(avgRadius(.83)/avgRadius(.50)<1.08,'no hourglass or abrupt swelling');
+assert(avgRadius(1.35)<avgRadius(.83));
+assert(avgRadius(1.72)<avgRadius(1.35));
+assert(avgRadius(2.11)<avgRadius(1.72));
+const rimTaper=taperedBark.filter(v=>Math.abs(v[1]+.024)<1e-8&&Math.hypot(v[0],v[2])>.001);
+const byAngle=new Map(rimTaper.map(([x,y,z])=>[Math.round((Math.atan2(z,x)+Math.PI*2)/(Math.PI*2)*72)%72,Math.hypot(x,z)]));
+assert.equal(byAngle.size,72);
+let peaks=0;
+for(let j=0;j<72;j++){
+ const curr=byAngle.get(j);
+ if(curr>.60&&curr>byAngle.get((j+71)%72)&&curr>byAngle.get((j+1)%72))peaks++;
+}
+assert.equal(peaks,8,'three source roots plus five inferred rear roots');
+const frontKey=q=>q.filter(v=>v[2]>1e-6).map(v=>v.map(k=>k.toFixed(8)).join(','));
+const oldRim=ring(A);
+assert.deepEqual(new Set(frontKey(oldRim)),new Set(frontKey(rimTaper)),'front root tips and rim stay registered');
+const field=vm.runInNewContext(['underlay/sanctuary.js','overworld/field.js'].map(f=>fs.readFileSync('kakariko-connected/live-house/'+f,'utf8')).join('\n')+'\nmakeWideLight(meta,bytes)',{meta,bytes:fs.readFileSync(d+'world/light-field.bin')});
+for(const {[0]:pX,[1]:pZ} of p.instances.map(o=>o.base)){
+ const x0=pX/16-32,z0=pZ/16-128;
+ for(const [x,y,z] of rimTaper)if(z<-.10)assert(field.solid(field.at(x0+x,z0+z)),'inferred rear roots remain inside native blocked ground');
+}
+console.log('Broad upward taper with only a slight swell; eight root groups; exact front rim and safe modeled rear roots.');

@@ -2,7 +2,7 @@
 // privately from one registered tree stamp. Root depth on the back is inferred.
 function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const varied=style==="knots", umbrella=style==="umbrella"||varied;
+ const tapered=style==="taper", varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  // Low-frequency, coherent variation in world-placement seeded local space.
@@ -27,13 +27,17 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
   return [raise,dark,rim];
  }
  const directions=(umbrella?profile.tips:profile.tips.flatMap(([u,v])=>[[u,v],[u,-v]])).map(([u,v])=>[Math.atan2(v,u),Math.hypot(u,v)/16]);
+ // Five smaller rear roots are modeled, not identified in the stamp.
+ // Keep the three registered front tips exact, and do not add extra branches.
+ const rear=tapered?[[3.39,.85],[4.02,.94],[4.68,.94],[5.35,.9],[5.98,.82]]:[];
+ const wrap=[...directions,...rear];
  const lo=profile.bark.map(c=>c/255), crown=profile.leaf.map(rgb=>rgb.map(c=>c/255));
  const mix=(a,b,w)=>a.map((c,i)=>c+(b[i]-c)*w);
  function lobe(a,h=0){
-  return Math.max(...directions.map(([b,r],i)=>{
+  return Math.max(...wrap.map(([b,r],i)=>{
    const rise=varied?smooth(h/.28)*(1-smooth((h-.45)/.36)):0;
    const curl=rise*(hash(20+i)-.5)*.24;
-   const spread=.39+rise*(.16+(hash(24+i)-.5)*.12);
+   const spread=(i<directions.length?.39:.24)+rise*(.16+(hash(24+i)-.5)*.12);
    const d=Math.abs(dAngle(a,b+curl));
    // Separately rounded shoulders, with a real valley between spokes.
    return Math.max(0,Math.cos(Math.min(1,d/spread)*Math.PI/2))**1.8*Math.max(0,r-.29);
@@ -44,7 +48,10 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const old=style==="v1";
  // Preserve the original six root tips and base rings. The exposed stem
  // contracts above their shoulders and swells to nearly twice its old radius.
- const woody=old?legacyWood:[...legacyWood.slice(0,5),[.76,.34,.014],[.86,.33,0],
+ const woody=tapered?[[0,.29,1],[.09,.43,.87],[.23,.65,.58],[.36,.87,.29],
+  [.50,.98,.13],[.68,1.01,.065],[.83,1.015,.018],[1,1.005,0],[1.18,.982,0],[1.35,.934,0],
+  [1.53,.86,0],[1.72,.75,0],[1.91,.60,0],[2.11,.46,0],[2.36,.31,0],[2.58,.19,0],[2.80,.12,0]]:
+  old?legacyWood:[...legacyWood.slice(0,5),[.76,.34,.014],[.86,.33,0],
   [.98,.47,0],[1.08,.69,0],[1.21,.91,0],[1.36,1.03,0],[1.47,1.03,0],
   [1.59,.96,0],[1.71,.80,0],[1.83,.57,0],[1.94,.34,0],[2.10,.27,0],...(umbrella?[[2.32,.23,0],[2.58,.16,0],[2.80,.12,0]]:[])];
  const leaf=old?profile.crown.map(([height,r,bands])=>[height,r/16,bands]):
@@ -122,9 +129,10 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    const ripple=old?0:(.011*Math.cos(6*a+h*2.8)+.009*Math.sin(a*11-h*3.9));
    const leafNoise=varied?.038*warp(a,h,1):0;
    const broadRoot=varied?1+.34*smooth(h/.22)*(1-smooth((h-.35)/.35)):1;
-   const want=b+(lobe(a,h)*amount)*broadRoot+flex*(k[0]+.052*warp(a,h,4));
+   const want=b+(lobe(a,h)*amount)*broadRoot+flex*((tapered?.58:1)*k[0]+.052*warp(a,h,4));
+   const behind=tapered&&Math.sin(a)<-.08;
    const r=isLeaf?b*(1+(ripple+leafNoise)*(1-edge*.70)):
-    umbrella&&h<=.23?Math.min(want,groundLimit[i]):Math.max(.065,want);
+    umbrella&&h<=.23&&!behind?Math.min(want,groundLimit[i]):Math.max(.065,want);
    const drift=(varied?Math.sin(h*.98)*.075*smooth(h/.9):0);
    const X=x+Math.cos(a)*r+drift*Math.cos(hash(14)*tau),Z=z+Math.sin(a)*r+drift*Math.sin(hash(14)*tau);
    const base=isLeaf?y:floor(X,Z)*Math.max(0,1-h/.65)+y*Math.min(1,h/.65);
