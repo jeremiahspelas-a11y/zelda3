@@ -47,6 +47,7 @@ for count,(id,obj) in enumerate(study.items()):
  sprite=a.crop(obj['crop'])
  sprite.save(out/f'{id}.png',optimize=True)
  boxes={'sprite':(math.radians(obj['angle']),0),'front':(.04,0),'side':(.06,math.pi/2),'top':(1.566,0),'orbit':(.49,.62)}
+ if id=='door':boxes['inside']=(.11,math.pi-.44)
  for version in ('base','trial'):
   if version not in obj:continue
   for tag,view in boxes.items():

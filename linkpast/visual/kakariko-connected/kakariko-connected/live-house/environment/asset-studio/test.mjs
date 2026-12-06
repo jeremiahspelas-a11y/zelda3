@@ -49,7 +49,12 @@ const shy=door.p.slice(door.movingStart);
 assert(shy.some((v,i)=>i%3===0&&v===.456&&shy[i+1]>.05&&shy[i+1]<.65&&shy[i+2]===.103),'leaf to within .012 of the .468 jamb');
 const leafY=door.p.slice(door.movingStart).filter((_,i)=>i%3===1);
 assert.equal(Math.min(...leafY),.012,'closed leaf sits just above sill');
-for(const angle of ['sprite','front','side','top','orbit'])assert(fs.existsSync(rel+'door-trial-open-'+angle+'.png'));
+for(const angle of ['sprite','front','side','top','orbit','inside'])assert(fs.existsSync(rel+'door-trial-open-'+angle+'.png'));
+assert(fs.existsSync(rel+'door-trial-inside.png'));
+const rearPaint=new Set();
+for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
+ rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
+assert(rearPaint.size>=4,'interior-facing paint includes boards, joinery and hardware');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
@@ -114,7 +119,8 @@ for(const ready of [true,false]){
  await buttons.find(b=>b.dataset.asset==='door').onclick();
  assert.equal(get('doorControls').hidden,false);
  assert.equal(get('swingDoor').attrs['aria-pressed'],'false');
- get('orbit').onclick();
+ get('inside').onclick();
+ if(ready)assert(snapshots.at(-1).pose[2]<-14);
  get('swingDoor').onclick();
  assert.equal(get('swingDoor').attrs['aria-pressed'],'true');
  if(ready){
@@ -127,8 +133,8 @@ for(const ready of [true,false]){
   for(const t of [600,1020])frames.shift()(t);
   assert(p.rotation.y===0);
  }else{
-  assert.equal(get('proof').src,'./door-trial-open-orbit.png');
-  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-orbit.png');
+  assert.equal(get('proof').src,'./door-trial-open-inside.png');
+  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-inside.png');
  }
  await get('base').onclick();assert.equal(get('doorControls').hidden,true);
 }

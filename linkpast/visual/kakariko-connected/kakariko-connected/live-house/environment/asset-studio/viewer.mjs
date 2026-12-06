@@ -18,7 +18,7 @@ catch{
  $('status').textContent='WebGL did not start. The reference and rendered views still work.';
 }
 const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.DoubleSide});
-const cams=['sprite','front','side','top','orbit'];
+const cams=['sprite','front','side','top','orbit','inside'];
 let active='bush',version='trial',mode='sprite',yaw=0,pitch=0,mesh=null,cache=new Map(),opacity=0,token=0;
 const requests=new Map();
 let doorAngle=0,doorOpen=false,swingToken=0;
@@ -48,7 +48,7 @@ function Y(){return Number($('height').value)/100;}
 function look(name){
  mode=name;
  const p=data[active].angle*Math.PI/180;
- [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49]})[name];
+ [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49],inside:[Math.PI-.44,.11]})[name];
  for(const k of cams)$(k).setAttribute('aria-pressed',String(k===name));
  $('side').disabled=false;
  draw();
@@ -72,7 +72,7 @@ function draw(){
  $('factor').value=$('height').value+'%';$('opacityValue').value=Math.round(opacity*100)+'%';
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
-  const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'?mode:'sprite';
+  const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'||mode==='inside'?mode:'sprite';
   $('proof').src='./'+active+'-'+version+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
@@ -93,6 +93,7 @@ async function show(id,v,keep=false){
  const a=data[id];
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
+ $('inside').hidden=id!=='door';
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent='Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+id+'.png';$('origin').textContent=a.ref;
@@ -158,5 +159,5 @@ cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);
 const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
-if(cams.includes(v))look(v);
+if(cams.includes(v)&&(v!=='inside'||active==='door'))look(v);
 if(query.get('open')==='1')swing(true,false);
