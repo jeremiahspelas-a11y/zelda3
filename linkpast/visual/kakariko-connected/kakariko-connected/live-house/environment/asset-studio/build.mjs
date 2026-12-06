@@ -44,6 +44,11 @@ const [bushX,bushZ,bushSize]=props.sources.bush;
 const stamp=JSON.parse(execFileSync('python',['-c',
  'from PIL import Image; import sys,json; f,x,z,w=sys.argv[1:]; x,z,w=map(int,(x,z,w)); a=Image.open(f).convert("RGB").crop((x,z,x+w,z+w)); print(json.dumps(list(a.getdata())))',
  site+'world/overworld-light.png',bushX,bushZ,bushSize],{encoding:'utf8'}));
+// Only color entries from the visible green pixels; the neutral pixels
+// represent negative space on the sprite, not a third leaf paint.
+const greens=[...new Map(stamp.filter(([r,g,b])=>g>r+35&&g>b+35)
+ .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[1]-b[1]);
+assert.equal(greens.length,2,'expected the two original leaf colors');
 function spriteBush(){
  const n=64,cx=8,cz=8.5,px=(x,z)=>stamp[Math.max(0,Math.min(15,z))*16+Math.max(0,Math.min(15,x))];
  const tau=Math.PI*2,angles=Array.from({length:n},(_,k)=>k*tau/n);
@@ -119,7 +124,7 @@ function layeredBush(){
  // Retain the stamp's original green family on the planted inner cushion.
  // It's narrowed to sit behind the tiers instead of capping their edges.
  m.p=m.p.map(([x,y,z])=>[x*.64,y<=0?y:y*.87,z*.64]);
- m.c=m.c.map(c=>c.map((v,k)=>Math.round(v*[.60,.62,.67][k])));
+ m.c=m.c.map(()=>greens[0]);
  const steps=12,ribs=[0,.76,1.40,Math.PI/2,1.74,2.38,Math.PI,3.93,4.71,5.50],arc=ribs.length,tau=Math.PI*2,seeds=[];
  function leaf(a,r,y,L,W,drop,arch,light,curl){
   const start=m.p.length;
@@ -133,9 +138,8 @@ function layeredBush(){
     .009*swell*Math.max(0,up)*Math.exp(-140*cross*cross);
    m.p.push([R*radial[0]+s*side[0],Y,R*radial[1]+s*side[1]]);
    const vein=Math.exp(-140*cross*cross)*Math.max(0,up)*Math.sin(Math.PI*t)**.35;
-   const branch=(.5+.5*Math.cos((t-.14*Math.abs(cross)-.10*cross*cross)*Math.PI*10))**4;
-   const v=(.18+.53*t+.11*branch+.28*vein)*light*(up<0?.69:1);
-   m.c.push([Math.round(16+112*v),Math.round(55+156*v),Math.round(21+49*v)]);
+   const v=(.18+.66*t+.13*vein-.075*Math.abs(cross))*light*(up<0?.69:1);
+   m.c.push(greens[v>.56?1:0]);
   }
   add(0,0,true);
   for(let i=1;i<steps;i++)for(let j=0;j<arc;j++)add(i/steps,ribs[j]);
@@ -163,15 +167,16 @@ function layeredBush(){
   [9,.47,.118,.43,.453,.164,.269,.065,.73],
   [8,.17,.085,.565,.500,.162,.217,.078,.85],
   [8,.392,.058,.688,.466,.133,.125,.066,.92],
-  [4,0,.018,.766,.602,.196,.108,.058,1.14]
+  [4,0,.018,.766,.527,.173,.108,.058,1.14],
+  [4,Math.PI/4,.018,.802,.374,.122,.088,.048,1.18]
  ];
  for(const [row,[count,shift,r,y,L,W,drop,arch,light]] of tiers.entries())for(let j=0;j<count;j++){
-  const seed=(j+1)*7.74+row*13.51,main=row===tiers.length-1;
+  const seed=(j+1)*7.74+row*13.51,main=row>=4;
   leaf(j*tau/count+shift+(main?0:.043*Math.sin(seed)),r,y+.009*Math.cos(seed),
    L*(1+.038*Math.sin(seed*2.2)),W*(1+.055*Math.sin(seed)),drop,arch,
    light*(1+.065*Math.cos(seed*1.57)),main?.008*Math.sin(seed):.042*Math.sin(seed));
  }
- assert.equal(seeds.length,38);
+ assert.equal(seeds.length,42);
  return m;
 }
 const bush=fromModel(layeredBush());
@@ -233,7 +238,7 @@ const dims=m=>[0,1,2].map(k=>{
 const [tx,tz]=wide.trees[27].find(d=>d[0]===wide.radialOak.placement[0]&&d[1]===wide.radialOak.placement[1]).slice(5);
 const [bx,bz,bw]=props.sources.bush;
 const B={
- bush:{name:'Bush',ref:'Original green bush stamp',note:'Four large pointed leaves form the crown. Staggered smaller leaves curve outward and overlap in tiers, with raised midribs and brighter tips. Compare Top and Orbit to see how the layers fit together.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
+ bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'Keep the source post spacing. The new rail matches the single visible crosspiece in this stamp; the current kit has two rails.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:fence('studioFenceKit')},
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',note:'The original separates the warm arch from darker upright jambs. The study makes the uprights taller, separates the boards and models the little heart and latch visible in the sprite. The existing doorway is untouched.',crop:[189,1890,225,1928],at:[19,31],angle:46,base:door(false),trial:door(true)},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},

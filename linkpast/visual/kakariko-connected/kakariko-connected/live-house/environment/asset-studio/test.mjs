@@ -16,7 +16,14 @@ assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
 assert(bush.trialDim[1][1]>.78,'lifted crown');
 assert(bush.trialDim[0][1]-bush.trialDim[0][0]>1.11,'wider shoulder');
-assert.equal(G('bush').trial.p.length, (2*12*64+38*2*11*10)*9,'closed crown core and 38 thick leaf blades');
+const colors=G('bush').trial.c,original=new Set(bush.palette.map(rgb=>rgb.join(',')));
+assert.equal(original.size,2);
+const painted=new Set();
+for(let i=0;i<colors.length;i+=3)painted.add(colors.slice(i,i+3).map(v=>Math.round(v*255)).join(','));
+assert.deepEqual(painted,original,'only the two sprite leaf paints are used');
+const sampled=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,sys; im=Image.open(sys.argv[1]).convert("RGB"); print(json.dumps(sorted({(r,g,b) for r,g,b in im.getdata() if g>r+35 and g>b+35})))',rel+'bush.png'],{encoding:'utf8'}));
+assert.deepEqual(sampled.map(rgb=>rgb.join(',')).sort(),[...original].sort());
+assert.equal(G('bush').trial.p.length, (2*12*64+42*2*11*10)*9,'closed crown core and 42 thick leaf blades');
 assert(fs.statSync(rel+'bush-geometry.json').size<2_200_000,'lazy-loaded phone preview budget');
 for(const id in data){
  const spec=data[id],m=G(id);
