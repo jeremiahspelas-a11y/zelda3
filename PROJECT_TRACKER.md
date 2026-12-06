@@ -6,3 +6,6 @@
 - [ ] Animation — per-clip comparisons, contact/drift tests and separate 25-bone rig
 - [ ] World — approved region migration, continuity, collision and playable gameplay scene
 - [ ] Gameplay — locomotion, targeting, interaction, equipment and combat
+
+- [x] CP029 — measured both foot joints in native walk and run on the exported actor.
+- [ ] Ground contact — compare a planted sole against world space during actual movement.

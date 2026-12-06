@@ -3,3 +3,5 @@
 2. Audit the separate high-detail rig and animation targets before claiming retargeting.
 3. Measure physical Android start time, memory, frame pacing, camera and touch gestures.
 4. Recover the latest environment manifest before region migration. Review adjacent boundaries and collision, then verify the production gameplay scene, locomotion transitions, targeting, guard, equipment and interaction.
+
+CP029 priority: use the recovered CP028 native baseline to test controller motion and a sole contact point in world coordinates; compare character-to-doorway proportions to Dot's updated release.

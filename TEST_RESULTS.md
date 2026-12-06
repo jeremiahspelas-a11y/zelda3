@@ -4,3 +4,13 @@ Godot 4.7.2.stable.official.ed1daf0bf ran on Linux. Installed matching official 
 Inspected actual exported bytes using Chromium 158 with SwiftShader WebGL2, mobile touch emulation, 800 by 450. Verified visible textured actor, native idle selection, touch pause and camera rotation to a side view. A separate probe confirmed native screen-touch events in a Web export. The managed preview browser itself lacked WebGL2. Pinch and three-finger pan are implemented, not verified on hardware. No claim of full clip fidelity, equipment operation, foot locking, 3DS retargeting or device frame rate.
 
 The separate owner-only Site successfully deployed 2c2e866105c3ecf2efd17aff6a5b2a55e9bd05d3, deployment appgdep_6b14f131bf648191974f131ca4205087. Verified packaged build before deployment. Owner-session end-to-end retrieval on the Galaxy remains pending.
+
+## CP029 native gait baseline
+Godot 4.7.2 instantiated the actual CP028 exported PCK. The inventory again reported one mesh, 21 bones and 573 clips. Sampled each foot 120 times per cycle with AnimationPlayer.seek and native skeleton transforms. Each foot yielded 29 adjacent low-height sample intervals. Both endpoints of each interval were within that foot's lowest quartile. Total horizontal foot-joint path in stationary actor space, in source units:
+
+| Clip | Cycle | Right | Left |
+|---|---:|---:|---:|
+| Walk | 1.12 s | 0.341 | 0.367 |
+| Run | 0.76 s | 0.954 | 0.936 |
+
+These are joint paths, not sole contact or gameplay slip distances. Measure against a ground plane with controller displacement, calibrated scale and animation time before accepting foot locking. The exported preview was unchanged.
