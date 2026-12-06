@@ -37,46 +37,74 @@ function meshNormals(p){const n=[];for(let i=0;i<p.length;i+=9){
  const N=[b*f-c*e,c*d-a*f,a*e-b*d],L=Math.hypot(...N)||1;
  for(let q=0;q<3;q++)n.push(...N.map(v=>snap(v/L)));
  }return n;}
-const model=props.models.bush,b0=fromModel(model),h=Math.max(...model.p.map(p=>p[1]));
-const trial=structuredClone(model);
-trial.p=trial.p.map(([x,y,z])=>{
- // Ground anchor never moves. Upper lobes stay put in plan while the
- // old flattened shoulders rise and round outward into a tall lower skirt.
- const u=Math.max(0,y)/h,wx=1+.085*Math.sin(Math.PI*u),wz=(.72+.095*Math.sin(Math.PI*u));
- const Y=y<0?y:y+.36*Math.pow(u,.82);
- return [x*wx,Y,z*wz];
-});
-// Shaped leaf blades emerging out of the existing foliage. Shorter new
-// growth sits high; longer leaves sweep over the rim in irregular bands.
-const bush=fromModel(trial);
-const skins=[[[.20,.37,.079],[.39,.55,.13]],[[.24,.41,.085],[.45,.61,.155]],[[.25,.40,.076],[.48,.62,.17]]];
-function blade(a,root,y,L,W,rise,sweep,palette){
- const pa=[],co=[];
- const rows=[[0,.24],[.22,.75],[.49,1],[.73,.72],[.9,.34],[1,0]];
- const point=(t,w,v)=>{
-  const r=root+L*t,b=a+sweep*t;
-  return [r*Math.cos(b)-Math.sin(b)*W*w*v,
-   y+rise*t+.038*Math.sin(Math.PI*t)+.021*(1-Math.abs(v))*Math.sin(Math.PI*t),
-   r*Math.sin(b)+Math.cos(b)*W*w*v];
- };
- const color=(t,v)=>{
-  const [dark,light]=palette,m=(v===0?.69:v<0?.34:.46)+.19*t;
-  return dark.map((d,k)=>snap(d+(light[k]-d)*m));
- };
- const v=(row,k)=>[point(...rows[row],k),color(rows[row][0],k)];
- const face=(...tri)=>{for(const [p,c] of tri){pa.push(...p.map(snap));co.push(...c);}};
- for(let i=0;i<rows.length-1;i++)for(const k of [-1,0]){
-  face(v(i,k),v(i,k+1),v(i+1,k+1));
-  if(i<rows.length-2)face(v(i,k),v(i+1,k+1),v(i+1,k));
+const model=props.models.bush,b0=fromModel(model);
+const [bushX,bushZ,bushSize]=props.sources.bush;
+// Read the exact 16x16 source crop during build. Dark areas inside the
+// silhouette are gaps/shading between lobes, not missing plant material.
+const stamp=JSON.parse(execFileSync('python',['-c',
+ 'from PIL import Image; import sys,json; f,x,z,w=sys.argv[1:]; x,z,w=map(int,(x,z,w)); a=Image.open(f).convert("RGB").crop((x,z,x+w,z+w)); print(json.dumps(list(a.getdata())))',
+ site+'world/overworld-light.png',bushX,bushZ,bushSize],{encoding:'utf8'}));
+function spriteBush(){
+ const n=64,cx=8,cz=8.5,px=(x,z)=>stamp[Math.max(0,Math.min(15,z))*16+Math.max(0,Math.min(15,x))];
+ const tau=Math.PI*2,angles=Array.from({length:n},(_,k)=>k*tau/n);
+ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+ const raw=angles.map(a=>{
+  let last=0;
+  for(let r=.25;r<12;r+=.10){
+   const x=Math.floor(cx+r*Math.cos(a)),z=Math.floor(cz+r*Math.sin(a));
+   if(x>=0&&x<16&&z>=0&&z<16&&px(x,z)[1]>85)last=r;
+  }
+  return last;
+ });
+ const edge=angles.map((_,k)=>[-3,-2,-1,0,1,2,3].reduce((v,d)=>v+(4-Math.abs(d))*raw[(k+d+n)%n],0)/16/16);
+ // Centers of the four directional leaf masses, traced in sprite pixels.
+ // Opposite backs are inferred, but take their bearings from the same motif.
+ const leaves=[[4.5,6],[11.5,6],[4.5,10.2],[11.5,10.2]].map(([x,z])=>Math.atan2(z-cz,x-cx));
+ const p=[],f=[],c=[];
+ function add(x,y,z,r,a,t,lobe){
+  const u=cx+Math.cos(a)*r*16,v=cz+Math.sin(a)*r*16;
+  // A one-pixel-wide filter preserves the broad green and shadow pattern
+  // while avoiding a checkerboard of jagged pixel edges on rotating faces.
+  let ink=0,sum=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+   const sx=Math.floor(u)+i,sz=Math.floor(v)+j;
+   const q=px(sx,sz),w=Math.exp(-.85*((u-sx-.5)**2+(v-sz-.5)**2));
+   ink+=w*(q[1]>140?1:q[1]>85?.55:0);sum+=w;
+  }
+  const q=ink/sum,lit=clamp(.01+.82*q+.13*t+.18*lobe);
+  const color=[22+56*lit,50+114*lit,29+48*lit];
+  p.push([x,y,z]);c.push(color.map(Math.round));
  }
- bush.p.push(...pa);bush.c.push(...co);bush.n.push(...meshNormals(pa));
-}
-for(const [row,count,root,y,L,w,rise] of [[0,8,.27,.25,.29,.085,-.09],[1,7,.23,.43,.28,.083,.007],[2,5,.145,.58,.24,.075,.11],[3,3,.068,.66,.159,.065,.148]]){
- for(let i=0;i<count;i++){
-  const q=row*11+i,a=Math.PI*2*i/count+row*.59+Math.sin(q*4.3)*.13;
-  blade(a,root,y+.021*Math.cos(q*4),L*(1+.14*Math.sin(q*2.3)),w*(1+.13*Math.cos(q*6.7)),rise+.031*Math.sin(q*5.6),.17*Math.cos(q*2.8),skins[(row+i)%skins.length]);
+ // One skin from the ground contact through the rounded shoulder and
+ // projecting lip, then back to the taller central leaf. No separate blades.
+ const rings=[
+  [.63,-.03,0,0],[.78,.015,.03,0],[.89,.095,.05,.025],[.99,.191,.07,.055],
+  [.99,.283,.10,.072],[.90,.374,.12,.13],[.78,.469,.13,.15],[.63,.561,.105,.13],
+  [.49,.625,.071,.09],[.34,.679,.04,.065],[.22,.753,.017,.023],[.11,.785,.005,.006]
+ ];
+ for(const [j,[rad,y,push,relief]] of rings.entries())for(const [k,a] of angles.entries()){
+  const lobe=Math.max(...leaves.map(b=>Math.pow(Math.max(0,Math.cos(a-b)),35)));
+  const r=rad*(.61*edge[k]+.39*.47)+push*(lobe-.28);
+  const t=j/(rings.length-1),rise=relief*(lobe-.29);
+  add(r*Math.cos(a),y+rise,r*Math.sin(a),r,a,t,lobe);
  }
+ for(let j=0;j<rings.length-1;j++)for(let k=0;k<n;k++){
+  const a=j*n+k,b=j*n+(k+1)%n;f.push([a,a+n,b+n],[a,b+n,b]);
+ }
+ const ground=p.length;add(0,-.03,0,0,0,0,0);
+ const top=p.length;add(0,.795,0,0,0,1,1);
+ const end=(rings.length-1)*n;
+ for(let k=0;k<n;k++){const next=(k+1)%n;f.push([ground,k,next],[top,end+next,end+k]);}
+ // The cached in-game normal builder expects consistently wound indexed faces.
+ const edges=new Map();
+ for(const face of f)for(let k=0;k<3;k++){
+  const a=face[k],b=face[(k+1)%3],key=[Math.min(a,b),Math.max(a,b)].join(':');
+  const [count,balance]=edges.get(key)??[0,0];edges.set(key,[count+1,balance+Math.sign(a-b)]);
+ }
+ assert([...edges.values()].every(([n,b])=>n===2&&b===0),'closed single mesh');
+ return {p,f,c,mat:model.mat};
 }
+const bush=fromModel(spriteBush());
 const cfg={posts:[[-20,-13],[-4,-13],[12,-13]],rails:[[[-20,-13],[-4,-13]],[[-4,-13],[12,-13]]]};
 const fence=which=>emit((v,put)=>kits[which]({ox:0,oz:0},cfg,v,put,null,()=>0).fence());
 const doorParts=data.parts.filter(([name])=>/^west cottage (door|arch frame|timber jamb)$/.test(name));
@@ -135,7 +163,7 @@ const dims=m=>[0,1,2].map(k=>{
 const [tx,tz]=wide.trees[27].find(d=>d[0]===wide.radialOak.placement[0]&&d[1]===wide.radialOak.placement[1]).slice(5);
 const [bx,bz,bw]=props.sources.bush;
 const B={
- bush:{name:'Bush',ref:'Original green bush stamp',note:'Curved leaf tips project from the sides and lift through the crown. The base stays planted at the sprite contact. Compare the side and orbit views for height and leaf spread.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
+ bush:{name:'Bush',ref:'Original green bush stamp',note:'Four broad leaf lobes fan out from the raised center. The outline and light/dark green pattern come from the original stamp; depth is inferred. The foliage is one continuous mesh.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'Keep the source post spacing. The new rail matches the single visible crosspiece in this stamp; the current kit has two rails.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:fence('studioFenceKit')},
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',note:'The original separates the warm arch from darker upright jambs. The study makes the uprights taller, separates the boards and models the little heart and latch visible in the sprite. The existing doorway is untouched.',crop:[189,1890,225,1928],at:[19,31],angle:46,base:door(false),trial:door(true)},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
@@ -148,7 +176,7 @@ for(const k of ['small','large','pile']){
 assert(B.bush.trial.p.length>B.bush.base.p.length);
 assert(dims(bush)[1][1]>.65&&dims(bush)[1][0]===dims(b0)[1][0]);
 assert(dims(bush)[1][1]>.78);
-assert(Math.max(...bush.p.filter((_,i)=>i%3===2))>.49);
+assert(Math.max(...bush.p.filter((_,i)=>i%3===2))>.43);
 assert(B.fence.trial.p.length<B.fence.base.p.length);
 assert(B.door.trial.p.length>B.door.base.p.length);
 for(let i=0;i<tree.p.length;i+=3)if(tree.p[i+1]<=1.9)assert.deepEqual(treeTrial.p.slice(i,i+3),tree.p.slice(i,i+3));

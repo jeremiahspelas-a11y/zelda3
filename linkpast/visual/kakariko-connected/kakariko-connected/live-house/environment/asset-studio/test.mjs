@@ -15,7 +15,7 @@ const h=m=>m[1][1]-m[1][0],bush=data.bush;
 assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
 assert(bush.trialDim[1][1]>.78,'lifted crown');
-assert(G('bush').trial.p.length-G('bush').base.p.length===23*18*9,'23 folded, tapered leaves');
+assert.equal(G('bush').trial.p.length, 2*12*64*9,'closed ring shell, no separate blades');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
