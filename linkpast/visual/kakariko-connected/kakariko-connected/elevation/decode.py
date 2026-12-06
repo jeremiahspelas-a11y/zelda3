@@ -9,16 +9,16 @@ def compiler(source,rom):
     R=util.load_rom(str(rom));s=io.StringIO();extract_resources.print_map32_to_map16(s)
     map16=[list(map(int,re.findall(r'\d+',l)[1:])) for l in s.getvalue().splitlines()]
     map8=R.get_words(0x8f8000,3752*4);attr=R.get_bytes(0x8e9459,512)
-    def read(id):
+    def read(id, *, words=False):
         hi=util.decomp(R.get_24(0x82f94d+3*id),R.get_byte,True)
         lo=util.decomp(R.get_24(0x82fb2d+3*id),R.get_byte,True)
         assert len(hi)>=256 and len(lo)>=256
-        tiles=bytearray(4096)
+        tiles=[0]*4096 if words else bytearray(4096)
         for m,(h,l) in enumerate(zip(hi[:256],lo[:256])):
             for k,j in enumerate(map16[(h<<8)+l]):
                 for q,w in enumerate(map8[4*j:4*j+4]):
                     x=4*(m%16)+2*(k%2)+q%2;y=4*(m//16)+2*(k//2)+q//2
-                    tiles[y*64+x]=attr[w&511]
+                    tiles[y*64+x]=w if words else attr[w&511]
         return tiles
     return read
 

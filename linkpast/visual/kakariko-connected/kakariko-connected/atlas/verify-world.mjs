@@ -37,7 +37,7 @@ for(const [world,first,count,native] of [['light',0,200,14],['dark',64,185,3]]){
  }
  for(const t of m.travel)assert.ok(t.xy.every(v=>v>=0&&v<4096),JSON.stringify(t));
  if(first===0){
-  assert.equal(m.matchedKakarikoCrops,12);
+  assert.equal(m.matchedKakarikoCrops,regional.screens.length);
   for(const trail of regional.trails){
    const X=(trail.seam[0]+32)*16;const Y=(trail.seam[1]+128)*16;
    assert.ok(m.edges.some(([a,b,x,y,u,v])=>((a===trail.a&&b===trail.b)||(a===trail.b&&b===trail.a))&&X>=x&&X<=u&&Y>=y&&Y<=v),JSON.stringify(trail));

@@ -10,6 +10,7 @@
   const H=(parent,tag,cls,label,id)=>{
    const el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;if(id)el.id=id;parent.append(el);return el;
   };
+  const ATLAS_PX=ATLAS.size.map(x=>x*ATLAS.pixelsPerUnit);
   const head=H(spriteAtlas,'div','atlas-head'),label=H(head,'div');
   H(label,'strong','','Combined sprite map');H(label,'small','','Original Kakariko region · north is up');
   H(head,'button','','Close map','atlas-close').type='button';
@@ -17,8 +18,9 @@
   const marks=H(controls,'button','','Trail markers: on','atlas-marks');marks.type='button';marks.setAttribute('aria-pressed','true');
   H(controls,'button','','Overlay on terrain','atlas-preview').type='button';
   const scroller=H(spriteAtlas,'div','atlas-scroll'),frame=H(scroller,'div','atlas-frame');
-  const img=H(frame,'img');img.alt='Twelve original Kakariko and neighboring overworld screens in their original layout';img.src=dataRoot+ATLAS.image;
-  const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 1536 2048');svg.setAttribute('aria-label','Aligned screen borders and playable trails');frame.append(svg);
+  frame.style.aspectRatio=ATLAS_PX.join(' / ');
+  const img=H(frame,'img');img.alt='Kakariko and neighboring overworld screens in their original layout';img.src=dataRoot+ATLAS.image;
+  const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 '+ATLAS_PX.join(' '));svg.setAttribute('aria-label','Aligned screen borders and playable trails');frame.append(svg);
   const E=(name,attrs={})=>{
    const el=document.createElementNS(svgNS,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;
   };
@@ -33,7 +35,7 @@
    const [x,y]=atlasPoint(...t.seam), side=t.d==='n'||t.d==='s';
    E('line',{x1:x-(side?35:0),x2:x+(side?35:0),y1:y-(side?0:35),y2:y+(side?0:35),class:'atlas-gate'});
    const b=document.createElement('button');b.type='button';b.className='atlas-trail';
-   b.style.left=(x/15.36)+'%';b.style.top=(y/20.48)+'%';
+   b.style.left=(x*100/ATLAS_PX[0])+'%';b.style.top=(y*100/ATLAS_PX[1])+'%';
    const tag=t.b===16?(t.id.endsWith('-1')?' · east path':' · west path'):'';
    b.title='Start at '+(names[t.b]??'trail')+tag;b.setAttribute('aria-label',b.title);
    b.textContent='↔';b.onclick=()=>{spriteAtlas.close();openTrail(t.id);};spriteAtlas.querySelector('.atlas-frame').append(b);

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kakariko tree atlas</title>
+<style>
+:root{color-scheme:dark;background:#142119;color:#f0e7c9;font:16px system-ui,sans-serif}*{box-sizing:border-box}
+main{width:min(100%,660px);margin:auto;padding:14px}
+h1{font-size:1.36rem;margin:.18em 0 .35em}
+p{margin:.36em 0 .68em;font-size:.88rem;color:#e4d8b8}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:10px}
+button,select,a{font:inherit;background:#253d2e;color:#fff4cf;border:1px solid #657657;border-radius:8px;padding:9px 10px;min-height:42px}a{text-decoration:none}button[aria-pressed=true]{background:#496640}
+svg{display:block;width:100%;aspect-ratio:3/4;border:1px solid #4d624e;border-radius:7px;max-height:78vh;background:#0d1710}
+circle{stroke:#3b2419;stroke-width:2}.oak{fill:#ffda63}.cherry{fill:#ffb4df}.sapling{fill:#aaf675}
+#atlas.hide circle{display:none}
+</style>
+<main>
+<h1>Kakariko tree atlas</h1>
+<p id="summary">Original sprite map and 3D trunk positions</p>
+<div class="actions">
+ <button type="button" id="toggle" aria-pressed="true">Tree markers: on</button>
+ <select id="zone" aria-label="Zoom to area"><option value="all">Whole region</option></select>
+ <a href="../?canopy=1">View 3D canopy</a>
+ <a href="../?play=grove-loop">Walk the Grove loop</a>
+</div>
+<svg id="atlas" viewBox="0 0 1536 2048" role="img" aria-label="Original sprite map with an overlay of placed tree trunks">
+ <image href="../world/kakariko-combined.png" width="1536" height="2048"></image>
+</svg>
+</main>
+<script>
+const atlas=document.querySelector('#atlas'),zone=document.querySelector('#zone'),summary=document.querySelector('#summary'),toggle=document.querySelector('#toggle');
+const forest=__FOREST__, regions=__REGIONS__;
+const px=forest.markerSize;const img=atlas.querySelector('image');img.setAttribute('width',px[0]);img.setAttribute('height',px[1]);
+const [ox,oz]=forest.markerOrigin, scale=forest.markerScale;
+for(const [id,x,z,k] of forest.trees){
+ const mark=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ Object.entries({cx:(x-ox)*scale,cy:(z-oz)*scale,r:k==='oak'?5:6,class:k}).forEach(([a,v])=>mark.setAttribute(a,v));
+ atlas.append(mark);
+}
+for(const region of regions){const option=new Option(region.name+' · '+region.id,region.id);zone.add(option);}
+function show(){
+ const region=regions.find(r=>r.id===Number(zone.value));
+ const full=region==null;
+ atlas.setAttribute('viewBox', full?'0 0 '+px.join(' '):region.rect.join(' '));
+ atlas.style.aspectRatio=full?px.join(' / '):'1';
+ summary.textContent=full?
+ forest.trees.length+' trunks: '+forest.types.oak+' large green, '+forest.types.cherry+' flowering, '+forest.types.sapling+' small green.':
+ (forest.counts[region.id]??0)+' trunks in '+region.name+'.';
+}
+zone.onchange=show;show();
+toggle.onclick=()=>{
+ const on=!atlas.classList.toggle('hide');
+ toggle.textContent='Tree markers: '+(on?'on':'off');toggle.setAttribute('aria-pressed',on);
+};
+</script>
+</html>

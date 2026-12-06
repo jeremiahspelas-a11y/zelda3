@@ -3,12 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 python kakariko-connected/live-house/patch.py
+python kakariko-connected/live-house/shader-smoke.py
 node kakariko-connected/atlas/verify-world.mjs
 node kakariko-connected/live-house/edge-test.mjs
 node kakariko-connected/live-house/test.mjs
+node kakariko-connected/live-house/collision/test.mjs
+node kakariko-connected/live-house/well/test.mjs
 node --test kakariko-connected/live-house/rom_music/test.mjs
 node kakariko-connected/live-house/combat/test.mjs
 node young-link-import/web/equipment-test.mjs
 node young-link-import/web/actor-smoke.mjs
 node kakariko-connected/live-house/environment/village-trees-test.mjs
+python kakariko-connected/release/production-gate.py --board
 printf '\nData and movement gates passed. Inspect the changed module in browser and approve the appearance before publishing.\n'

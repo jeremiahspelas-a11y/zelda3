@@ -87,7 +87,7 @@ def apply_quarry(s,out):
     one(' let heldSmithyLedge=null;', ' function smithyHeight(x,z){return z===0?eastHeight(x,0):quarryGrade(x,z,smithyTerrainBeforeQuarry(x,z));}\n let heldSmithyLedge=null;')
     one('if(s.type===\'area\'&&(s.id===16',"""if(s.type==='area'&&(s.id===26||s.id===34)){emitQuarryGround(s,v,put,MAZE_PIXELS?29:32);}
   else if(s.type==='area'&&(s.id===16""")
-    one("if(!hard(tile(s,x,z),false))return [];","if(!hard(tile(s,x,z),false)||quarryInterior(x,z))return [];")
+
     one("  function lowShrub(x,z){","  function lowShrub(x,z){\n   if(quarryInterior(x,z))return;")
     one("for(const [i,j] of config.stumps){\n    const [x,z]=local(i,j),y=sample(x,z);","for(const [i,j] of config.stumps){\n    const [x,z]=local(i,j),y=sample(x,z);if(quarryInterior(x,z))continue;")
     # Block the new rim conservatively with the same outline as the renderer.

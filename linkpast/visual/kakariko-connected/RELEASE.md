@@ -1,11 +1,9 @@
-# Latest owner-only playtest: N64 equipment and clean launch
+# Light World checkpoint: Western Well
 
-[Play Kakariko](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=village)
+Owner-only playtest: [Western Well](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=well) and [production board](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/production/). Press A at the mouth. Head around the rock on the left to the raised shelf; the pool and east stairs lead back out. Chest progress persists within the same browser profile.
 
-- Private Site source 886a1ce62e8004c26fc1b156f6cd668308059b75; deployment appgdep_6b14fa34e0a481919e279b1c3b5d427a succeeded.
-- Opens directly in Kakariko, with no practice target, intro helper, or drill counters. An old practice link now starts in Kakariko too. Optional sparring can still be started from Pause.
-- The original N64 Deku Shield is on the back when stowed and on the right arm when armed or guarding. The original scabbard remains on the back, only the original sheathed hilt is hidden while the sword is in the left hand. No duplicate gear.
-- The blade in hand is the original N64 chest-reward Kokiri Sword mesh, not the separately authored handheld display list. See [source and fit details](young-link-import/web/GEAR.md). The user's Drive archive is still inaccessible.
-- Added four original OoT sound-library captures for draw, stow, shield raise and lower. The original SNES sword swish, confirmed shield block, and soundtrack are retained.
-- Verified both equipped and stowed placements with the real GLB and Three.js mixer, and visually checked both poses and the clean launch in Chrome. Audio routing and input states were tested, not Android hardware.
-- No ROM, extracted assets, or audio binaries in the public GitHub branch.
+- Private deployment: `appgdep_6b150a8fdaa881918d7e676b9a30033e`, private source `55d496b230ab1b4f630e3ff7ed605050f75b74f3`; no ROM, assets, build files or private lockfile in this GitHub update.
+- Source checkpoint covers the intermediate forest and map work, including 13 Light World screens, 14 tested two-way trails, 416 registered tree anchors, the Terrace loop, the protected production gate and the Western Well gameplay slice.
+- Room 47 uses native drop 128 and exit 57, both collision layers, reusable shaders and the same proportioned Link. Three original 20-rupee chests save wallet and claimed state atomically. The special bomb chest and bomb-gated Heart Piece are not wired.
+- Verified: GLES2 shader compile/link, source/collision registration, full map crossings, desktop browser mouth and interior render, integrated drop/action/chest mesh change/walk/return, fresh-context save and no double award, and the pinned actor tests. Native Android handset performance is not verified.
+- Next: complete Well item progression or open Northern Pond → Sanctuary Grounds using the registered openings; keep Dark World reference-only. See [GitHub coordination](ORCHESTRATION.md) for ownership, branch safety and handoff.

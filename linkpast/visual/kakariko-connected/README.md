@@ -9,7 +9,9 @@ This is the source-only continuation of the Kakariko playtest on the existing `a
 
 ## Recover and run
 
-1. In the existing owner-only workspace, keep `kakariko-reference/private-site`, the unmodified `kakariko-connected/live-house/baseline.html` and the locally generated references used by it. Do not replace the baseline with a generated `dist` file. A public checkout alone is deliberately not a complete game.
+1. In the existing owner-only workspace, keep `kakariko-reference/private-site`, the unmodified `kakariko-connected/live-house/baseline.html` and the locally generated references used by it (including the private production lockfile). Do not replace the baseline with a generated `dist` file. A public checkout alone is deliberately not a complete game.
 2. Overlay the `kakariko-connected` and `young-link-import` directories here into that workspace. Keep the owner's Young Link source at `young-link-import/source/oot-22deba2f42229ddd.glb`; the integration verifies its exact SHA-256. The `atlas/README.md` and `SPATIAL-INTERIORS.md` document regenerating world inputs from an authorized local copy.
-3. Generate the private [ROM soundtrack](kakariko-connected/live-house/rom_music/README.md) from the owner’s ROM. From the workspace root run `bash kakariko-connected/live-house/check-module.sh`. Serve the private Site's `dist` over local HTTP and test `/connected-village/?play=lake`. Test Android touch on hardware before making device-performance claims.
+3. Generate the private [ROM soundtrack](kakariko-connected/live-house/rom_music/README.md) from the owner’s ROM. From the workspace root run `bash kakariko-connected/live-house/check-module.sh`. Serve the private Site's `dist` over local HTTP and test `/connected-village/?play=well`. Test Android touch on hardware before making device-performance claims.
 4. Publish only the owner-only Site. Historical experimental rigs and the current Game and Godot checkpoints are separate; do not restore a prototype as the current actor.
+
+Read [the coordination handoff](ORCHESTRATION.md) before taking over shared work. The owner-only [production board](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/production/) records scope and coverage.

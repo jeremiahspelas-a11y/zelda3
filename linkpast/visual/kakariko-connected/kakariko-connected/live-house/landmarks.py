@@ -4,12 +4,12 @@ from PIL import Image
 import json
 def landmarks(root,atlas=None):
  def pix(i):
-  return np.asarray(Image.open((atlas if i in (18,26) and atlas else root)/f'a{i}.png').convert('RGB')).astype('int32')
+  return np.asarray(Image.open((atlas if i in (18,26,42) and atlas else root)/f'a{i}.png').convert('RGB')).astype('int32')
  src=pix(16); forests={}
  # Original canopy tile: compare interior landmark pixels, ignoring surrounding terrain/palette.
  tl=(119,174)
  taps=[(0,0),(4,0),(12,0),(0,6),(8,8),(12,9),(1,13),(8,17),(13,19),(0,24),(12,24),(6,31)]
- for i in [16,17,34,40,41]+([18,26] if atlas else []):
+ for i in [16,17,34,40,41]+([18,26,42] if atlas else []):
   a=pix(i);hits=np.ones((480,494),dtype=bool)
   for dx,dy in taps:
    hits &= (a[dy:dy+480,dx:dx+494]==src[tl[1]+dy,tl[0]+dx]).all(axis=-1)

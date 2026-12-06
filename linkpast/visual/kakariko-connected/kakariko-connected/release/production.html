@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Hyrule grows · Kakariko build</title>
+<style>
+:root{color-scheme:dark;background:#17231c;color:#f6eccc;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
+body{margin:0} main{width:min(100%,860px);margin:auto;padding:24px 16px 40px}
+header,section{margin:0 0 18px;padding:16px;border:1px solid #56664b;border-radius:13px;background:#223528}
+h1{font-size:clamp(1.55rem,5vw,2.5rem);line-height:1.08;margin:0 0 .4em}h2{font-size:1.18rem;margin:0 0 .45em}
+p{margin:.4em 0;color:#eaddbf}small{color:#c6c9aa}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:9px;margin:12px 0}
+.meter{background:#182b21;border:1px solid #495f47;border-radius:8px;padding:9px}
+.meter b{display:block;font-size:1.44rem;color:#ffe6a0}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}a{text-decoration:none;color:#fff0bc}
+.links a{background:#344b37;border-radius:8px;border:1px solid #667e57;padding:9px 12px}
+details{padding:8px 0;border-bottom:1px solid #465845}details:last-child{border-bottom:0}
+summary{cursor:pointer;font-weight:650}ul,ol{padding-left:1.4em}
+.tag{padding:.12em .4em;border-radius:4px;background:#475538;color:#fff0bc;font-size:.78rem}
+</style>
+<main>
+<header>
+<small>PRIVATE BUILD BOARD · 3D A LINK TO THE PAST</small>
+<h1>How Hyrule grows</h1>
+<p>One connected world, one Link, and one set of rules. Finish a section from entrance to reward before counting it as game progression.</p>
+<div class="meters">
+<div class="meter"><b id="light">–</b>Light World terrain cells playable</div>
+<div class="meter"><b id="dark">–</b>Dark World terrain cells playable</div>
+<div class="meter"><b id="trails">–</b>Two-way trails tested</div>
+<div class="meter"><b id="trees">–</b>Sprite-matched trees</div>
+</div>
+<small>These counts are terrain coverage, not percent of the game finished. Both worlds are mapped as references; interiors, quests, bosses, and saves are separate milestones.</small>
+<div class="links"><a href="../?play=village">Play the village</a><a href="../?play=well">Western Well</a><a href="../?play=grove-loop">Walk the Grove loop</a><a href="../?atlas=world">View the full atlas</a></div>
+</header>
+<section>
+<h2>The five gates for every release</h2>
+<details open><summary>1. Source and placement <span class="tag">automatic</span></summary><p>Register the ROM map crop, tile behavior, and portals on the same coordinates. Locked anchors cannot silently move. Original collision identifies a footprint and movement rule; 3D height is inferred separately.</p></details>
+<details><summary>2. Joins and movement <span class="tag">automatic</span></summary><p>Walk every new connection in both directions. Preserve continuous terrain height, real openings, ledge direction, collision, and return spawns. Test the complete route and also prove the blocked route is still blocked.</p></details>
+<details><summary>3. Character and state <span class="tag">automatic + milestone</span></summary><p>Use the same pinned Young Link rig, dimensions, animations and gear in every area. Check transitions and equipment attachments. The Western Well now tests one-time rupee rewards and persistence. Broader quest flags, inventory, and checkpoint restoration are not implemented yet.</p></details>
+<details><summary>4. Shared art and render <span class="tag">automatic + visual</span></summary><p>Reuse the current tree, cliff, road, house, material and sound kits. Compile the actual terrain shaders, then visually compare the new area to its neighbors and the sprite map. Art cannot quietly replace the collision.</p></details>
+<details><summary>5. Phone playtest and release <span class="tag">manual</span></summary><p>Test loading, touch controls, visibility and frame rate on Android. Keep candidate and stable builds distinct. Record the exact source, tests, known gaps and rollback point. Browser verification is not Android hardware verification.</p></details>
+</section>
+<section>
+<h2>Build order</h2>
+<ol>
+<li><b>Western Well: first Light World slice.</b> The native drop-in, three 20-rupee chests, walking exit, and reward persistence are implemented. Bomb and heart-piece progression still need their own slice.</li>
+<li><b>Connect Northern Pond to Sanctuary Grounds.</b> The reference atlas identifies the native border openings. Pick a real walkable route and prove it works before enabling the rest. Use it to start connecting the opening story route.</li>
+<li><b>Expand by progression.</b> Build the early Light World routes and dungeon loop first, then the remaining regions, Dark World equivalents, and the finale. Each slice must include the mechanics needed to get through it.</li>
+</ol>
+</section>
+<section>
+<h2>What never changes without a deliberate decision</h2>
+<p><b>A Link to the Past</b> is the reference for map layout, entrances, puzzles, progression and sound. <b>Ocarina of Time</b> informs the 3D character, controls and animation. Terrain cannot introduce another Link or override the global controller. Player and quest state belong to the game, not to each scene.</p>
+<p>The browser build stays the playable baseline. The Godot track uses the shared data and acceptance checks; it is not a second attempt at designing the same world.</p>
+</section>
+</main>
+<script>
+const r=__REPORT__;
+for(const [id,value] of Object.entries({light:r.playableLight+' / '+r.atlasLight,dark:'0 / '+r.atlasDark,trails:r.trails,trees:r.trees}))document.getElementById(id).textContent=value;
+</script>
+</html>

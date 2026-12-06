@@ -5,3 +5,19 @@ Reference: the original 1024² village map used by the existing overlay. Inspect
 The shared procedural kit translates the green sprite into a continuous rounded crown with nested raised rings and broad flared buttresses, and the cherry into its own irregular petaled canopy above four visible branches. Cherries are 52% taller, with wider crowns where spacing permits. The model geometry and palette are newly authored; the source pixel maps stay private. The exact existing trunk ground anchors and tree IDs are retained. Village movement uses the existing solid trunk bounds with the new visible trunk vertices, while connected regions keep their authored ROM ground blockers. The forest instance uses the same green shape at lower radial resolution.
 
 Run `node kakariko-connected/live-house/environment/village-trees-test.mjs` to verify retained anchors/IDs, watertight meshes, cherry growth, a thicker green trunk silhouette than cherry, visible trunk collision, and crown spacing.
+
+## Collision-led sculpt and layout
+
+The green profile now has a wide ground flare with separate root lobes, a low inward pinch, a large second swell, a narrow upper neck, and exposed branches leading into the crown. The cherry profile and branch silhouette are unchanged. Compact distant greenery keeps the same shape with fewer loops. Shared forest collision honors native 0x27, a solid hookshot-compatible surface, rather than letting walkers through those tiles.
+
+Matched 39 green tree bases by exact sprite samples and native obstructing cells. The remaining 16 have clipped, hidden, or uncertain anchors and kept their previous positions and conservative original colliders rather than guessing. The base follows 3D terrain while the north/south/east/west plan position comes from the registered ROM. Neighbor tree spacing reserves the original route throats. Native tile rectangles are merged in horizontal runs for runtime movement.
+
+## Full 12-screen forest registration
+
+This replaces the earlier matched/fallback split. There are 396 in-bounds anchors: 381 large green trees, 13 flowering trees and 2 green saplings. The detector expands native tile words across the combined atlas, checks palette-independent sprites with the exact horizontal flip flags, recognizes the alternate overlapping row, and suppresses weaker half-tile votes. It compares every atlas crop to its registered hash. The 19 residual fragments belong to trees with centers outside this 12-screen playable region and are not added as floating or inaccessible instances. The combined comparison and the lightweight forest map use the same anchor records as the 3D renderer.
+
+Position is never randomized. Coordinate-seeded height, crown spread, bark tone, lean and twist choose from the same sculpted family with deterministic variants. Lower-detail families are reused in connected chunks. Native blocking cells form the playable forest footprint; the town build coalesces these into 267 ground-relative collider spans. Gate tests still exercise all 12 two-way trails.
+
+## Shared canopy and Terrace extension
+
+Screen 50 adds 20 native green anchors (416 total) without changing any existing center. 732 large-oak pairs interlock on the registered source. Each pair is confirmed by samples through the original upper foliage tiles, not simply by proximity. The 3D crowns ease toward only those neighbors; the trunk mesh, collision mask and disconnected clearings are unchanged. The canopy inspector is at `?canopy=1`, the new playable connector at `?play=grove-loop`.

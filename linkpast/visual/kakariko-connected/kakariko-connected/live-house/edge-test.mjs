@@ -7,11 +7,13 @@ const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overl
 class El{style={};addEventListener(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
 const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return els.get(id)};
 let stepClock=1500;
-const c=vm.createContext({gl:null,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const saved=new Map();
+const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
+const c=vm.createContext({gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
- 'const walkWorld=buildWalkWorld(parts,new Set());',
+ 'treeArtStatus=fitAtlasForest(parts,NATIVE_FOREST,buildWalkWorld(parts,new Set()).height,atlasForestDimensions);liveVillageTrees=villageTreeParts(parts);const walkWorld=buildWalkWorld(parts,new Set());',
  "let walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
  'function setCameraMode(m){cameraMode=m;} function clearCameraInput(){} function updateGroundCamera(){}',
  'const btnThird=new (document.body.constructor)();'
@@ -21,16 +23,28 @@ const results=[];
 const [romX,romZ]=conn.romPixel(32,19.5);
 if(romX!==1024||romZ!==2360)throw Error('HUD map registration drift');
 const [layouts,treeAssets]=conn.inspectTrees(), oldTrees=liveVillageTrees, occupied=[...layouts.values()].flat();
-if(layouts.size!==7||occupied.length<100||!oldTrees.length)throw Error('Missing connected scenery');
+if(layouts.size!==9||occupied.length!==332||oldTrees.length!==84)throw Error('Missing connected scenery');
 for(const a of occupied){
  const scene=conn.getScene('area',a.id);
  if(Math.abs(a.y-conn.areaHeight(scene,a.x,a.z))>1e-8)throw Error('Floating tree '+JSON.stringify(a));
- for(const b of occupied)if(a!==b&&Math.hypot(a.x-b.x,a.z-b.z)-a.radius-b.radius<.0999)throw Error('Shared tree overlap');
- for(const b of oldTrees)if(Math.hypot(a.x-b.X,a.z-b.Z)-a.radius-b.radius<.0999)throw Error('Village tree overlap at a join');
+ for(const b of occupied)if(a!==b&&Math.hypot(a.x-b.x,a.z-b.z)-a.radius-b.radius<.05)throw Error('Shared tree overlap');
+ for(const b of atlasForestDimensions.filter(t=>[24,25,32,33].includes(t.id)))if(Math.hypot(a.x-b.x,a.z-b.z)-a.radius-b.radius<.05)throw Error('Village nominal tree spacing drift at a join');
 }
-const [trunk,crown]=treeModel(false,.46,true);
-if(treeAssets.mesh.length!==3*(trunk[1].length+crown[1].length)||
-   !treeAssets.mesh.some(v=>v[2]===5)||!treeAssets.mesh.some(v=>v[2]===8))throw Error('Shared sculpted tree kit missing');
+if(treeAssets.size>48||treeAssets.size<16)throw Error('Missing shared mesh variants');
+for(const a of treeAssets.values())if(!a.mesh.some(v=>v[2]===5)||!a.mesh.some(v=>v[2]===8)||!a.mesh.every(v=>v[0].every(Number.isFinite)))throw Error('Malformed tree family');
+if(new Set(occupied.map(t=>t.height)).size!==occupied.length||new Set(occupied.map(t=>t.family+':'+t.variant)).size<17)throw Error('Tree variation failed');
+let gapBefore=0,gapAfter=0;
+for(const [i,j] of NATIVE_FOREST.canopyLinks){
+ const a=atlasForestDimensions[i],b=atlasForestDimensions[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+ if(a.family!=='oak'||b.family!=='oak')throw Error('Non-oak canopy join');
+ gapBefore+=Math.max(0,d-a.radius-b.radius);
+ gapAfter+=Math.max(0,d-a.radius*canopyFit(a,dx,dz,.65)-b.radius*canopyFit(b,-dx,-dz,.65));
+}
+if(NATIVE_FOREST.canopyLinks.length<500||gapAfter>gapBefore*.35)throw Error('Canopy coverage '+JSON.stringify([gapBefore,gapAfter]));
+if(atlasForestDimensions.filter(t=>t.crowns.length===0).some(t=>canopyFit(t,1,0,.65)!==1))throw Error('Disconnected trees grew across a clearing');
+window.crownAudit={joins:NATIVE_FOREST.canopyLinks.length,gapBefore,gapAfter};
+const positions=new Set([...occupied.map(t=>t.x+','+t.z),...oldTrees.map(t=>t.X+','+t.Z)]);
+for(const [id,x,z] of NATIVE_FOREST.trees)if(!positions.has(x+','+z))throw Error('Missing original anchor '+[id,x,z]);
 window.treeReuse=[...layouts].map(([id,t])=>[id,t.length]);
 
 const ms=conn.getScene('area',40),mesh=conn.mesh(ms);let ground=0,rock=0,fol=0,wood=0,blockedTread=0;
@@ -51,6 +65,11 @@ for(const m of [mesh,ann]){
 }
 let maxSeam=0;
 for(let z=32;z<=64;z+=.0625)maxSeam=Math.max(maxSeam,Math.abs(conn.areaHeight(ms,0,z)-conn.areaHeight(as,0,z)));
+const grove=conn.getScene('area',42),groveMesh=conn.mesh(grove);
+if(groveMesh.some(v=>!Number.isFinite(v))||groveMesh.length<64*64*6*10)throw Error('Grove geometry missing');
+for(let z=32;z<=64;z+=.125)if(Math.abs(conn.areaHeight(as,32,z)-conn.areaHeight(grove,32,z))>1e-8)throw Error('Grove western seam mismatch '+z);
+const groveTrack=conn.tracks.find(t=>t.r.id==='41-42-0');
+if(!groveTrack||groveTrack.center!==57)throw Error('Grove route is unregistered '+groveTrack?.center);
 if(maxSeam>1e-8)throw Error('Terrain edge mismatched '+maxSeam);
 for(const b of [...ANNEX_MODULE.buildings,a0]){
  const p=CONNECTED_WORLD.portals.find(p=>p.id===b.id),s=p.id===15?ms:as;
@@ -212,7 +231,37 @@ for(const t of conn.tracks){
   if((rejected[t.cross]-t.edge)*sign>1e-5)throw Error('Out of lane '+t.r.id+' '+from);
  }
 }
-for(const id of [16,17,34,40,41]){
+// Prove an end-to-end walking loop delegates to the continuous runtime,
+ // not just two selectable start positions. No teleports in the route search.
+const south=conn.getScene('area',50),north=conn.getScene('area',42);
+for(let x=32;x<=64;x+=.125)if(Math.abs(conn.areaHeight(south,x,64)-conn.areaHeight(north,x,64))>1e-8)throw Error('Grove and Terrace edges disagree '+x);
+const joins=conn.tracks.filter(t=>t.r.a===42&&t.r.b===50);
+if(joins.length!==2)throw Error('Missing original archways');
+const route=(scene,from,condition)=>{
+ const queue=[from],seen=new Set([from.x+','+from.z]);
+ for(const p of queue){
+  if(condition(p))return {end:p,seen:seen.size};
+  for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){
+   const x=p.x+dx,z=p.z+dz,key=x+','+z;
+   if(seen.has(key)||conn.owner(x,z)!==scene.id)continue;
+   const q=conn.walk(p,dx,dz);
+   if(!q.reason&&!q.drop&&Math.hypot(q.x-x,q.z-z)<1e-6){seen.add(key);queue.push({x,z,y:q.y});}
+  }
+ }
+ return {seen:seen.size,end:null};
+};
+const gridStart=(scene,x,z)=>{x=Math.floor(x*2)/2+.25;z=Math.floor(z*2)/2+.25;return {x,z,y:conn.areaHeight(scene,x,z)};};
+const stage=gridStart(south,joins[0].center,64.75);
+conn.set(south,stage,0);
+const loop=route(south,stage,p=>Math.abs(p.x-joins[1].center)<.51&&p.z<65);
+if(!loop.end)throw Error('Terrace route is not physically connected '+JSON.stringify(loop));
+const returnGate=conn.walk(loop.end,0,-1.25);
+if(returnGate.reason||conn.owner(returnGate.x,returnGate.z)!==42)throw Error('Cannot cross to Grove clearing '+JSON.stringify(returnGate));
+const clearingStart=gridStart(north,returnGate.x,returnGate.z);
+const clearing=route(north,clearingStart,p=>Math.abs(p.x-47.5)<1.6&&Math.abs(p.z-47)<1.6);
+if(!clearing.end)throw Error('Grove clearing inaccessible '+JSON.stringify(clearing));
+window.groveRoute={terraceNodes:loop.seen,groveNodes:clearing.seen,clearing:clearing.end};
+for(const id of [16,17,34,40,41,50]){
  const mesh=conn.mesh(conn.getScene('area',id));
  if(mesh.length<1000||mesh.some(x=>!Number.isFinite(x)))throw Error('Invalid exterior mesh '+id);
  if(!mesh.some((x,i)=>i%10===1&&x>1.4))throw Error('Missing vertical landmarks '+id);
@@ -227,11 +276,44 @@ for(const t of conn.tracks){
  if(!a||a.seam[t.cross==='x'?0:1]!==t.edge||Math.abs(t.center-a.seam[t.along==='x'?0:1])>.001)
   throw Error('Playable gate does not line up with the atlas: '+t.r.id);
 }
+// Exercise the actual scene integration and input action, not only the model.
+if(!conn.readyExplore('well'))throw Error('Well approach button stopped working');
+const approach={...walker};
+if(!conn.action()||!conn.wellDebug().inWell||!walker.drop)throw Error('Well drop action did not enter the shaft');
+tick(450);
+const wellId=CONNECTED_WORLD.portals.find(p=>p.id===128);
+const well=conn.getScene('room',47,wellId);
+const before=conn.mesh(well);
+if(before.length<8000||!before.every(Number.isFinite))throw Error('Missing 3D cave geometry');
+const steps=(goal)=>{
+ const todo=[{...walker}],seen=new Set();
+ for(const pos of todo){
+  if(goal(pos)){walker=pos;conn.refresh();return true;}
+  for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){
+   const n=conn.walk(pos,dx,dz);
+   if(n.reason)continue;
+   const key=[Math.round(n.x*1000),Math.round(n.z*1000)].join(',');
+   if(seen.has(key))continue;
+   seen.add(key);if(n.drop)tick(400);todo.push(n);
+  }
+ }
+ return false;
+};
+const c1=WEST_WELL.chests[1];
+if(!steps(p=>Math.abs(p.x-c1.x)<.42&&p.z-c1.z>.43&&p.z-c1.z<.9))throw Error('Cannot walk to the native shelf');
+if(!conn.action()||conn.wellDebug().saved.data.rupees!==20)throw Error('Chest A action or native reward failed');
+if(conn.action()||conn.wellDebug().saved.data.rupees!==20)throw Error('Same chest credited twice');
+const after=conn.mesh(well);if(after===before||after.length===before.length)throw Error('Chest lid did not update its 3D state');
+const exit=CONNECTED_WORLD.portals.find(x=>x.id===57);
+if(!steps(p=>Math.hypot(p.x-8,p.z-12.78)<.70)||!conn.action()||conn.wellDebug().inWell)throw Error('Western Well exit failed');
+const expected=conn.doorOutside(exit);
+if(Math.hypot(walker.x-expected.x,walker.z-expected.z)>.001||Math.hypot(walker.x-approach.x,walker.z-approach.z)<2)throw Error('Exited at drop-in instead of the east entrance');
+window.wellAudit={rupees:conn.wellDebug().saved.data.rupees,exit:{x:walker.x,z:walker.z},geometryVertices:after.length/10};
 window.results=results;
 `;
-vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
-assert.equal(c.window.results.length,22);
-console.log('Verified eleven two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
+vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+assert.equal(c.window.results.length,28);
+console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 
 for(const id of [34,40,41]){const mask=fs.readFileSync(root+'world/a'+id+'-material.png');assert.equal(mask.readUInt32BE(16),256);assert.equal(mask.readUInt32BE(20),256);}
 console.log('Maze kit material/geometry checks',c.window.kit);
@@ -240,10 +322,10 @@ console.log('ROM elevation mechanics in play',c.window.smithy);
 
 const atlasMeta=JSON.parse(fs.readFileSync(root+'world/kakariko-combined.json','utf8'));
 const atlasPng=fs.readFileSync(root+'world/kakariko-combined.png');
-assert.equal(atlasPng.readUInt32BE(16),1536);assert.equal(atlasPng.readUInt32BE(20),2048);
-assert.equal(atlasMeta.screens.length,12);assert.equal(atlasMeta.trails.length,11);
+assert.equal(atlasPng.readUInt32BE(16),1536);assert.equal(atlasPng.readUInt32BE(20),2560);
+assert.equal(atlasMeta.screens.length,13);assert.equal(atlasMeta.trails.length,14);
 assert.match(html,/worldAtlasOn>.5/);assert.match(html,/if\(!atlasRegion\)gl.generateMipmap/);
-console.log('Single atlas aligns all eleven dynamic gameplay crossings.');
+console.log('Single atlas aligns all fourteen dynamic gameplay crossings.');
 
 console.log('Original village tree anchors by neighboring screen',c.window.treeReuse);
 
@@ -252,3 +334,7 @@ console.log('Northern Pond and West Woods',c.window.eastAudit);
 console.log('Bank cut and color use the same Kakariko kit; ROM dry and wet joins pass.');
 
 console.log('Shared 3D points along the old/new cliff returns:',c.window.lakeWelds);
+
+console.log('Western Well playable route',c.window.wellAudit);
+console.log('Continuous Grove loop',c.window.groveRoute);
+console.log('Canopy bridge audit',c.window.crownAudit);

@@ -1,5 +1,7 @@
 """Use the original Kakariko tree asset everywhere the same native canopy appears."""
 from pathlib import Path
+import json
+from environment.native_trees import native_tree_inventory
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
@@ -52,7 +54,7 @@ def reuse_trees(s,out):
     s=s[:start]+'   drawSharedTrees(s,v);\n'+s[end:]
     # Declare the shared kit at script scope and rebuild only the tree meshes
     # before the normal, static shadow and trunk collision buffers are built.
-    # All part IDs, anchors, building geometry and ROM tile blockers survive.
+    # Preserve non-forest part IDs; replace legacy trees from one atlas raster.
     after=" // V32: split actual sill boxes"
     module=Path(__file__).with_name('environment')/'village-trees.js'
     art=module.read_text()
@@ -61,8 +63,9 @@ def reuse_trees(s,out):
     s=s[:at]+art[start:]+'\n'+s[at:]
     assert s.count(after)==1
     s=s.replace(after,art[:start]+"""
- const treeArtStatus=updateVillageTrees(data.parts);
- const liveVillageTrees=villageTreeParts(data.parts);
+ let treeArtStatus,liveVillageTrees;
+ const NATIVE_FOREST="""+json.dumps(native_tree_inventory(out.parent/'world'),separators=(',',':'))+""";
+ const atlasForestDimensions=forestDimensions(NATIVE_FOREST);
  window.treeArtStatus=()=>({...treeArtStatus,spacing:auditTreeSpacing()});
 """+after,1)
     # Keep per-vertex palette modulation on the solid/sculpted tree's lobes.
@@ -77,4 +80,6 @@ def reuse_trees(s,out):
     a="x=(Math.min(...vx)+Math.max(...vx))/2,z=(Math.min(...vz)+Math.max(...vz))/2;let r=0;"
     assert s.count(a)==1
     s=s.replace(a,"x=p[6]?.[0]??(Math.min(...vx)+Math.max(...vx))/2,z=p[6]?.[2]??(Math.min(...vz)+Math.max(...vz))/2;let r=0;",1)
+    key="p[0]!=='trunk'||q[0]!=='tree canopy'"
+    s=s.replace(key,key+"||!p[2].length||!q[2].length",1)
     return s

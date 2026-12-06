@@ -1,0 +1,21 @@
+#combined-sprite-map .atlas-frame .native-collision-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#combined-sprite-map .native-collision-ink[hidden],#combined-sprite-map .native-legend[hidden],#combined-sprite-map .collision-readout[hidden],#atlas-collision-zoom[hidden]{display:none}
+#combined-sprite-map .atlas-frame.native-zoom{width:max(100%, 840px);max-width:none}
+#combined-sprite-map .native-mode .atlas-trail,#combined-sprite-map .native-mode .atlas-gate,#combined-sprite-map .native-mode .atlas-label{visibility:hidden}
+#combined-sprite-map .collision-readout{padding:7px 14px;display:block;color:#f8eac8;min-height:2.25em}
+#combined-sprite-map .native-legend{padding:8px 14px;border-top:1px solid #657258}
+#combined-sprite-map .native-legend-keys{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px}
+#combined-sprite-map .native-legend-keys span::before{content:'';width:8px;height:8px;display:inline-block;margin-right:4px;background:var(--swatch);border-radius:2px}
+#combined-sprite-map .atlas-controls{flex-wrap:wrap;justify-content:flex-start}
+#combined-sprite-map .atlas-scroll{touch-action:pan-x pan-y pinch-zoom}
+#combined-sprite-map[open]{display:flex;flex-direction:column}
+#combined-sprite-map .atlas-scroll{min-height:0;flex:1 1 auto}
+#combined-sprite-map .atlas-head,#combined-sprite-map .atlas-controls,#combined-sprite-map .native-legend,#combined-sprite-map .collision-readout{flex:none}
+#combined-sprite-map .atlas-forest-summary{font-size:12px;line-height:1.35;padding:6px 13px;margin:0;color:#f7eac2;background:#263d2d;flex:none}
+#combined-sprite-map .atlas-forest-summary[hidden]{display:none}
+#combined-sprite-map .atlas-forest-layer{display:none;pointer-events:none}
+#combined-sprite-map .show-native-forest .atlas-forest-layer{display:block}
+#combined-sprite-map .atlas-forest-layer circle{fill:#ffe16b;stroke:#372312;stroke-width:1.8}
+#combined-sprite-map .atlas-forest-layer circle[data-family="cherry"]{fill:#ffb2dd}
+#combined-sprite-map .atlas-forest-layer circle[data-family="sapling"]{fill:#b3f37c}
+#combined-sprite-map .show-native-forest .atlas-label{display:none}

@@ -63,6 +63,10 @@ one("#inside,#secret{display:none!important}", "#inside,#secret{display:none!imp
 one("door:nativeHouse.measure(),assistComplete", "door:nativeHouse.measure(),pixels:nativeHouse.pixels(),assistComplete")
 from expand_east import prepare_east,place_east
 s,east=prepare_east(s,out)
+from grove_patch import prepare_grove,finish_grove
+s,grove=prepare_grove(s,out)
+from terrace_patch import prepare_terrace,finish_terrace
+s,terrace=prepare_terrace(s,out)
 from edges_patch import stitch
 s=stitch(s,out.parent/'world')
 from modular_patch import install
@@ -92,5 +96,11 @@ from combat_patch import patch as add_combat
 s=add_combat(s,out)
 from rom_music_patch import add_rom_music
 s=add_rom_music(s,out)
+from collision.patch import register_collision
+s=register_collision(s,out)
+s=finish_grove(s,grove)
+s=finish_terrace(s,terrace)
+from well.patch import install_well
+s=install_well(s,out)
 out.write_text(s)
 print('Patched',out)
