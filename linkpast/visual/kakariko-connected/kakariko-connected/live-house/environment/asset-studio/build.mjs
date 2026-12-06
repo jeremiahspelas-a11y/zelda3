@@ -244,15 +244,35 @@ const doorPalette=[...new Map(doorStamp.filter(c=>doorWood(c)||c[0]===c[2]&&c[1]
  .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
 assert.equal(doorPalette.length,5);
 const [outline,shadow,board,arch,ivory]=doorPalette;
-const doorJoint={x:-.422,z:.079,degrees:90,gap:.012};
+const doorJoint={x:-.462,z:.142,degrees:90,gap:.012,leafFace:.103,trimFace:.104};
 function ovalDoor(){
  // Read the crop as elevations, not depth: the rim has an oval rise,
- // and the leaf is a separate solid recessed into the dark opening.
+ // and the leaf is a separate solid inset one hairline from the jamb.
  const cx=18.5,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5},
  into={rx:9.0,rise:3.6,shoulder:16.6,base:33.5},
- leaf={rx:7.6,rise:2.5,shoulder:17.5,base:33.5-doorJoint.gap/.053};
+ leaf={rx:9-doorJoint.gap/.052,rise:3.6-doorJoint.gap/.053,shoulder:16.6,base:33.5-doorJoint.gap/.053};
  const p=[],c=[],valid=new Set(doorPalette.map(c=>c.join(',')));
- function x(o,y,k){return cx+k*o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2));}
+ function leafEdge(t){
+  const A=into.rx*.052,B=into.rise*.053,ct=Math.cos(t),st=Math.sin(t);
+  const nx=ct/A,ny=st/B,n=Math.hypot(nx,ny),s=doorJoint.gap/n;
+  return [ct*A-s*nx,into.shoulder-(st*B-s*ny)/.053];
+ }
+ function x(o,y,k){
+  if(o===leaf){
+   if(y>=leaf.shoulder)return cx+k*leaf.rx;
+   let lo=0,hi=Math.PI/2;
+   for(let j=0;j<23;j++){
+    const t=(lo+hi)/2;
+    if(leafEdge(t)[1]>y)lo=t;else hi=t;
+   }
+   return cx+k*leafEdge((lo+hi)/2)[0]/.052;
+  }
+  return cx+k*o.rx*Math.sqrt(Math.max(0,1-(Math.max(0,o.shoulder-y)/o.rise)**2));
+ }
+ for(let j=0;j<=16;j++){
+  const t=j*Math.PI/32,[u,v]=leafEdge(t);
+  assert(Math.abs(Math.hypot(into.rx*.052*Math.cos(t)-u,.053*(into.shoulder-v)-into.rise*.053*Math.sin(t))-doorJoint.gap)<1e-9);
+ }
  const stamp=(x,y)=>doorStamp[Math.min(37,Math.max(0,y))*36+Math.min(35,Math.max(0,x))];
  function color(u,v,floor){
   const rgb=stamp(u,v);if(valid.has(rgb.join(',')))return rgb;
@@ -339,29 +359,30 @@ function ovalDoor(){
  }
  box(-.475,.475,-.032,0,-.14,.136,shadow);
  for(const h of hingeY){
-  box(-.553,-.428,h-.051,h+.051,.096,.121,outline);
-  box(-.462,-.423,h-.042,h+.042,.071,.108,outline);
+  box(-.581,-.469,h-.051,h+.051,.102,.128,outline);
+  box(-.477,-.462,h-.042,h+.042,.111,.143,outline);
   pin(h-.051,h-.021,.018,outline);pin(h+.021,h+.051,.018,outline);
   pin(h+.051,h+.056,.013,board);pin(h-.056,h-.051,.013,shadow);
   pin(h-.022,h+.022,.008,shadow);
  }
  const movingStart=p.length;
- const srcY=y=>y<18?y:18+(y-18)*(29.2-18)/(leaf.base-18);
+ const srcY=y=>y<18?15+(y-leafTop)*(3/(18-leafTop)):18+(y-18)*(29.2-18)/(leaf.base-18);
+ const srcX=u=>cx+(u-cx)*(7.6/leaf.rx);
  frontRange(leafTop,leaf.base,bounds(leaf),(u,y)=>{
-  const v=srcY(y),[r,g,b]=stamp(Math.floor(u),Math.floor(v));
-  if(u>15&&u<23&&v>17&&v<23&&r===b&&g-r===8)return .002;
-  if(u>20&&u<25&&v>23&&v<28)return .049;
-  return .021;
- },(u,v)=>color(u,Math.floor(srcY(v)),board));
- frontRange(leafTop,leaf.base,bounds(leaf),()=>-.018,()=>board,true);
+  const v=srcY(y),s=srcX(u),[r,g,b]=stamp(Math.floor(s),Math.floor(v));
+  if(s>15&&s<23&&v>17&&v<23&&r===b&&g-r===8)return .085;
+  if(s>20&&s<25&&v>23&&v<28)return .127;
+  return J.leafFace;
+ },(u,v)=>color(Math.floor(srcX(u+.5)),Math.floor(srcY(v+.5)),board));
+ frontRange(leafTop,leaf.base,bounds(leaf),()=>.059,()=>board,true);
  for(const k of [-1,1]){
   const L=path(leaf,k);
-  for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],.021,-.018,shadow,k>0);
+  for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],J.leafFace,.059,shadow,k>0);
  }
- wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],.021,-.018,shadow);
+ wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],J.leafFace,.059,shadow);
  const leafEnd=p.length;
  for(const h of hingeY){
-  box(-.427,-.298,h-.018,h+.018,.020,.086,outline);
+  box(-.462,-.342,h-.015,h+.015,.101,.147,outline);
   pin(h-.019,h+.019,.018,shadow);
  }
  // Check physical clearance of the door panel from the outer front trim
@@ -373,7 +394,7 @@ function ovalDoor(){
   for(let k=0;k<=18;k++){
    const a=k*Math.PI/36,X=p[i]-J.x,Z=p[i+2]-J.z;
    const px=J.x+X*Math.cos(a)-Z*Math.sin(a),pz=J.z+X*Math.sin(a)+Z*Math.cos(a);
-   assert(pz>.106||Math.abs(px)<=limit+.0002,'swing clears frame');
+   assert(pz>J.trimFace+.015||Math.abs(px)<=limit+.0002,'swing clears frame');
   }
  }
  return {p,c,n:meshNormals(p),movingStart};
@@ -400,7 +421,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The door closes just above its sill. Two pinned hinges share a vertical axis. Open it to see the leaf move independently of the frame.',crop:doorCrop,at:[19,31],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The door sits flush with the frame, with a hairline gap around the sides, arch and sill. The two pins still let it swing a full 90 degrees.',crop:doorCrop,at:[19,31],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
