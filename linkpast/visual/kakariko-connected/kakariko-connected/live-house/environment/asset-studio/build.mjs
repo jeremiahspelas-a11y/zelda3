@@ -438,7 +438,9 @@ function ovalDoor(){
   for(const face of [1,-1])for(let band=0;band<3;band++){
    const A=band*Math.PI/6,B=(band+1)*Math.PI/6;
    tris([edgePoint(a,face,A),edgePoint(b,face,A),edgePoint(b,face,B),edgePoint(a,face,B)],
-    paint(face,band),Boolean((k<0)^(face>0)^inside));
+    // Ink only the middle facet of the rounded 90° edge. The broad
+    // surfaces and neighboring bevel shoulders keep their wood paint.
+    band===1?outline:paint(face,band),Boolean((k<0)^(face>0)^inside));
   }
  }
  for(const k of [-1,1]){
@@ -589,7 +591,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The rippled trim is mirrored left to right, without isolated dark marks on the wood. The heart, latch, and working hinges are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'A thin charcoal line follows the beveled corners on both faces. The broad wood surfaces and working door are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
