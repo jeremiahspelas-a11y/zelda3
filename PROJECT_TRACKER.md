@@ -9,3 +9,6 @@
 
 - [x] CP029 — measured both foot joints in native walk and run on the exported actor.
 - [ ] Ground contact — compare a planted sole against world space during actual movement.
+
+- [x] CP030 — inspect animated soles on a moving colliding body in the native Web export.
+- [ ] Identify heel strike and toe-off separately, then compare locomotion correction against this baseline.

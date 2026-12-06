@@ -14,3 +14,13 @@ Godot 4.7.2 instantiated the actual CP028 exported PCK. The inventory again repo
 | Run | 0.76 s | 0.954 | 0.936 |
 
 These are joint paths, not sole contact or gameplay slip distances. Measure against a ground plane with controller displacement, calibrated scale and animation time before accepting foot locking. The exported preview was unchanged.
+
+## CP030 ground-contact lab
+Ran the CP028 packed character with a Godot CharacterBody3D and collision plane. Boot markers use the mean of the lowest 10% of near-rigid foot-weighted vertices at the neutral pose. Height uses 0.945 m and the measured neutral extent. Calibrate forward speed from both feet's backward motion in their lowest height quartile (120 samples). At 60 Hz, integrate horizontal path length in world coordinates over adjacent low intervals, excluding the wrap interval. Height is a stance proxy; this does not identify exact sole contact.
+
+| Clip | Calibrated lab speed | Right / left low-sole path, first measured cycle |
+|---|---:|---:|
+| Walk | 0.280 m/s | 5.55 / 2.31 cm |
+| Run | 1.204 m/s | 8.21 / 7.02 cm |
+
+The Web build reproduced the first-cycle measurements in Chromium 158 with SwiftShader, 800 × 450 touch emulation, and HTTP delivery. Tested touch Run and Pause, inspected the rendered frame. Physical A53 and world gameplay untested. Finite sampling produces slightly different totals on subsequent cycles. Lab speeds are diagnostic values.

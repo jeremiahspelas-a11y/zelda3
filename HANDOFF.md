@@ -11,3 +11,7 @@ The second command uses Playwright and its Chromium, or a browser selected via C
 For the static host, run python pack-wasm.py on a copy of the Web export before packaging. The helper compresses the runtime and enables browser-side streaming decompression. The owner-only inspection is https://godot-character-inspection.justjeremiah.chatgpt.site .
 
 CP029 branch work/godot-gait-audit-029. Reproduce with godot --headless --main-pack /private/path/index.pck --script /absolute/path/to/engineering/godot/gait-audit.gd. Use the CP028 actor inspection PCK. The latest inspected Dot head is c736a01b93ef6ea492f46df6986f72a050b323fe, with private deployment source 7084f274610d22b91941bc970c6cdfaa9a965d7f. Its release records revised actor scale, sword state, sounds, tree forms and camera distance. These are upstream reference observations, not native implementations.
+
+CP030 is work/godot-ground-contact-030. Latest inspected Dot reference 9eadc580ade6e135cf939330d5a77d48b6d91772. Private inspection Site uses /ground.html for the treadmill and / for orbit inspection. Rebuild its second PCK with godot --headless --main-pack PRIVATE/index.pck --script ABS/pack-ground-lab.gd -- ABS/engineering/godot PRIVATE/ground.pck. Set the separate HTML engine config mainPack to ground.pck, set the matching file size and keep args empty. Godot's Web release disables command-line scene overrides. Use the measurements and limitations in TEST_RESULTS.md.
+
+Private deployment appgdep_6b14fb4b0d908191907399a6625a14e3 succeeded for Site source cee921f71c9e92326e727ead3803cbbf9ed7ccb8.
