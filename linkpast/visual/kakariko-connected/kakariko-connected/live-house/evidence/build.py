@@ -65,7 +65,13 @@ def build(root):
     bundle=json.loads(re.search(r'const WIDE_LIGHT=(.*);',(base/'index.html').read_text()).group(1))
     fence=bundle.get('moatFence')
     fence_marks=fence['marks'] if fence else []
-    payload=dict(fenceMarks=fence_marks,annotations=bundle.get('annotations'),eastGarden=bundle.get('eastGarden'),screens=screens,castle=endpoints,opening=[56,10,125,85],tealPixels=int(teal.sum()))
+    route=bundle['eastRoutes']
+    for key,spec in route['fences']['chunks'].items():
+        i=int(key)
+        world=lambda p:[i%8*512+p[0]+4,i//8*512+p[1]+13]
+        fence_marks.extend({'post':world(p)} for p in spec['posts'])
+        fence_marks.extend({'rail':[world(p) for p in pair]} for pair in spec['rails'])
+    payload=dict(fenceScreens=sorted(set([35,36]+list(map(int,route['fences']['chunks'])))),routeFlowers=route['flowers'],fenceMarks=fence_marks,annotations=bundle.get('annotations'),eastGarden=bundle.get('eastGarden'),screens=screens,castle=endpoints,opening=[56,10,125,85],tealPixels=int(teal.sum()))
     (out/'index.html').write_text((HERE/'review.html').read_text().replace('__EVIDENCE__',json.dumps(payload,separators=(',',':')).replace('<','\\u003c')))
     print('64 registered evidence records; 5 Castle doors and early-game barrier; matched dry terrace pixels, Well and Sanctuary links.')
 if __name__=='__main__':

@@ -234,6 +234,17 @@
           "checks": [
             "overworld/oak-collision-test.mjs"
           ]
+        },
+        {
+          "id": "east-boundary-fence",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle",
+          "sprite": "Wooden post tiles and exact rail pairs; north–south returns cross into 36.",
+          "rom": "Paired 0x27 native blockers at post and rail footprints.",
+          "decision": "Use exact Kakariko kit and preserve unconfirmed openings.",
+          "checks": [
+            "overworld/east-routes-test.mjs"
+          ]
         }
       ],
       "region": "Castle East courtyard and garden",
@@ -290,6 +301,74 @@
           "checks": [
             "edge-test.mjs",
             "environment/smithy-props-test.mjs"
+          ]
+        }
+      ]
+    },
+    "20": {
+      "region": "Graveyard and South Bend",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "graveyard-south-fence",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrulian_Cemetery",
+          "sprite": "Alternating post and rail stamps continue into South Bend.",
+          "rom": "Native paired blockers span screens 20 and 21.",
+          "decision": "One world-space fence trace, clipped only by viewport ownership.",
+          "checks": [
+            "overworld/east-routes-test.mjs"
+          ]
+        }
+      ]
+    },
+    "44": {
+      "region": "Uncle’s Estate East",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "uncle-exterior-props",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Link%27s_House",
+          "sprite": "North–south and diagonal fence turns plus flower stamps.",
+          "rom": "Paired 0x27 blockers and passable flower map tiles.",
+          "decision": "Reuse fence and flower kits; no inferred house routes.",
+          "checks": [
+            "overworld/east-routes-test.mjs"
+          ]
+        }
+      ]
+    },
+    "45": {
+      "region": "Eastern Ruins Bridge",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "eastern-stone-crossing",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Eastern_Palace",
+          "sprite": "Twin pale stone rails flank the mint cobbles; original deep river on both sides.",
+          "rom": "Dry center, twin 0x02 rails, shared water height.",
+          "decision": "Reuse low masonry rails with a modest fitted rise; keep the native walkable route.",
+          "checks": [
+            "overworld/east-routes-test.mjs"
+          ]
+        }
+      ]
+    },
+    "46": {
+      "region": "Eastern Ruins Ridge",
+      "mobile": "pending",
+      "claims": [
+        {
+          "id": "ridge-flowers",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Eastern_Palace",
+          "sprite": "Exact meadow flower sprite is present.",
+          "rom": "All 50 confirmed stamps are passable native 0x48.",
+          "decision": "Reuse bloom mesh; do not modify cliff or enemy behavior.",
+          "checks": [
+            "overworld/east-routes-test.mjs"
           ]
         }
       ]

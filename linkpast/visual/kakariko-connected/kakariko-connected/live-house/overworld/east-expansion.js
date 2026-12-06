@@ -51,3 +51,36 @@ function drawMoundlands(spec,height,put){
   }
  }
 }
+
+// One weathered stone pier, instanced at all six exact original footprints.
+// Its plinth matches the blocker rectangle; upper courses taper into a lathed
+// shaft and flared, octagonal carved capital. Material 45 is the Castle kit.
+function drawRuinPillars({items},height,put){
+ const rings=[
+  [0,1,1.25,.15,[.46,.54,.45]], [.12,1,1.25,.17,[.56,.64,.53]],
+  [.28,.92,1.14,.16,[.64,.70,.59]], [.38,.82,.97,.24,[.49,.60,.48]],
+  [.47,.76,.80,.30,[.60,.69,.57]], [.62,.64,.69,.32,[.62,.70,.57]],
+  [1.10,.54,.59,.26,[.63,.71,.59]], [1.22,.61,.69,.29,[.51,.62,.50]],
+  [1.39,.81,.91,.30,[.64,.74,.60]], [1.52,.86,.96,.28,[.70,.77,.62]],
+  [1.61,.72,.81,.24,[.63,.72,.55]]
+ ];
+ for(const [x,z] of items){
+  const base=height(x,z)??0;
+  const shape=(a,b,k)=>[[-a+k,-b],[-a,-b+k],[-a,b-k],[-a+k,b],[a-k,b],[a,b-k],[a,-b+k],[a-k,-b]];
+  const row=([y,a,b,cut])=>shape(a,b,cut).map(([du,dv])=>[x+du,base+y+(height(x+du,z+dv)-base)*Math.max(0,1-y/.47),z+dv]);
+  const P=rings.map(row);
+  for(let j=1;j<P.length;j++)for(let i=0;i<8;i++){
+   const k=(i+1)%8,A=P[j-1][i],B=P[j-1][k],C=P[j][k],D=P[j][i];
+   const u=B.map((v,h)=>v-A[h]),v=D.map((v,h)=>v-A[h]);
+   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n);
+   put([A,B,C,D],n.map(q=>q/l),rings[j][4],45);
+  }
+  const rim=P.at(-1),inner=rim.map(([u,y,v])=>[x+(u-x)*.63,y-.045,z+(v-z)*.63]);
+  const center=[x,base+1.565,z],edge=[.72,.78,.62],face=[.47,.58,.43];
+  for(let i=0;i<8;i++){
+   const k=(i+1)%8;
+   put([rim[i],rim[k],inner[k],inner[i]],[0,1,0],edge,45);
+   put([inner[i],inner[k],center,center],[0,1,0],face,45);
+  }
+ }
+}

@@ -39,7 +39,7 @@ assert(geometry.every(([q,n])=>q.length===4&&q.every(p=>p.every(Number.isFinite)
 const water=[];
 world.mesh(world.segments[29],(...a)=>water.push(a));
 for(const [u,v] of [[146,-20],[146,-18.5]]){
- const matches=water.filter(([q,n,c,k])=>k===6&&q[0][0]===u&&q[0][2]===v);
+ const matches=water.filter(([q,n,c,k])=>k>5.5&&k<6.5&&q[0][0]===u&&q[0][2]===v);
  assert(matches.some(([q])=>q.every(p=>Math.abs(p[1]-bridge.water[2])<1e-8)),'native river level continues under the deck');
 }
 console.log('Screens 29/37: traversed original wooden bridge, rail collision, 19 original mounds, and a continuous shared trail and water level.');

@@ -18,6 +18,7 @@ from .botany import annotate_west_castle
 from .radial_oak import radial_oak_profile
 from .east_garden import east_garden
 from .east_expansion import compile_east_expansion
+from .east_routes import compile_east_routes
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -107,10 +108,11 @@ def build_field(root, world):
         oak['oldCells']=[(j+int(v))*512+i+int(u) for v,u in np.argwhere(owned)]
         assert len(oak['oldCells'])==48, oak
     east_expansion=compile_east_expansion(ext,art,tiles,words,water)
+    routes=compile_east_routes(ext,art,tiles,words,water,east_expansion,moat_fence)
     path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes()+material.tobytes())
     overlay=np.zeros((512,512,4),np.uint8)
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
     Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
     return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
-            'eastExpansion':east_expansion,'ramparts':ramparts,'radialOak':radial,'eastGarden':east,'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'annotations':annotations,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}
+            'eastRoutes':routes,'eastExpansion':east_expansion,'ramparts':ramparts,'radialOak':radial,'eastGarden':east,'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'annotations':annotations,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}

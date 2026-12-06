@@ -3,6 +3,12 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  const eastRails=new Set(meta.eastExpansion?.bridge.railCells??[]);
  const eastChannel=new Set(meta.eastExpansion?.bridge.channelCells??[]);
  const eastMoundCells=new Set(meta.eastExpansion?.mounds.cells??[]);
+ const routes=meta.eastRoutes,stone=routes?.stone;
+ const ruinPillars=new Set(routes?.pillars.cells??[]);
+ const routeFences=new Set(routes?.fences.cells??[]);
+ const stoneRails=new Set(stone?.railCells??[]),stoneDeck=new Set(stone?.deckCells??[]),stoneChannel=new Set(stone?.channelCells??[]);
+ const routeWet=new Set();
+ for(const [j,a,b] of routes?.waterRuns??[])for(let i=a;i<b;i++)routeWet.add(j*512+i);
  const eastBushCells=new Set(meta.eastGarden?.bushCells??[]);
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
@@ -34,7 +40,14 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  };
  const legacyBounds=meta.legacy.map(id=>[id,X+(id%8)*32,Z+Math.floor(id/8)*32]);
  function corner(x,z){
-  const base=worldHeight(x,z);
+  let base=worldHeight(x,z);
+  if(stone){
+   const l=stone.rails[0][0],r=stone.rails[1][1],a=stone.run[0],b=stone.run[1];
+   const dx=Math.max(l-x,0,x-r),dz=Math.max(a-z,0,z-b);
+   // Keep the native deck dry. Terrain and walker use the identical sampled
+   // vertices; a short ground apron ties existing paths into the raised slab.
+   base+=stone.lift*(1-smooth(dx/1.5))*(1-smooth(dz/1.6));
+  }
   let w=0,total=0;
   for(const [id,ox,oz] of legacyBounds){
    if(x<ox-3||x>ox+35||z<oz-3||z>oz+35)continue;
@@ -99,8 +112,12 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  // Stable cap height instead of sculpting masonry out of the wavy ground.
  // Preserve the native walls and close small isolated pinholes only when the
  // underlying native cell already blocks and all four neighboring stone cells exist.
+ function bridgeSpec(x,z){
+  if(stone&&z>=stone.run[0]&&z<stone.run[1]&&x>=stone.rails[0][0]&&x<stone.rails[1][1])return stone;
+  return meta.bridge;
+ }
  function bridgeRole(x,z){
-  const b=meta.bridge;if(!b)return '';
+  const b=bridgeSpec(x,z);if(!b)return '';
   const [u,v]=b.axis==='x'?[z,x]:[x,z];
   if(v<b.run[0]||v>=b.run[1])return '';
   if(b.rails.some(([a,c])=>u>=a&&u<c))return 'parapet';
@@ -137,6 +154,24 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
    h=up;dip=offset;
   }
  }
+ function routeWaterColor(i,j){
+  // Calculated at shared corners against the whole registered river, not
+  // per-screen. A deck over water is intentionally included in both sides.
+  let d=3.6;
+  for(let dz=-4;dz<4;dz++)for(let dx=-4;dx<4;dx++){
+   if(routeWet.has((j+dz)*512+i+dx))continue;
+   d=Math.min(d,Math.hypot(dx+.5,dz+.5));
+  }
+  const edge=1-smooth((d-.45)/3.15);
+  return [.105+.108*edge,.265+.177*edge,.375+.095*edge];
+ }
+ function routeBankFace(u,v,n,crest,water,emit){
+  // Same x/z at every course. No outcropping, fill ramp or tile-width shelf.
+  const p=(k,t)=>[k[0],water+(crest(k)-water)*t,k[2]];
+  const stops=[0,.25,.72,1];
+  const colors=[[.31,.285,.228],[.44,.368,.254],[.50,.424,.295]];
+  for(let j=0;j<3;j++)emit([p(u,stops[j]),p(u,stops[j+1]),p(v,stops[j+1]),p(v,stops[j])],n,colors[j],11);
+ }
  function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
@@ -144,13 +179,24 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const eastWater=eastChannel.has(j*N+i),mound=eastMoundCells.has(j*N+i);
-   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||mound,deck=f0===8;
-   const fence=moatFenceCells.has(j*512+i);
+   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||mound,deck=f0===8;
+   const key=j*N+i,stoneRail=stoneRails.has(key),underStone=stoneChannel.has(key),stoneWalk=stoneDeck.has(key);
+   const fence=moatFenceCells.has(key)||routeFences.has(key);
+   const styled=routeWet.has(key);
+   const tileCorners=[[i,j],[i,j+1],[i+1,j+1],[i+1,j]];
+   if(styled&&(wet||eastWater||underStone)){
+    const level=wet?waterAt(i,j):underStone?stone.water:meta.eastExpansion.bridge.water[2];
+    const p=floor.map(([x,y,z])=>[x,level,z]);
+    const cs=tileCorners.map(([u,v])=>routeWaterColor(u,v));
+    // Emit as individual triangles only if the caller supports vertex tint.
+    if(put.vertexTint)put(p,[0,1,0],k=>cs[k],6.25);
+    else put(p,[0,1,0],cs.reduce((a,c)=>a.map((v,k)=>v+c[k]/4),[0,0,0]),6.25);
+   }
    const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
    const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
-   const surfaceColor=mound?[.52,.39,.24]:deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
-   if(eastWater)put(floor.map(([x,y,z])=>[x,meta.eastExpansion.bridge.water[2],z]),[0,1,0],color(i,j,8),6);
-   else put(floor,[0,1,0],surfaceColor,mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
+   const surfaceColor=stoneWalk?[.48,.67,.555]:mound?[.52,.39,.24]:deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
+   if(!styled&&eastWater)put(floor.map(([x,y,z])=>[x,meta.eastExpansion.bridge.water[2],z]),[0,1,0],color(i,j,8),6);
+   if((!wet||!styled)&&!eastWater)put(floor,[0,1,0],surfaceColor,stoneWalk?2:mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
    if(f0===6){
     // Raised clipped flowering hedge from the native courtyard footprint.
     const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
@@ -163,7 +209,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
      detail([point(k,.60,.67),[x,y+ht,z],[x,y+ht,z],point(k+1,.60,.67)],[0,1,0],petals,8);
     }
    }
-   if(castle){
+   if(castle&&!stoneRail){
     const h=wallLevel(i,j);
     detail(floor.map(([x,y,z])=>[x,h,z]),[0,1,0],[.84,.77,.61],45);
    }
@@ -171,18 +217,23 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
     const f=cell(i+ix,j+jz);
     if(wet&&!(deep(f)||shallow(f))||pit(k)&&!pit(f)){
      const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
-     put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
+     const next=(j+jz)*N+i+ix;
+     if(!wet||!routeWet.has(next)){
+      if(styled&&wet&&Math.min(y0,y1)>u[1]+.025)
+       routeBankFace(u,v,n,p=>p===u?y0:y1,u[1],put);
+      else put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
+     }
     }
     if(deck&&feature(i+ix,j+jz)!==8&&!castleStoneAt(i+ix,j+jz)){
      const [p,q]=[floor[a],floor[b]],base=v=>vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      detail([[p[0],base(p),p[2]],p,q,[q[0],base(q),q[2]]],n,[.53,.50,.39],2);
     }
-    if(castle){
+    if(castle&&!stoneRail){
      const adjacent=castleStoneAt(i+ix,j+jz),neighbor=adjacent?wallLevel(i+ix,j+jz):-.06;
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&!fence&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
@@ -194,5 +245,5 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
   const [i,j]=grid(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {bridgeRole,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

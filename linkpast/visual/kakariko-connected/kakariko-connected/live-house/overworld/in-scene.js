@@ -39,6 +39,10 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='eastern-stone-bridge'){
+    const [x,z]=WIDE_LIGHT.eastRoutes.stone.anchor;
+    if(w.canStand(x,z,.25)&&set(null,{x,z,y:w.height(x,z)},-.18))return;
+   }
    if(start==='east-wood-bridge'||start==='moundlands'){
     const spec=start==='east-wood-bridge'?WIDE_LIGHT.eastExpansion.bridge:WIDE_LIGHT.eastExpansion.mounds;
     const [x,z]=spec.anchor;
@@ -119,7 +123,7 @@
   if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
   if(!wideLight?.isWide(x,z))return null;
   const h=wideLight.height(x,z);
-  const cap=wideLight.bridgeRole(x,z)==='parapet'?h+WIDE_LIGHT.bridge.capHeight:wideLight.castleWallTop(x,z);
+  const cap=wideLight.bridgeRole(x,z)==='parapet'?h+wideLight.bridgeSpec(x,z).capHeight:wideLight.castleWallTop(x,z);
   return h===null||(cap!==null?y<cap+.06:(y<h+.54&&wideLight.staticSolid(x,z))||(y<h+1.55&&wideLight.oakHit(x,z)));
  }
  function drawWideLight(gl,attr,restore){
@@ -131,7 +135,8 @@
    seen.add(s.id);
    if(!wideBuffers.has(s.id)){
     const b=gl.createBuffer(),v=[];
-    const put=(p,n,c,k)=>{for(const i of [0,1,2,0,2,3])v.push(...p[i],...c,k,...n);};
+    const put=(p,n,c,k)=>{for(const i of [0,1,2,0,2,3])v.push(...p[i],...(typeof c==='function'?c(i):c),k,...n);};
+    put.vertexTint=true;
     wideLight.mesh(s,put);
     for(const [x,z,family,variant,fitId,px,pz] of WIDE_LIGHT.trees[s.id]??[]){
      const fit=WIDE_LIGHT.footprints[fitId];

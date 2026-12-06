@@ -29,8 +29,11 @@ const reviewed={
  <dt>Sprite and collision: what we can prove</dt><dd>The inner blue-green surface is dry in the ROM across the northern castle pair; the outer blue is the moat. The light masonry edges bound the dry floor; they now form low stone parapets over the supported terrace instead of tall walls above it. The five source door records distinguish the west and east doors, main entrance, tower and side access. The early tower barrier is a story-state sprite, not a permanent wall.</dd>
  <dt>Assets and reuse</dt><dd>Asset marks show Castle West’s flowers, reused Kakariko village bushes, trees, gold markers, rocks, and the wood-fence anchors. The posts and rail here now use the same Kakariko kit as the moat. The other wooden variants still need a footprint check. The two annotated oaks share one traced root outline. <a href="../?play=light-world&amp;start=castle-roots">Inspect a 3D root fit</a> or <a href="../?play=light-world&amp;start=castle-roots&amp;roots=radial">inspect the smooth root-to-trunk oaks</a> (<a href="../?play=light-world&amp;start=castle-roots&amp;roots=radial-v1">first radial version</a> · <a href="../?play=light-world&amp;start=castle-roots&amp;roots=radial-swell">previous fuller oak</a> · <a href="../oak-comparison/">compare the fuller cap and joined root shape</a>). The optional <a href="../?play=light-world&amp;start=castle-foliage&amp;bush=sprite">sprite-fit bush study</a> uses the original 16px stamp, without replacing the default Kakariko asset.</dd><dt>3D decision: what is still fitted</dt><dd>The matching upper entrances establish one terrace above the courtyard. The walkthrough has a fitted 3D deck at Y=1.92, not a height measured from the ROM. The moat and the lower entrance are unchanged. The walls use the original masonry footprint, and the south grille sits at the original bridge approach. <a href="../?play=light-world&amp;start=castle-bridge">Walk the low-parapet bridge over the moat</a>. The original interior stairs, gate states and tower barrier are still separate work. <a href="../?play=light-world&amp;start=castle-gatehouse">Inspect the south gatehouse in 3D</a>. <a href="../?play=light-world&amp;start=castle-ramparts">Walk the raised west ramparts</a>.</dd>
  </dl>`,play:'?play=light-world&start=castle-garden&overlay=1'},
- 28:{status:'Reviewed · East garden foliage',html:`<dl><dt>What is in place</dt><dd>Two original oak stamps match the Castle West oak exactly; the radial preview uses its same model at both original ground anchors. The 66 native bush stamps use the Kakariko bush mesh, not a new variant. The two oaks use the fitted trunk and root collision in 3D. Existing bush collision is unchanged.</dd><dt>Still to inspect</dt><dd>Violet marks show sample ground ornament and fence locations held for a separate fit. Castle interiors and story gates are unchanged.</dd></dl><figure style="margin:12px 0 0"><img src="east-garden-fit.png" width="670" height="510" style="max-width:100%;height:auto" alt="Fitted east courtyard with the shared oak and surrounding bushes"><figcaption class="quiet">Offline render of the generated geometry.</figcaption></figure>`,play:'?play=light-world&start=castle-east-garden&roots=radial'},
+ 28:{status:'Reviewed · East garden foliage and boundary fences',html:`<dl><dt>What is in place</dt><dd>Two original oak stamps match the Castle West oak exactly; the radial preview uses its same model at both original ground anchors. The 66 native bush stamps use the Kakariko bush mesh, not a new variant. The two oaks use the fitted trunk and root collision in 3D. Existing bush collision is unchanged.</dd><dt>Still to inspect</dt><dd>Matched fences shows verified wood posts and rails. The pale blue-green ground ornaments remain unresolved; they were not turned into flowers. Castle interiors and story gates are unchanged.</dd></dl><figure style="margin:12px 0 0"><img src="east-garden-fit.png" width="670" height="510" style="max-width:100%;height:auto" alt="Fitted east courtyard with the shared oak and surrounding bushes"><figcaption class="quiet">Offline render of the generated geometry.</figcaption></figure>`,play:'?play=light-world&start=castle-east-garden&roots=radial'},
  29:{status:'Reviewed · East wooden bridge',html:`<dl><dt>Original footprint</dt><dd>The east–west plank deck connects the two dirt banks. The source runs of rails remain solid while the deck stays passable. Water continues under the planks at the same level as the adjoining river.</dd><dt>Next chunk</dt><dd>The trail crosses the southern screen boundary into Moundlands without loading a new scene.</dd></dl>`,play:'?play=light-world&start=east-wood-bridge'},
+ 44:{status:'Reviewed · Uncle’s Estate East exterior props',html:`<p>The exact Kakariko fence kit follows the source’s vertical and diagonal run. Twenty exact flower stamps use the existing bloom mesh at their ground contacts. House interior and region-wide elevation are not part of this pass.</p>`},
+ 45:{status:'Reviewed · Eastern Ruins stone bridge',html:`<dl><dt>Source fit</dt><dd>Original rail collision and pale slab tiles mark the north–south crossing. It reuses the Castle’s low stone parapet kit, not the wooden bridge. Link and the bridge use the same short elevation transition. Six matching source pillar stamps now use one carved masonry shape. The river runs below the deck; lighter edges and darker open water continue across the render-cell borders.</dd><dt>Next</dt><dd>The <a href="https://db.hfsplay.fr/files/2019/07/04/Nintendo_Players_Guide_SNES_The_Legend_of_Zelda_A_Link_to_the_Past_1992_iWz8M3V.pdf#page=42">original Nintendo guide</a> describes the compound’s layered stairways and walls. Map those separately; the bridge does not set their height.</dd></dl><figure style="margin:12px 0 0"><img src="eastern-stone-proof.png" style="max-width:100%;height:auto" width="640" height="440" alt="Offline render of the bridge, pillars, and the adjoining river"><figcaption class="quiet">Offline render of the generated geometry. Use 3D to inspect the full shading and controls.</figcaption></figure>`,play:'?play=light-world&start=eastern-stone-bridge'},
+ 46:{status:'Reviewed · Eastern Ruins Ridge flowers',html:`<p>Fifty exact 0x1db flower stamps share the same model as the Castle garden. Collision, ledge direction and other prop placements are unchanged.</p>`},
  34:{status:'Reviewed · Smithy cliff and well',html:`<dl><dt>Vertical bank</dt><dd>The original stair position and high/low lands are retained. The face stands at the original toe. The vertical face follows the bottom line on the angled ends and around the creek. A small rounded top joins the turf; the wall itself stays plumb. The fence reuses the Kakariko kit. Creek depth tint and ripple detail do not move the native shoreline or water level. <a href="../?smithy=diagonal">Walk up to an angled section</a>. In the top-down reconstruction, the 40-pixel strip of drawn cliff face is removed from the upper layout: the shop and porch move forward together, and the posts meet the ledge. The upper turf ends flush with the wall. <a href="../?smithy=shop">Start at the new doorway</a>. The original well stays below; Link’s forward momentum can carry him across the physical gap. <a href="../?smithy=drop">Try the approach from above</a>. <a href="../?smithy=ledge">Check the top lip</a> or <a href="../?smithy=toe">walk up to the base</a>.</dd><dt>Cave and well</dt><dd>The cave path and the separate drop shaft lead to the same original room 227. The 40 native bush stamps, four rock positions, and 64 surveyed fence posts match their 3D blockers; the original trees keep native collision. <a href="../?smithy=well">Start by the well</a>.</dd></dl>`,play:'?smithy=cave'},
  37:{status:'Reviewed · Moundlands',html:`<dl><dt>Original footprint</dt><dd>Nineteen identical mound stamps match the original art and collision. All nineteen use one tiered dirt model, positioned on their source centers. The dirt field and its connection to the bridge area are unchanged.</dd></dl>`,play:'?play=light-world&start=moundlands'},
  19:{status:'Reviewed · exterior',html:`<dl><dt>Wiki and doors</dt><dd>The <a href="https://zeldawiki.wiki/wiki/Sanctuary#A_Link_to_the_Past">Sanctuary entry</a> explains the destination of the escape. The ROM confirms separate exterior door and staircase records; the current exterior does not implement the escape route.</dd><dt>Sprite and elevation</dt><dd>The directional ledges mark the west shelf. That reading does not make the entire courtyard a ramp. <a href="../sanctuary-elevation/">See the source-aligned elevation notes</a>.</dd></dl>`,play:'?play=light-world&start=sanctuary-yard&overlay=1'},
@@ -38,10 +41,11 @@ const reviewed={
 };
 function draw(){
  const i=Number(screen.value),s=evidence.screens[i];if(!s)return;
- const isFenceScreen=i===35||i===36;
+ const isFenceScreen=evidence.fenceScreens.includes(i);
  const fenceBtn=buttons.find(b=>b.dataset.mode==='fences'),assets=buttons.find(b=>b.dataset.mode==='assets');
  const marks=i===28?evidence.eastGarden:evidence.annotations;
- const marked=marks?.screen===i;
+ const blossoms=evidence.routeFlowers[i]??[];
+ const marked=marks?.screen===i||blossoms.length>0;
  assets.hidden=!marked;
  if(!marked&&mode==='assets')mode='sprite';
  const picked=document.querySelector('#picked');
@@ -66,16 +70,18 @@ function draw(){
   }
  }
  if(mode==='assets'&&marked){
+
   const layers={stone:'#8bd4f522',terrace:'#c3a2ff3c',water:'#4985f631',hedge:'#ef7fa448',path:'#f0d57638'};
   const attrs={post:'#f6cf78',rail:'#e89b65',flower:'#f9f0dc',bush:'#99f6a8',tree:'#5af09f',boulder:'#a5ddf4',gold:'#ffe57e',review:'#d8a6f4'};
   if(coll.complete&&coll.naturalWidth){
    ctx.globalAlpha=.38;ctx.drawImage(coll,x,y,256,256,0,0,256,256);ctx.globalAlpha=1;
   }
-  for(const [kind,runs] of Object.entries(marks.layers)){
+  for(const [kind,runs] of Object.entries(marks?.screen===i?marks.layers:{})){
    ctx.fillStyle=layers[kind];
    for(const [x0,z0,w,h] of runs)ctx.fillRect(x0/2,z0/2,w/2,h/2);
   }
-  for(const {kind,at:[u,v],edge} of marks.notes){
+  for(const [u,v] of blossoms){ctx.fillStyle='#f9f0dc';ctx.fillRect(u/2-x-1.5,v/2-y-1.5,3,3);}
+  for(const {kind,at:[u,v],edge} of (marks?.screen===i?marks.notes:[])){
    if(edge){
     ctx.strokeStyle=attrs[kind];ctx.lineWidth=1;ctx.beginPath();
     ctx.moveTo(edge[0][0]/2,edge[0][1]/2);ctx.lineTo(edge[1][0]/2,edge[1][1]/2);ctx.stroke();
@@ -87,7 +93,7 @@ function draw(){
  document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':mode==='assets'?'White: flowers · green: plants · amber: fence and gold markers · blue: rocks. Original collision is underneath. ':mode==='fences'?'Dots: post bases · green: complete rails · amber: terminal rails. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
  const a=document.querySelector('#wiki'),play=document.querySelector('#play'),card=document.querySelector('#record'),detail=reviewed[i];
  a.href=s.ref;a.textContent=s.chapter+' wiki reference';
- play.href='../'+(detail?.play??(isFenceScreen?'?play=light-world&start=castle-bridge':'?play=light-world&screen='+i+'&overlay=1'));
+ play.href='../'+(detail?.play??((i===35||i===36)?'?play=light-world&start=castle-bridge':'?play=light-world&screen='+i+'&overlay=1'));
  const doors=document.querySelector('#doors');
  doors.hidden=i!==27;
  if(i===27){
@@ -98,13 +104,14 @@ function draw(){
    dl.append(row);
   }
  }
- card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:isFenceScreen?'<p class="status">Verified · moat fence runs</p><p>Tap Matched fences to see the east–west runs and the open bridge entrance. The highlighted posts and rails reuse the Kakariko kit; orange ends preserve the original partial spans.</p>':'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
+ card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:isFenceScreen?'<p class="status">Verified · source-matched fence runs</p><p>Tap Matched fences to see each run and its openings. The marked posts and rails reuse the Kakariko kit; orange ends preserve the original partial spans.</p>':'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
 }
 cv.onclick=e=>{
  const marks=Number(screen.value)===28?evidence.eastGarden:evidence.annotations;
- if(mode!=='assets'||!marks)return;
+ if(mode!=='assets')return;
  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*512/r.width,z=(e.clientY-r.top)*512/r.height;
- const closest=marks.notes.map(n=>[Math.hypot(n.at[0]-x,n.at[1]-z),n]).sort((a,b)=>a[0]-b[0])[0];
+ const points=marks?.screen===Number(screen.value)?marks.notes:(evidence.routeFlowers[screen.value]??[]).map(([u,v])=>({at:[u%512,v%512],asset:'Meadow flower',native:0x48,placement:'Reused model at the original ground stamp',note:'Passable.'}));
+ const closest=points.map(n=>[Math.hypot(n.at[0]-x,n.at[1]-z),n]).sort((a,b)=>a[0]-b[0])[0];
  const hit=closest&&closest[0]<=17?closest[1]:null;
  document.querySelector('#picked').textContent=hit?hit.asset+' · ROM 0x'+hit.native.toString(16).padStart(2,'0')+' · '+hit.placement+'. '+hit.note:'No marked prop there. Tap a colored square.';
 };
