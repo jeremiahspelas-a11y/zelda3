@@ -29,6 +29,7 @@ def load_registry(path=HERE/'claims.json'):
     for name,structure in d.get('structures',{}).items():
         r=d['screens'].get(str(structure['owner']))
         require(r is not None and any(c['id']==structure['claim'] for c in r['claims']),'Unreviewed shared structure '+name)
+        if structure.get('geometryOnly') is True:continue
         require(0<=structure['oldFeature']<256 and 0<=structure['newFeature']<256 and structure['oldFeature']!=structure['newFeature'],'Invalid structure feature')
         require(type(structure['cells']) is int and structure['cells']>0,'Invalid exact structure size')
     return d
@@ -69,6 +70,9 @@ def check_structure(old,new,spec,screens):
     owner=spec['owner']
     ids={s['id'] for s in screens if s['owner']==owner}
     require(owner in ids and len(ids)>1,'No matching native shared structure')
+    if spec.get('geometryOnly') is True:
+        require(old==new,'Geometry-only scope must preserve the entire field')
+        return ids,0
     count=0
     for q,(a,b) in enumerate(zip(old[5*P:],new[5*P:])):
         if a==b:continue
@@ -106,7 +110,7 @@ def main():
             require(spec and spec['owner']==a.screen and a.claim==[spec['claim']],'Shared structure requires its named owner and one matching evidence claim')
             atlas=json.loads((site/'dist/connected-village/world/overworld-light.json').read_text())
             ids,count=check_structure(before,after,spec,atlas['screens'])
-            print(f'Checked the single ROM-owned structure: {count} cells across {sorted(ids)}.')
+            print(f'Checked the single ROM-owned structure in {sorted(ids)}: '+(str(count)+' evidenced field cells.' if count else 'no field changes.'))
         else:
             check_fields(before,after,a.screen)
         print(f'Screen {a.screen} passed the scoped evidence and field checks ({", ".join(status)}).')

@@ -82,13 +82,43 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const y=level??vertex(i,j)+d,a=level??vertex(i,j+1)+d,b=level??vertex(i+1,j+1)+d,h=level??vertex(i+1,j)+d;
   return [[x,y,z],[x,a,z+.5],[x+.5,b,z+.5],[x+.5,h,z]];
  }
+ // Stable cap height instead of sculpting masonry out of the wavy ground.
+ // Preserve the native walls and close small isolated pinholes only when the
+ // underlying native cell already blocks and all four neighboring stone cells exist.
+ function castleStoneAt(i,j){
+  if(feature(i,j)===3)return true;
+  if(!meta.masonry||feature(i,j)!==0||![1,2,3].includes(cell(i,j)))return false;
+  return [[1,0],[-1,0],[0,1],[0,-1]].every(([u,v])=>feature(i+u,j+v)===3);
+ }
+ function wallLevel(i,j){
+  const x=X+(i+.5)*.5,z=Z+(j+.5)*.5;
+  if(z>4&&z<13&&Math.abs(x-96)<8.1)return 2.84;
+  if(z>-10&&z<-1&&((x>74&&x<82)||(x>110&&x<118)))return 2.67;
+  return 2.48;
+ }
+ function stoneSide(p,q,n,lower,top,detail){
+  const palette=[[.47,.44,.36],[.60,.55,.43],[.68,.62,.50],[.80,.72,.57],[.89,.82,.67]];
+  // Plinth, broad ashlar courses, a belt course, then a cut coping shoulder.
+  const stops=[[.13,0,0],[1.65,.013,1],[2.08,.031,2],[2.18,.006,3],[top,.035,4]];
+  const trim=top-.27;
+  stops[2][0]=trim-.09;stops[3][0]=trim;
+  const at=(v,h,d)=>[v[0]-n[0]*d,h,v[2]-n[2]*d];
+  let h=lower,dip=0;
+  for(const [up,offset,c] of stops){
+   if(up<=h+.0001)continue;
+   // Keep lowest rim below local ground at both ends. Upper courses are level.
+   const u=h<.02?Math.min(h,p[1]-.025):h,v=h<.02?Math.min(h,q[1]-.025):h;
+   detail([at(p,u,dip),at(p,up,offset),at(q,up,offset),at(q,v,dip)],n,palette[c],45);
+   h=up;dip=offset;
+  }
+ }
  function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const f0=feature(i,j),castle=f0===3,tree=f0===5,fitted=f0===7,deck=f0===8;
+   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7,deck=f0===8;
    const col=(tree||fitted||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
    const surfaceColor=deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
    put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted?11:f0===1||tree||fitted?1:f0===2?9:f0===4||deck?2:0);
@@ -105,8 +135,8 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
     }
    }
    if(castle){
-    const h=2.34;
-    detail(floor.map(([x,y,z])=>[x,y+h,z]),[0,1,0],[.77,.74,.63],2);
+    const h=wallLevel(i,j);
+    detail(floor.map(([x,y,z])=>[x,h,z]),[0,1,0],[.84,.77,.61],45);
    }
    for(const [ix,jz,a,b,n] of [[-1,0,0,1,[-1,0,0]],[1,0,2,3,[1,0,0]],[0,-1,3,0,[0,0,-1]],[0,1,1,2,[0,0,1]]]){
     const f=cell(i+ix,j+jz);
@@ -114,16 +144,14 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
      const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
     }
-    if(deck&&feature(i+ix,j+jz)!==8&&feature(i+ix,j+jz)!==3){
+    if(deck&&feature(i+ix,j+jz)!==8&&!castleStoneAt(i+ix,j+jz)){
      const [p,q]=[floor[a],floor[b]],base=v=>vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      detail([[p[0],base(p),p[2]],p,q,[q[0],base(q),q[2]]],n,[.53,.50,.39],2);
     }
-    if(castle&&feature(i+ix,j+jz)!==3){
-     const [p,q]=[floor[a],floor[b]],up=(v,h)=>[v[0],v[1]+h,v[2]];
-     let level=0;
-     for(const [h,col,m] of [[.21,[.47,.43,.33],11],[1.90,[.61,.57,.45],2],[2.12,[.50,.47,.38],2],[2.34,[.82,.78,.66],2]]){
-      detail([up(p,level),up(p,h),up(q,h),up(q,level)],n,col,m);level=h;
-     }
+    if(castle){
+     const adjacent=castleStoneAt(i+ix,j+jz),neighbor=adjacent?wallLevel(i+ix,j+jz):-.06;
+     const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
+     if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
     if(!castle&&!tree&&!fitted&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
@@ -134,7 +162,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
-  return feature(i,j)===3?(height(x,z)+2.34):null;
+  return castleStoneAt(i,j)?wallLevel(i,j):null;
  }
- return {castleWallTop,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

@@ -36,7 +36,7 @@ let approved=0, seamFloors=0;
 for(const id of [27,28,35,36]){
  const s=w.segments[id];let n=0;
  w.mesh(s,(q,norm,c,m)=>{
-  if(m!==2||norm[1]!==1)return;
+  if(m!==45||norm[1]!==1)return;
   const x=q.reduce((t,v)=>t+v[0],0)/4,z=q.reduce((t,v)=>t+v[2],0)/4;
   const i=Math.floor((x+32)*2),j=Math.floor((z+128)*2);
   if(w.feature(i,j)===3){assert(w.solid(w.at(x,z)));n++;}

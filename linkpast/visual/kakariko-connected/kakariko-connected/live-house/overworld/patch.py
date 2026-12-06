@@ -9,7 +9,8 @@ def install_overworld(s,out):
         nonlocal s
         assert s.count(a)==1,(a[:96],s.count(a))
         s=s.replace(a,b,1)
-    one('const conn=(()=>{','const WIDE_LIGHT='+json.dumps(meta,separators=(',',':'))+';\n'+(here/'field.js').read_text()+(here/'cave.js').read_text()+(here/'tree-fit.js').read_text()+(here/'courtyard.js').read_text()+(here/'terrace.js').read_text()+'\nconst conn=(()=>{')
+    one("if(kind>33.5){t=1.;}", (here/'masonry.glsl').read_text()+"else if(kind>33.5){t=1.;}")
+    one('const conn=(()=>{','const WIDE_LIGHT='+json.dumps(meta,separators=(',',':'))+';\n'+(here/'field.js').read_text()+(here/'cave.js').read_text()+(here/'tree-fit.js').read_text()+(here/'courtyard.js').read_text()+(here/'terrace.js').read_text()+(here/'masonry.js').read_text()+'\nconst conn=(()=>{')
     one(' /* Outdoor tiles share one world transform;', (here/'in-scene.js').read_text()+'\n /* Outdoor tiles share one world transform;')
     one('if(!indoors())return outdoorStep(p,dx,dz);', 'if(!indoors())return walkWide(p,dx,dz);')
     one(' function outdoorCam(x,z,y){\n  if(indoors())return cam(x,z,y);',

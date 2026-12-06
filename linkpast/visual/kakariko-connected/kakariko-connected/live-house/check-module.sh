@@ -18,6 +18,7 @@ node kakariko-connected/live-house/overworld/test.mjs
 node kakariko-connected/live-house/overworld/terrain-tree-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
+node kakariko-connected/live-house/overworld/masonry-test.mjs
 node kakariko-connected/live-house/underlay/test.mjs
 node --test kakariko-connected/live-house/rom_music/test.mjs
 node kakariko-connected/live-house/combat/test.mjs

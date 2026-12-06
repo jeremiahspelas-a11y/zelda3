@@ -101,6 +101,18 @@
             "evidence/test.mjs",
             "overworld/terrace-test.mjs"
           ]
+        },
+        {
+          "id": "castle-masonry",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "Light stone coping follows the exterior curtain wall and two flanking bastions. The original red grille spans the south bridge approach.",
+          "rom": "Registered castle water and terrace are separate surfaces; the static front center is blocked. Entry 4 is the lower hall and is not the south grille.",
+          "decision": "Use only the native blocked masonry footprint plus enclosed native-solid pinholes. Model the original grille in its closed state; do not add a doorway or simulate story events this pass.",
+          "checks": [
+            "overworld/masonry-test.mjs",
+            "overworld/terrace-test.mjs"
+          ]
         }
       ]
     }
@@ -112,6 +124,11 @@
       "oldFeature": 0,
       "newFeature": 8,
       "cells": 1236
+    },
+    "castle-walls": {
+      "owner": 27,
+      "claim": "castle-masonry",
+      "geometryOnly": true
     }
   }
 }

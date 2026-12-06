@@ -38,6 +38,10 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='castle-gatehouse'){
+    const x=WIDE_LIGHT.masonry.gate.x;
+    for(let z=14.75;z<=20.5;z+=.25)if(w.canStand(x,z,.32)&&set(null,{x,z,y:w.height(x,z)},0))return;
+   }
    if(start==='west-terrace'){
     const [x,z]=WIDE_LIGHT.terrace.landings[0].foot;
     for(const front of [z+.50,z])if(w.canStand(x,front,.26)&&w.height(x,front)===WIDE_LIGHT.terrace.height&&set(null,{x,z:front,y:w.height(x,front)},Math.PI))return;

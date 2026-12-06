@@ -28,4 +28,11 @@ class Cases(unittest.TestCase):
         self.assertEqual(check_structure(old,new,spec,lut),({27,28,35,36},1))
         new[5*P+161*512+256]=8
         with self.assertRaisesRegex(ValueError,'outside'):check_structure(old,new,spec,lut)
+    def test_geometry_only_field_unchanged(self):
+        old=bytes(6*P);new=bytearray(old)
+        spec=self.r['structures']['castle-walls']
+        lut=[dict(id=i,owner=27 if i in (27,28,35,36) else i) for i in range(64)]
+        self.assertEqual(check_structure(old,new,spec,lut),({27,28,35,36},0))
+        new[5*P+256*512+256]=8
+        with self.assertRaisesRegex(ValueError,'entire field'):check_structure(old,new,spec,lut)
 if __name__=='__main__':unittest.main()
