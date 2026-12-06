@@ -22,7 +22,8 @@ function snap(x){return Math.round(x*10000)/10000;}
 const read=n=>fs.readFileSync(r+n,'utf8');
 const kits=vm.runInNewContext([read('rom-props.js'),read('kit.js'),read('radial-oak.js'),
  read('kit.js').replace('function environmentKit','function studioFenceKit')
- .replace('h=.68+seed(...a)*.16','h=.95+seed(...a)*.22'),
+ .replace('rail(p,q,aY+.44,bY+.43,.056,.096,c);','rail(p,q,aY+.43,bY+.43,.062,.115,c);')
+ .replace('    rail(p,q,aY+.25,bY+.25,.045,.069,shade(c,.83));',''),
  '({environmentKit,studioFenceKit,radialOakStudy,castleOakPlacement,romPropDraw})'].join('\n'));
 function emit(fn){
  const v=[];
@@ -45,38 +46,39 @@ trial.p=trial.p.map(([x,y,z])=>{
  const Y=y<0?y:y+.36*Math.pow(u,.82);
  return [x*wx,Y,z*wz];
 });
+// Shaped leaf blades emerging out of the existing foliage. Shorter new
+// growth sits high; longer leaves sweep over the rim in irregular bands.
 const bush=fromModel(trial);
+const skins=[[[.20,.37,.079],[.39,.55,.13]],[[.24,.41,.085],[.45,.61,.155]],[[.25,.40,.076],[.48,.62,.17]]];
+function blade(a,root,y,L,W,rise,sweep,palette){
+ const pa=[],co=[];
+ const rows=[[0,.24],[.22,.75],[.49,1],[.73,.72],[.9,.34],[1,0]];
+ const point=(t,w,v)=>{
+  const r=root+L*t,b=a+sweep*t;
+  return [r*Math.cos(b)-Math.sin(b)*W*w*v,
+   y+rise*t+.038*Math.sin(Math.PI*t)+.021*(1-Math.abs(v))*Math.sin(Math.PI*t),
+   r*Math.sin(b)+Math.cos(b)*W*w*v];
+ };
+ const color=(t,v)=>{
+  const [dark,light]=palette,m=(v===0?.69:v<0?.34:.46)+.19*t;
+  return dark.map((d,k)=>snap(d+(light[k]-d)*m));
+ };
+ const v=(row,k)=>[point(...rows[row],k),color(rows[row][0],k)];
+ const face=(...tri)=>{for(const [p,c] of tri){pa.push(...p.map(snap));co.push(...c);}};
+ for(let i=0;i<rows.length-1;i++)for(const k of [-1,0]){
+  face(v(i,k),v(i,k+1),v(i+1,k+1));
+  if(i<rows.length-2)face(v(i,k),v(i+1,k+1),v(i+1,k));
+ }
+ bush.p.push(...pa);bush.c.push(...co);bush.n.push(...meshNormals(pa));
+}
+for(const [row,count,root,y,L,w,rise] of [[0,8,.27,.25,.29,.085,-.09],[1,7,.23,.43,.28,.083,.007],[2,5,.145,.58,.24,.075,.11],[3,3,.068,.66,.159,.065,.148]]){
+ for(let i=0;i<count;i++){
+  const q=row*11+i,a=Math.PI*2*i/count+row*.59+Math.sin(q*4.3)*.13;
+  blade(a,root,y+.021*Math.cos(q*4),L*(1+.14*Math.sin(q*2.3)),w*(1+.13*Math.cos(q*6.7)),rise+.031*Math.sin(q*5.6),.17*Math.cos(q*2.8),skins[(row+i)%skins.length]);
+ }
+}
 const cfg={posts:[[-20,-13],[-4,-13],[12,-13]],rails:[[[-20,-13],[-4,-13]],[[-4,-13],[12,-13]]]};
 const fence=which=>emit((v,put)=>kits[which]({ox:0,oz:0},cfg,v,put,null,()=>0).fence());
-const tallFence=emit((v,put)=>{
- // Same centers and post turning tool, with a single continuous beam rather
- // than overlapping rails at the middle post. Only the actual run ends show
- // end grain; don't repeat an ornamental overhang at every interior post.
- kits.studioFenceKit({ox:0,oz:0},{posts:cfg.posts,rails:[]},v,put,null,()=>0).fence();
- const L=-1.25,R=1.25,Y=.655,H=.083,W=.073,B=.016;
- const perimeter=[[-H+B,-W],[-H,-W+B],[-H,W-B],[-H+B,W],
-                  [H-B,W],[H,W-B],[H,-W+B],[H-B,-W]];
- const wood=[[.45,.324,.212],[.61,.462,.30],[.63,.476,.313],[.61,.462,.30],
-             [.67,.52,.34],[.71,.56,.365],[.66,.501,.323],[.53,.386,.248]];
- const pt=(x,[y,z],scale=1)=>[x,Y+y*scale,z*scale];
- function surface(q,n,c){put(q,n,c,5);}
- for(let k=0;k<8;k++){
-  const j=(k+1)%8;
-  const [dy,dz]=perimeter[j].map((q,i)=>q-perimeter[k][i]);
-  const len=Math.hypot(dy,dz);
-  surface([pt(L,perimeter[k]),pt(R,perimeter[k]),pt(R,perimeter[j]),pt(L,perimeter[j])],
-          [0,-dz/len,dy/len],wood[k]);
- }
- for(const [x,sign] of [[L,-1],[R,1]]){
-  const tint=[[.63,.457,.296],[.49,.332,.203],[.67,.49,.311],[.54,.369,.23]];
-  const radii=[1,.76,.58,.36,0];
-  for(let band=0;band<4;band++)for(let k=0;k<8;k++){
-   const j=(k+1)%8,a=perimeter[k],b=perimeter[j],t=radii[band],u=radii[band+1];
-   const q=[pt(x,a,t),pt(x,b,t),pt(x,b,u),pt(x,a,u)];
-   surface(sign<0?q:[...q].reverse(),[sign,0,0],tint[band]);
-  }
- }
-});
 const doorParts=data.parts.filter(([name])=>/^west cottage (door|arch frame|timber jamb)$/.test(name));
 assert.equal(doorParts.length,13);
 function door(study){
@@ -133,8 +135,8 @@ const dims=m=>[0,1,2].map(k=>{
 const [tx,tz]=wide.trees[27].find(d=>d[0]===wide.radialOak.placement[0]&&d[1]===wide.radialOak.placement[1]).slice(5);
 const [bx,bz,bw]=props.sources.bush;
 const B={
- bush:{name:'Bush',ref:'Original green bush stamp',note:'The sprite shows a crown above the visible lower leaves, not a footprint. The trial rises at the same ground pivot and uses less depth than the flat study. Hidden depth is inferred.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
- fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'The same post spacing, with taller posts and a single beam raised above the grass. The beam projects through the two end posts and has cut end grain. The exposed ends are a studio interpretation, not a change to the game.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:tallFence},
+ bush:{name:'Bush',ref:'Original green bush stamp',note:'Curved leaf tips project from the sides and lift through the crown. The base stays planted at the sprite contact. Compare the side and orbit views for height and leaf spread.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
+ fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',note:'Keep the source post spacing. The new rail matches the single visible crosspiece in this stamp; the current kit has two rails.',crop:[142,2703,184,2724],at:[22,14],angle:52,base:fence('environmentKit'),trial:fence('studioFenceKit')},
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',note:'The original separates the warm arch from darker upright jambs. The study makes the uprights taller, separates the boards and models the little heart and latch visible in the sprite. The existing doorway is untouched.',crop:[189,1890,225,1928],at:[19,31],angle:46,base:door(false),trial:door(true)},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
@@ -143,12 +145,11 @@ for(const k of ['small','large','pile']){
  const shared=fromModel(props.models[k]);
  B[k]={name:{small:'Small stone',large:'Large stone',pile:'Stone pile'}[k],ref:'Original Light World stone stamp',note:'Existing sprite-fit geometry. Included as a baseline for the next pass, not an approved new version.',crop:[x,z,x+w,z+w],at:[w/2,w*.73],angle:52,base:shared};
 }
-assert(B.bush.trial.p.length===B.bush.base.p.length);
+assert(B.bush.trial.p.length>B.bush.base.p.length);
 assert(dims(bush)[1][1]>.65&&dims(bush)[1][0]===dims(b0)[1][0]);
-assert(dims(bush)[2][1]-dims(bush)[2][0]<.85*(dims(b0)[2][1]-dims(b0)[2][0]));
-assert(dims(tallFence)[1][1]>dims(B.fence.base)[1][1]+.22);
-assert(dims(tallFence)[0][0]===-1.25&&dims(tallFence)[0][1]===1.25);
-for(const x of [-1.25,1.25])assert(tallFence.p.some((v,i)=>i%3===0&&v===x&&tallFence.n[i]===Math.sign(x)));
+assert(dims(bush)[1][1]>.78);
+assert(Math.max(...bush.p.filter((_,i)=>i%3===2))>.49);
+assert(B.fence.trial.p.length<B.fence.base.p.length);
 assert(B.door.trial.p.length>B.door.base.p.length);
 for(let i=0;i<tree.p.length;i+=3)if(tree.p[i+1]<=1.9)assert.deepEqual(treeTrial.p.slice(i,i+3),tree.p.slice(i,i+3));
 for(const [id,a] of Object.entries(B)){

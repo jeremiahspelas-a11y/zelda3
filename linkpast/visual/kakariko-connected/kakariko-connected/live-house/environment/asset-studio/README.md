@@ -6,8 +6,8 @@ The published game HTML must stay byte-identical to the pinned baseline for this
 Only commit studio source to GitHub, never generated sprite crops, models or boards.
 
 ## First study
-- Bush: split projected vertical height from ground depth. Reuse the closed mesh, keep its base pivot, compress its depth and raise the crown. Compare side view before considering a global rollout.
-- Fence: retain measured center-to-center spacing and reuse the shared posts. Test one raised continuous beam and taller posts. Expose real cut ends only at the two terminal posts; the rail goes through the center post without an overlapping join. The reference controls post spacing, not the proposed extra overhang.
+- Bush: split projected vertical height from ground depth. Keep the planted foliage core and base pivot. Add 23 curved, folded leaves with irregular outward tips, longer near the rim and shorter around the raised crown. Bush-only height control goes to 200%. Compare side view before considering a global rollout.
+- Fence: retain measured center-to-center spacing and reuse the shared posts. Test the single visible rail in the exact fence crop.
 - Door: reuse the arched cottage doorway. Compare the visible heart, latch, board seams and frame against the original crop. This is a visual fit, not an updated live hinge or collider.
 - Oak: start with the existing rooted trunk, hold all lower vertices fixed, adjust the canopy shoulder only. Original pixels constrain the visible root silhouette; back roots and true height are interpretations.
 - Small and large stones and the five-stone pile are staged as unchanged baselines.

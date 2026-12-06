@@ -14,14 +14,8 @@ const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
 const h=m=>m[1][1]-m[1][0],bush=data.bush;
 assert(h(bush.trialDim)>h(bush.dim)+.30);
 assert(bush.trialDim[1][0]===bush.dim[1][0]);
-const fence=data.fence;
-assert(h(fence.trialDim)>h(fence.dim)+.22);
-assert.deepEqual(fence.trialDim[0],[-1.25,1.25]);
-const joint=G('fence').trial;
-for(const x of [-1.25,1.25]){
- const cap=joint.p.filter((v,i)=>i%3===0&&v===x&&joint.n[i]===Math.sign(x));
- assert(cap.length>=32,'beam must have true cap faces at both exposed ends');
-}
+assert(bush.trialDim[1][1]>.78,'lifted crown');
+assert(G('bush').trial.p.length-G('bush').base.p.length===23*18*9,'23 folded, tapered leaves');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
@@ -60,6 +54,7 @@ for(const ready of [true,false]){
  },{context}));
  await mod.evaluate();await new Promise(r=>setImmediate(r));
  assert.equal(buttons.length,7);
+ assert.equal(get('height').max,200);
  assert.equal(get('trial').attrs['aria-pressed'],'true');
  if(ready)assert.deepEqual(queried,['./studio.json','./bush-geometry.json'],'do not load the whole catalog');
  else assert.equal(get('proof').src,'./bush-trial-sprite.png');
@@ -68,7 +63,7 @@ for(const ready of [true,false]){
  if(ready){
   const p=snapshots.at(-1).pose;
   assert(p[0]>14&&p[2]<.01);
-  get('height').value=130;get('height').oninput();assert.equal(snapshots.at(-1).height,1.3);
+  get('height').value=200;get('height').oninput();assert.equal(snapshots.at(-1).height,2);
   get('reset').onclick();assert.equal(snapshots.at(-1).height,1);
   get('opacity').value=45;get('opacity').oninput();assert.equal(get('ghost').hidden,false);
   get('view').onpointerdown({clientX:0,clientY:0,pointerId:1});
@@ -78,7 +73,7 @@ for(const ready of [true,false]){
  get('notes').value='Try a fuller skirt';get('notes').oninput();
  await buttons.find(b=>b.dataset.asset==='fence').onclick();
  assert.equal(get('source').src,'./fence.png');
- assert.equal(get('height').max,200);
+ assert.equal(get('height').max,150);
  assert.equal(get('notes').value,'');
  await buttons.find(b=>b.dataset.asset==='bush').onclick();
  assert.equal(get('notes').value,'Try a fuller skirt');
