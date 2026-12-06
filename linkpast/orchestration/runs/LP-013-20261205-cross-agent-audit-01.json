@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "run_id": "LP-013-20261205-cross-agent-audit-01",
+  "task_id": "LP-013",
+  "module": {
+    "id": "M11",
+    "version": "0.1.0"
+  },
+  "actor": "ChatGPT",
+  "base_commit": "ad3c1b01c404af092b65cf8c09e32f9c3265654a",
+  "implementation_commit": null,
+  "scope": "Preliminary independent audit only; LP-013 dependencies not satisfied and task not claimed or completed.",
+  "inputs": [
+    {
+      "id": "Dot toolchain probe",
+      "commit": "b5ce954859ebe95c5d8ba7de0b97d4439d1794d3"
+    },
+    {
+      "id": "Dot Kakariko source tools",
+      "commit": "3aa85fe4ab3ade50ce5feeb10080ead2c4272286"
+    },
+    {
+      "id": "Dot orientation correction",
+      "commit": "22376a1f739ca48dfb754eebc944b6c1ecfbf08e"
+    },
+    {
+      "id": "Dot single mesh sculpt",
+      "commit": "db309d8d8ec689d9b598684f9586bb5d08487c79"
+    },
+    {
+      "id": "Dot playable ROM Link",
+      "commit": "1e57a4d5ba2a75ef5bff5f71e154c8af985de214"
+    },
+    {
+      "id": "CP022 interior candidate",
+      "commit": "fb99aff31fc73b6a72df7b5aa4a6808b0daf802a"
+    }
+  ],
+  "tools": [
+    "GitHub connector",
+    "ECMAScript GLB binary header and JSON inspection"
+  ],
+  "checks": [
+    {
+      "name": "Dot committed GLB structural readback",
+      "status": "pass",
+      "evidence_level": "source_verified",
+      "details": {
+        "bytes": 9052,
+        "blob": "8a3835dc474fc11ed2733caed960780f1a887037",
+        "glb_version": 2,
+        "skin_joints": 2,
+        "inverse_bind_accessor": 10,
+        "primitive_attributes": [
+          "POSITION",
+          "NORMAL",
+          "JOINTS_0",
+          "WEIGHTS_0"
+        ],
+        "animation": "Probe Bend",
+        "channels": 6,
+        "generator": "Khronos glTF Blender I/O v4.3.47"
+      }
+    },
+    {
+      "name": "Actual animation deform/reimport",
+      "status": "not_run",
+      "evidence_level": "reported",
+      "details": "Dot reports 0.4666 vertex displacement and cloud browser playback; independent audit did not execute Blender or browser."
+    },
+    {
+      "name": "Original ROM availability",
+      "status": "not_run",
+      "evidence_level": "reported",
+      "details": "Dot reports matched USA checksum and 36 composed body frames, 1024x1024 Kakariko extraction, 13 entrances, 2 well cells, 216 changing map cells. No private input or pixel artifacts accessed."
+    },
+    {
+      "name": "Single mesh sculpt",
+      "status": "not_run",
+      "evidence_level": "reported",
+      "details": "Dot reports 15602 vertices, 15600 faces, one connected component, zero non-manifold edges, 94.32% mean matched-view overlap. No actual mesh bytes available for independent check."
+    },
+    {
+      "name": "Playable Link completeness",
+      "status": "needs_revision",
+      "evidence_level": "source_verified",
+      "details": "Public rig.py defines 12 bones (root,pelvis,chest,head and four per side), one native walk action, inferred idle/drop matrices and no explicit sword/shield hand sockets or combat clip. This differs from 16-joint reference fixture and standalone arena acceptance. Gait constrained by east-profile boot spacing; inferred rotations are not recovered original 3D motion. Require explicit joint mapping and animation contract; do not reject alternative rig solely for count."
+    },
+    {
+      "name": "CP022 interior",
+      "status": "not_run",
+      "evidence_level": "reported",
+      "details": "Candidate collision evidence; documented not wired to renderer, private runtime unavailable, scale mismatch. Not a release."
+    }
+  ],
+  "findings": [
+    "Dot has demonstrable repository write access and a committed structurally valid skeletal probe. LP-005 eligible for coordinator review; not automatically verified.",
+    "No Claude-specific branch found in returned branch list. Do not assume Claude started or did not work privately.",
+    "Dot private source data may unblock LP-004 if director authorizes a reproducible private evidence handoff. Do not publish ROM/pixels or proprietary art.",
+    "Dot's existing model and gameplay branch are candidates to reuse; Claude should review and adapt rather than rebuild in parallel.",
+    "No physical Android playtest or independent full Link GLB/render verification."
+  ],
+  "next_step": "Claude: review Dot rig/runtime and use existing artifact if privately accessible, complete contract mapping, compiler and standalone controls. Dot: hand off private outputs and render comparisons, source identity/commands/hashes without exposing ROM. ChatGPT: independently validate source mapping and supplied model/evidence. Coordinator reviews prerequisites and records task claims before promotions.",
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewed_commit": null
+  }
+}

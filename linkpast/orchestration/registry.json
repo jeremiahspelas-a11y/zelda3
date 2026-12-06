@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LinkPast",
   "base_sha": "ad64140b127a118a4e358bd4490190f0851573fb",
-  "registry_revision": 1,
+  "registry_revision": 4,
   "approved_release": null,
   "baseline_candidates": [
     "kakariko-v32-door-shadow-bank",
@@ -78,7 +78,9 @@
       "purpose": "Tile references, flips and layering to directional frames",
       "acceptance": "Frame count, offsets, layer ordering, source comparison",
       "status": "prototype",
-      "verified_run_ids": []
+      "verified_run_ids": [
+        "LP-001-20261205-reference-recovery-01"
+      ]
     },
     {
       "id": "M04",
@@ -105,7 +107,9 @@
       "purpose": "Multi-view silhouettes to constrained geometry and joint transforms",
       "acceptance": "Training and held-out pose overlap; stable lengths; real-source validation",
       "status": "prototype",
-      "verified_run_ids": []
+      "verified_run_ids": [
+        "LP-001-20261205-reference-recovery-01"
+      ]
     },
     {
       "id": "M06",
@@ -248,11 +252,25 @@
       "dependencies": [
         "LP-000"
       ],
-      "status": "backlog",
+      "status": "review",
       "acceptance": "Hash and archive authorized code; compare V32/V34; retain approved SHA",
-      "claim": null,
-      "implementation_commit": null,
-      "evidence": []
+      "claim": {
+        "owner": "ChatGPT",
+        "branch": "agent/chatgpt/LP-001-reference-handoff",
+        "base_sha": "0b9f7232e1ba10b3e65fe3469da2e1958994d04a",
+        "allowed_paths": [
+          "linkpast/reference/**",
+          "linkpast/orchestration/**"
+        ],
+        "status": "submitted_for_review",
+        "authorization": "director requested continue within assigned role; no active lease or other-agent claim"
+      },
+      "implementation_commit": "5b81db8e7ee7d681b00fe448e0236c9aeeec60e6",
+      "evidence": [
+        "runs/LP-001-20261205-reference-recovery-01.json",
+        "HANDOFFS/PLAYABLE-LINK.md"
+      ],
+      "notes": "Director requested reference handoff. Lab files recovered and archived locally; public-safe fixture copies committed. Original baseline approval and full lab archive transfer remain incomplete; not verified or merged."
     },
     {
       "id": "LP-002",
@@ -490,31 +508,84 @@
       "id": "LAB-01",
       "summary": "ROM tile decoder and blockout",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-02",
       "summary": "36 body pose entries and compositor",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-03",
       "summary": "Multi-view fitting and equipment placement metadata",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     },
     {
       "id": "LAB-04",
       "summary": "16-joint articulated rig; prior synthetic held-out overlap 95.6%",
       "evidence_level": "reported",
-      "archive_status": "pending"
+      "archive_status": "recovered_local_zip_not_committed"
     }
   ],
   "blockers": [
-    "ROM not located; source verification pending",
-    "Cloud Blender and Dot execution not verified",
+    "Dot reports private ROM extraction; independent source evidence handoff pending",
+    "Dot Blender probe structure verified; independent execution and Claude environment pending",
     "No approved Kakariko baseline yet",
-    "No automatic dispatch or CI configured"
-  ]
+    "No automatic dispatch or CI configured",
+    "Canonical Ocarina hybrid CP018 private runtime and original source pair not recovered; exact artifact required before end-to-end continuation."
+  ],
+  "current_priority": "Recover and continue existing Ocarina of Time 3DS/N64 hybrid Young Link from CP022; no replacement character.",
+  "next_activation": {
+    "agent": "Director",
+    "task": "private CP018 runtime recovery",
+    "handoff": "HANDOFFS/PRIMARY-YOUNG-LINK-RECOVERY.md",
+    "status": "blocked_on_private_artifact",
+    "notes": "Claude production work follows recovery; no parallel replacement. ChatGPT reference and audit only."
+  },
+  "external_checkpoints": [
+    {
+      "agent": "Dot",
+      "task": "LP-005",
+      "commit": "b5ce954859ebe95c5d8ba7de0b97d4439d1794d3",
+      "status": "candidate_review",
+      "evidence": "Independent GLB structural readback passed; execution reported by Dot."
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-004",
+      "commit": "3aa85fe4ab3ade50ce5feeb10080ead2c4272286",
+      "status": "private_evidence_pending",
+      "evidence": "Dot reports verified original ROM and composed frames; private source access not independently verified."
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-007",
+      "commit": "db309d8d8ec689d9b598684f9586bb5d08487c79",
+      "status": "candidate_review"
+    },
+    {
+      "agent": "Dot",
+      "task": "LP-012",
+      "commit": "1e57a4d5ba2a75ef5bff5f71e154c8af985de214",
+      "status": "experimental_candidate",
+      "evidence": "Private playable village trial, no combat or device approval."
+    }
+  ],
+  "latest_audit": "runs/LP-013-20261205-cross-agent-audit-01.json",
+  "primary_character": {
+    "identity": "Ocarina of Time 3DS/N64 hybrid Young Link",
+    "checkpoint": "kakariko-young-link-integration-022",
+    "commit": "fb99aff31fc73b6a72df7b5aa4a6808b0daf802a",
+    "private_runtime_sha256": "a607bcaca4a78fd9e2a75ba900a3bdea7ef32a456a2f49a7974a878a18e0d9eb",
+    "runtime_status": "not recovered",
+    "milestones_verified": 19,
+    "milestones_total": 27,
+    "excluded_as_replacements": [
+      "Dot ROM silhouette candidate",
+      "Asset Labs 01–04 synthetic rig"
+    ],
+    "handoff": "HANDOFFS/PRIMARY-YOUNG-LINK-RECOVERY.md"
+  }
 }
