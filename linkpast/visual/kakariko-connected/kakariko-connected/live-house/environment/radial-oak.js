@@ -2,7 +2,7 @@
 // privately from one registered tree stamp. Root depth on the back is inferred.
 function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const fused=style==="cap", tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
+ const joined=style==="join", fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  // Low-frequency, coherent variation in world-placement seeded local space.
@@ -88,6 +88,14 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
   return 36/16;
  });
  const floor=(X,Z)=>ground(X,Z)??y;
+ // Use one bark field over the root skin and trunk instead of tinting the
+ // ground-to-stem graft as a separate piece.
+ function bark(a,h,k,flex){
+  const v=.88+.14*Math.cos(a*6)+.11*Math.min(1,h)
+   +flex*(.24*k[2]-.43*k[1]+.095*warp(a,h,13));
+  return lo.map(c=>clamp(c*v));
+ }
+ const flare=a=>clamp(lobe(a,.32)/.96);
  function groundTrace(){
   const xy=(u,v)=>{
    const X=x+u/16,Z=z+v/16;
@@ -122,7 +130,9 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  }
  function shell(rings,isLeaf){
   const welded=fused&&!isLeaf;
-  if(welded)rings=[[.385,.70,.12],[.447,.84,.11],...rings.filter(r=>r[0]>=.50)];
+  if(welded)rings=joined?
+   [[.382,1.033,.092],[.455,1.010,.066],...rings.filter(r=>r[0]>=.50)]:
+   [[.385,.70,.12],[.447,.84,.11],...rings.filter(r=>r[0]>=.50)];
   if(varied&&!isLeaf){
    // Add subdivisions for the bark eyes without duplicating the runtime asset.
    rings=rings.flatMap((a,i)=>{
@@ -152,12 +162,16 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
     const seam=S===block;
     // Round the top collar out toward the stem. The outer rim and the
     // underside remain in exact pixel-map coordinates.
-    const spreadWarp=top&&inner(u,v)?Math.max(0,.65-r)*Math.max(0,1-Math.abs(S-block)/5):0;
+    const ridge=flare(a), radius=joined?1.049+.11*ridge:.65;
+    const easing=joined?smooth(1-Math.abs(S-block)/7):Math.max(0,1-Math.abs(S-block)/5);
+    const spreadWarp=top&&inner(u,v)?Math.max(0,radius-r)*easing:0;
     const X=x+u/16+Math.cos(a)*spreadWarp,Z=z+v/16+Math.sin(a)*spreadWarp;
     const spread=.49+1.06*lobe(a,.17), body=clamp(1-r/Math.max(.55,spread));
     const g=inner(u,v)?(.065+.38*body+.032*warp(a,r,29)):0;
-    const local=top?(seam?.296:g+.009):-.023;
-    const color=lo.map(t=>t*(.74+.26*body+.06*warp(a,r,30)));
+    const surface=joined&&inner(u,v)?g+( .296+.11*ridge-g)*easing:g+.009;
+    const local=top?(seam?.296+(joined?.11*ridge:0):surface):-.023;
+    const color=joined?bark(a,Math.max(0,local),knots(a,local),smooth(local/.36)):
+     lo.map(t=>t*(.74+.26*body+.06*warp(a,r,30)));
     const n=add([X,floor(X,Z)+local,Z],color);grid.set(key,n);return n;
    };
    for(const [u,v] of coords){
@@ -193,12 +207,12 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    const X=x+Math.cos(a)*r+drift*Math.cos(hash(14)*tau),Z=z+Math.sin(a)*r+drift*Math.sin(hash(14)*tau);
    const base=isLeaf?y:floor(X,Z)*Math.max(0,1-h/.65)+y*Math.min(1,h/.65);
    const scallop=isLeaf&&!old?b*(.014*Math.cos(a*8+h*3.6)+.009*Math.sin(a*5)+.031*(varied?warp(a,h,18):0)) : 0;
-   const position=[X,base+h+scallop-(isLeaf?0:.024),Z];
+   const rise=joined&&!isLeaf?.11*flare(a)*(1-smooth((h-.38)/.40)):0;
+   const position=[X,base+h+rise+scallop-(isLeaf?0:.024),Z];
    const variegation=.065*Math.sin(a*13+h*14)+.052*Math.cos(a*17-h*9)+(varied?.075*warp(a,h,16):0);
-   const barkTone=.88+.14*Math.cos(a*6)+.11*Math.min(1,h)+flex*(.24*k[2]-.43*k[1]+.095*warp(a,h,13));
    const tone=isLeaf?(old?mix(crown[0],crown[1],amount):
     mix(mix(crown[0],greenPeak,clamp(amount+variegation)),darkRim,edge)):
-    lo.map(v=>clamp(v*barkTone));
+    bark(a,h+rise,k,flex);
    add(position,tone);
   }
   if(liveLoop)for(let k=0;k<M;k++){
@@ -216,6 +230,25 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    for(let i=0;i<M;i++){
     const a=offset+j*M+i,b=offset+j*M+(i+1)%M;
     faces.push(flip?[idx,a,b,b]:[idx,b,a,a]);
+   }
+  }
+  if(joined&&welded){
+   // Relax only the root shoulder using neighbors across the same topology.
+   // Source ground pixels, the upper bole and the cap stay pinned.
+   const links=pts.map(()=>new Set());
+   for(const f of faces)for(let i=0;i<4;i++){
+    const u=f[i],v=f[(i+1)%4];if(u!==v){links[u].add(v);links[v].add(u);}
+   }
+   const weights=pts.map(([X,Y,Z])=>{
+    const h=Y-floor(X,Z);
+    return .30*smooth((h-.12)/.16)*(1-smooth((h-.49)/.18));
+   });
+   for(let pass=0;pass<4;pass++){
+    const positions=pts.map((p,i)=>{
+     const w=weights[i],n=[...links[i]];if(w===0||!n.length)return p;
+     return p.map((c,j)=>c+w*(n.reduce((t,k)=>t+pts[k][j],0)/n.length-c));
+    });
+    for(let i=0;i<pts.length;i++)pts[i]=positions[i];
    }
   }
   for(const f of faces){

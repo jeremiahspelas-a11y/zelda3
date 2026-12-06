@@ -42,3 +42,6 @@ Latest profile (`roots=radial`): a broad bole tapers upward instead of pinching 
 
 
 The full-cap version (`roots=radial`) stitches the eight-root terrain shell into the tapered trunk along a shared vertex loop. There is no separate overlapping root pad in this version. The three observed front root groups still match the connected source footprint, and the five short rear groups are inferred. Above the concave underside, the mushroom crown has a heavier rolled brim, rounded nested shoulders and a soft raised tip. `roots=radial-taper` keeps the previous thinner cap for comparison.
+
+
+The current seam sculpt widens the shared root collar to meet the outer trunk skin instead of leaving a narrow step underneath it. Root-direction elevations feather into the trunk, and bark colors and vertex normals are evaluated across the join, rather than on two independent skins. `roots=radial-cap` preserves the earlier collar for comparison. Ground placement and the crown are unchanged.

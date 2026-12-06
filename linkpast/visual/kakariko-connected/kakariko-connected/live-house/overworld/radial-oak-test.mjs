@@ -144,7 +144,7 @@ for(const {[0]:pX,[1]:pZ} of p.instances.map(o=>o.base)){
 console.log('Broad upward taper with only a slight swell; eight root groups; exact front rim and safe modeled rear roots.');
 
 const capped=[];
-root(p,0,0,0,()=>0,(q,n,c,k)=>capped.push([q,n,c,k]),'cap',seeds[0]);
+root(p,0,0,0,()=>0,(q,n,c,k)=>capped.push([q,n,c,k]),'join',seeds[0]);
 const woodCap=capped.filter(q=>q[3]===5).slice(0,-180); // exclude the three visible branches
 const edges=new Map(), vertices=new Set();
 const key=v=>v.map(x=>Math.round(x*1e8)).join(':');
@@ -184,3 +184,13 @@ for(const [a,r] of [[3.39,.85],[4.02,.94],[4.68,.94],[5.35,.9],[5.98,.82]]){
  const slender=rearPixels.filter(([x,z])=>Math.abs(Math.atan2(Math.sin(Math.atan2(z,x)-a),Math.cos(Math.atan2(z,x)-a)))<.13);
  assert(Math.max(...slender.map(([x,z])=>Math.hypot(x,z)))>r-.07,'each of the five modeled rear directions has a root crest');
 }
+
+const oldCap=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>oldCap.push([q,n,c,k]),'cap',seeds[0]);
+assert.deepEqual(capped.filter(q=>q[3]===8),oldCap.filter(q=>q[3]===8),'canopy untouched by trunk smoothing');
+// The joined branch shank surrounds the full collar without the old inward
+// waist. Allow the three original sprite roots to remain unchanged below.
+const collar=woodCap.flatMap(([q])=>q).filter(([x,y,z])=>y>.34&&y<.39&&Math.hypot(x,z)>.95);
+assert(collar.length>64,'sculpted wood around the full circumference');
+assert(collar.some(p=>p[0]<-.8)&&collar.some(p=>p[0]>.8)&&collar.some(p=>p[2]<-.8)&&collar.some(p=>p[2]>.8));
+console.log('New collar carries the trunk skin around the roots without changing the canopy.');
