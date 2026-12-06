@@ -94,3 +94,44 @@ patchV34=function(source){
   swap('gl.drawArrays(gl.TRIANGLES,0,verts.length/10);bindMain();}window.lightingStatus=', 'gl.drawArrays(gl.TRIANGLES,0,verts.length/10);bindMain();}}window.lightingStatus=');
   return source;
 };
+
+/* CP021: source-derived, closed-by-default doorway approach registry.
+   Does not authorize movement through solid walls or invent interior rooms. */
+function createLinkPortals(parts,world){
+  const names=['north annex','west cottage','east cottage','SW cottage','middle cottage','east lower cottage','south hall','south shed','forest shed'];
+  const bounds=vertices=>[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]);
+  const find=n=>{const ids=parts.flatMap((p,i)=>p[0]===n?[i]:[]);if(ids.length!==1)throw Error('Portal part missing or ambiguous: '+n);return ids[0];};
+  const portals=names.map(name=>{
+    const doorId=find(name+' door'),wallId=find(name+' walls');
+    const d=bounds(parts[doorId][1]),w=bounds(parts[wallId][1]);
+    const x=(d[0][0]+d[0][1])/2,z=w[2][1],base=d[1][0],height=d[1][1]-base,width=d[0][1]-d[0][0];
+    if(d[2][1]<z-.25||d[2][0]>z+.35||x<w[0][0]||x>w[0][1])throw Error('Unexpected doorway orientation: '+name);
+    return Object.freeze({id:name,doorId,wallId,x,z,base,height,width,dir:1,centerHalfWidth:Math.max(0,width/2-world.R),heightDeficit:Math.max(0,world.H-height),interiorReady:false});
+  });
+  function inspect(p){
+    if(!p||![p.x,p.y,p.z].every(Number.isFinite))return null;
+    for(const q of portals){
+      const outside=(p.z-q.z)*q.dir;
+      if(outside<world.R-.015||outside>.65||Math.abs(p.x-q.x)>q.centerHalfWidth||Math.abs(p.y-q.base)>world.STEP)continue;
+      if(!world.at(p.x,p.z))continue;
+      return {id:q.id,ready:q.interiorReady,reason:q.heightDeficit>0?'local headroom repair required':'interior not connected'};
+    }return null;
+  }
+  function audit(){
+    return portals.map(q=>{
+      const start=world.at(q.x,q.z+1),near=world.at(q.x,q.z+world.R+.025);
+      let stop=null,reason=null;
+      if(start){stop=world.step(start,0,-1.5);reason=stop.reason;}
+      return {id:q.id,doorId:q.doorId,wallId:q.wallId,headroom:q.height-world.H,width:q.width,centerHalfWidth:q.centerHalfWidth,start:!!start,near:!!near,approachBlock:near?null:world.hit(q.x,q.z+world.R+.025,world.height(q.x,q.z+world.R+.025)),wallStops:!!stop&&reason===q.id+' walls',detected:!!near&&inspect(near)?.id===q.id};
+    });
+  }
+  return {portals,inspect,audit};
+}
+const patchV34Checkpoint020=patchV34;
+patchV34=function(source){
+  source=patchV34Checkpoint020(source);
+  const swap=(a,b)=>{if(source.split(a).length!==2)throw Error('CP021 anchor missing or repeated: '+a);source=source.replace(a,b);};
+  swap('function followWalker(){','const linkPortals=parent.createLinkPortals(data.parts,walkWorld);window.linkPortalAudit=()=>linkPortals.audit();\nfunction followWalker(){');
+  swap("function walkStatus(msg){$('status').textContent=msg||('Explore · elevation '+walker.y.toFixed(2)+' map units');}","function walkStatus(msg){const portal=linkPortals.inspect(walker);$('status').textContent=portal?portal.id+' · '+portal.reason:(msg||('Explore · elevation '+walker.y.toFixed(2)+' map units'));}");
+  return source;
+};
