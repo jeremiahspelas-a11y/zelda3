@@ -36,3 +36,7 @@ Use the native tile words for foliage placement. Fit each visible root contour f
 ## One-chunk prop placement gate
 
 Start each prop pass with one ROM screen, with the atlas and collision registered. The west castle courtyard is screen 27. The native prop audit (see `live-house/overworld/ROM-PROPS.md`) identifies anchors and behavior. Ground-fit models from common families, group multi-tile native objects, and apply only render masks to the original blocker cells. A post line must not become a railing across an unverified opening. Check neighboring borders, the unchanged collision bytes, view from the source projection, and an actual playtest start before rolling the method out to the next screen.
+
+## Area evidence before height or placement changes
+
+Run the area evidence builder after the private game build. It joins the original SNES atlas and collision metrics for all 64 physical screens, then adds chapter-level Zelda Wiki reading leads separately from reviewed records. Do one screen at a time: pin each claim to the specific game, original pixels, native behavior or portal, and an explicit inferred 3D decision. A chapter link is not a completed review. The first Castle review separates the dry interior teal from the moat and preserves the story-state tower barrier and distinct exits. Establish landings before changing terrace height. Sanctuary and the Western Well are the other reviewed case studies. The evidence-only release does not move geometry, collision, or story state.

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Light World · Area evidence</title>
+<style>
+:root{color-scheme:dark;background:#17241f;color:#f0ebdb;font:16px/1.45 system-ui}main{max-width:730px;margin:auto;padding:16px}h1{font-size:clamp(27px,7vw,42px);line-height:1.05;margin:6px 0 12px}h2{font-size:1.2rem;margin-top:1.3rem}p{margin:.5rem 0 .85rem}a{color:#ffd395}button,select{box-sizing:border-box;min-height:44px;font:inherit;color:inherit;background:#283d33;border:1px solid #9a9275;border-radius:8px;padding:8px}select{width:100%;margin:5px 0 13px}button[aria-pressed=true]{background:#5b492f;border-color:#ffd395}nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.canvasWrap{border:1px solid #91896e;border-radius:9px;overflow:hidden;max-width:512px}canvas{width:100%;height:auto;display:block;image-rendering:pixelated}.quiet{color:#c8d2c4}.status{font-weight:700;color:#ffda9b}.card{margin-top:12px;max-width:66ch}.card dt{font-weight:700}.card dd{margin:0 0 .8rem}footer{margin:19px 0}
+</style></head><body><main>
+<p class="quiet">A LINK TO THE PAST · LIGHT WORLD</p><h1>Area evidence</h1>
+<p>Compare the original sprite and ROM collision in the same coordinates. The wiki explains the location and story. Neither source gives us a 3D height in meters.</p>
+<label for="screen">Screen</label><select id="screen"></select>
+<nav aria-label="Evidence layers"><button data-mode="sprite" aria-pressed="true">Sprite map</button><button data-mode="collision" aria-pressed="false">ROM collision</button></nav>
+<div class="canvasWrap"><canvas width="256" height="256" aria-label="Selected original Light World screen"></canvas></div>
+<p class="quiet" id="caption" aria-live="polite"></p>
+<a id="play">Inspect this screen in 3D</a> · <a id="wiki">Wiki reference</a>
+<div id="record" class="card"></div>
+<details id="doors" hidden><summary>Original Castle door and room records</summary><ul id="door-list"></ul></details>
+<details><summary>How evidence becomes a build decision</summary><p>Use the wiki for identity, story gates and landmarks. Use the sprite grid for outlines and ground contact. Use the ROM for solid versus walkable, doors, story variants and allowed moves. Use the 3D preview to test inferred height, camera and clearance. If the sources disagree, mark the claim open; never use a lore page to move a collider.</p></details>
+<footer><a href="../?atlas=world-collision">Open the connected world map</a></footer>
+</main><script>
+const evidence=__EVIDENCE__,screen=document.querySelector('#screen'),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),
+ picture=new Image(),coll=new Image(),buttons=[...document.querySelectorAll('[data-mode]')];
+let mode='sprite';
+const initial=Number(new URLSearchParams(location.search).get('screen')??27);
+for(const s of evidence.screens)screen.add(new Option(String(s.id).padStart(2,'0')+' · '+s.name,s.id));
+screen.value=Number.isInteger(initial)&&initial>=0&&initial<64?initial:27;
+const reviewed={
+ 27:{status:'Reviewed · placement pass',html:`<dl>
+ <dt>Wiki and Nintendo guide: what it is</dt><dd>The northwest screen belongs to Hyrule Castle. The <a href="https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past">SNES Castle entry</a> distinguishes the early hidden entrance from the later escape to Sanctuary. The <a href="https://db.hfsplay.fr/files/2019/07/04/Nintendo_Players_Guide_SNES_The_Legend_of_Zelda_A_Link_to_the_Past_1992_iWz8M3V.pdf#page=30">Nintendo floor plan</a> labels exits to a terrace. Neither shows a measured height.</dd>
+ <dt>Sprite and collision: what we can prove</dt><dd>The inner blue-green surface is dry in the ROM across the northern castle pair; the outer blue is the moat. The light masonry edges bound the dry floor. The five source door records distinguish the west and east doors, main entrance, tower and side access. The early tower barrier is a story-state sprite, not a permanent wall.</dd>
+ <dt>3D decision: what is still fitted</dt><dd>Keep the courtyard props and moat unchanged. Treat the inner surface as a terrace candidate, but don’t raise a whole strip or add a staircase until the door landings prove what connects. The 3D preview has not raised this terrace yet.</dd>
+ </dl>`,play:'?play=light-world&start=west-courtyard&overlay=1'},
+ 19:{status:'Reviewed · exterior',html:`<dl><dt>Wiki and doors</dt><dd>The <a href="https://zeldawiki.wiki/wiki/Sanctuary#A_Link_to_the_Past">Sanctuary entry</a> explains the destination of the escape. The ROM confirms separate exterior door and staircase records; the current exterior does not implement the escape route.</dd><dt>Sprite and elevation</dt><dd>The directional ledges mark the west shelf. That reading does not make the entire courtyard a ramp. <a href="../sanctuary-elevation/">See the source-aligned elevation notes</a>.</dd></dl>`,play:'?play=light-world&start=sanctuary-yard&overlay=1'},
+ 24:{status:'Reviewed · Western Well',html:`<dl><dt>Wiki route</dt><dd><a href="https://zeldawiki.wiki/wiki/Kakariko_Cave#A_Link_to_the_Past">Kakariko Well</a> distinguishes the drop from the ledge and the side entry. The ROM lists two entrance records for the same room; a different room box on a map is not a different building.</dd><dt>3D decision</dt><dd>The running drop preserves momentum. The room’s assembled 3D height is a fit; it is not a measurement from sprite art.</dd></dl>`,play:'?play=well&overlay=1'}
+};
+function draw(){
+ const i=Number(screen.value),s=evidence.screens[i];if(!s)return;
+ const x=i%8*256,y=Math.floor(i/8)*256;
+ ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,256,256);
+ if(picture.complete&&picture.naturalWidth)ctx.drawImage(picture,x,y,256,256,0,0,256,256);
+ if(mode==='collision'&&coll.complete&&coll.naturalWidth)ctx.drawImage(coll,x,y,256,256,0,0,256,256);
+ document.querySelector('#caption').textContent=(mode==='collision'?'Blue: water · orange: ledges · pale green: stairs · red: solid. ':'Original map. ')+Object.entries(s.traits).filter(([,v])=>v).map(([k,v])=>k+': '+v+' cells').join(' · ');
+ const a=document.querySelector('#wiki'),play=document.querySelector('#play'),card=document.querySelector('#record'),detail=reviewed[i];
+ a.href=s.ref;a.textContent=s.chapter+' wiki reference';
+ play.href='../'+(detail?.play??'?play=light-world&screen='+i+'&overlay=1');
+ const doors=document.querySelector('#doors');
+ doors.hidden=i!==27;
+ if(i===27){
+  const dl=document.querySelector('#door-list');dl.replaceChildren();
+  for(const d of evidence.castle){
+   const row=document.createElement('li');
+   row.textContent=d.label+' · entry '+d.entry+' → room '+d.room;
+   dl.append(row);
+  }
+ }
+ card.innerHTML=detail?'<p class="status">'+detail.status+'</p>'+detail.html:'<p class="status">Indexed · detailed review pending</p><p>The sprite and collision are registered. This chapter link is a research lead, not evidence for a specific placement, route or height on this screen.</p>';
+}
+screen.onchange=draw;
+for(const b of buttons)b.onclick=()=>{mode=b.dataset.mode;for(const a of buttons)a.setAttribute('aria-pressed',String(a===b));draw();};
+picture.onload=coll.onload=draw;picture.src='../world/overworld-light-overview.png';coll.src='../world/light-collision-overview.png';draw();
+</script></body></html>

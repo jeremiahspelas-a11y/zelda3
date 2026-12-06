@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 python kakariko-connected/live-house/patch.py
+python kakariko-connected/live-house/evidence/build.py
+node kakariko-connected/live-house/evidence/test.mjs
 python kakariko-connected/live-house/shader-smoke.py
 node kakariko-connected/atlas/verify-world.mjs
 node kakariko-connected/live-house/edge-test.mjs
