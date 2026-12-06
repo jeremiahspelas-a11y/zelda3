@@ -1,0 +1,6 @@
+# CP028 verification
+Godot 4.7.2.stable.official.ed1daf0bf ran on Linux. Installed matching official Web templates. Original private GLB hash matched CP027's original. Clean Godot import and instantiated scene inventory returned one MeshInstance3D, one 21-bone Skeleton3D and one AnimationPlayer with 573 clips. The converted CP027 lab archive was not recovered. Native headless launch and single-threaded Web release export passed.
+
+Inspected actual exported bytes using Chromium 158 with SwiftShader WebGL2, mobile touch emulation, 800 by 450. Verified visible textured actor, native idle selection, touch pause and camera rotation to a side view. A separate probe confirmed native screen-touch events in a Web export. The managed preview browser itself lacked WebGL2. Pinch and three-finger pan are implemented, not verified on hardware. No claim of full clip fidelity, equipment operation, foot locking, 3DS retargeting or device frame rate.
+
+The separate owner-only Site successfully deployed 2c2e866105c3ecf2efd17aff6a5b2a55e9bd05d3, deployment appgdep_6b14f131bf648191974f131ca4205087. Verified packaged build before deployment. Owner-session end-to-end retrieval on the Galaxy remains pending.
