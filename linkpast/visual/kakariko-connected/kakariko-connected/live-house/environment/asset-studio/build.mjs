@@ -329,10 +329,14 @@ function ovalDoor(){
  }
  const top=outer.shoulder-outer.rise,innerTop=into.shoulder-into.rise,leafTop=leaf.shoulder-leaf.rise;
  const bounds=o=>y=>[x(o,y,-1),x(o,y,1)];
- function frontZ(u,v){
-  const q=stamp(Math.max(0,Math.min(35,Math.floor(u))),Math.max(0,Math.min(37,Math.floor(v))));
-  return .104+(q.join(',')===ivory.join(',')?.015:0);
- }
+ // Source rows 4–9 are an exposed top in the SNES camera, not
+ // extra height on the vertical trim. The visible face resumes at row 10.
+ const capSource=[4,5,6,7,8,9];
+ const frontCrownPaint=(u,v)=>{
+  const t=Math.max(0,Math.min(.999,(v+.5-top)/(innerTop-top)));
+  const q=color(u,10+Math.floor(3*t),board);
+  return q.join(',')===ivory.join(',')?arch:q;
+ };
  // Both sides sample the same sprite coordinates through the slab,
  // so the motif and hardware naturally reverse when viewed from behind.
  function matchedFaces(draw,front,back){
@@ -346,10 +350,10 @@ function ovalDoor(){
   }
  }
  function paintTrim(at,reverse){
-  frontRange(top,innerTop,bounds(outer),at,(u,v)=>color(u,v,arch),reverse);
+  frontRange(top,innerTop,bounds(outer),at,frontCrownPaint,reverse);
   for(const k of [-1,1])frontRange(innerTop,outer.base,y=>k<0?[x(outer,y,-1),x(into,y,-1)]:[x(into,y,1),x(outer,y,1)],at,(u,v)=>color(u,v,board),reverse);
  }
- matchedFaces(paintTrim,frontZ,(u,v)=>-.135-(frontZ(u,v)-.104));
+ matchedFaces(paintTrim,()=>frameFront,()=>frameBack);
  function wall(a,b,Z,z,tone,reverse=false){
   tris([surface(...a,Z),surface(...b,Z),surface(...b,z),surface(...a,z)],tone,reverse);
  }
@@ -360,16 +364,26 @@ function ovalDoor(){
  for(const k of [-1,1]){
   const O=path(outer,k),I=path(into,k);
   for(let j=0;j+1<O.length;j++){
-   // Continue the trim through the side returns: dark corners, warm
-   // timber in the middle, and a thin reveal against the closed leaf.
-   wall(O[j],O[j+1],.104,.063,shadow,k>0);
-   wall(O[j],O[j+1],.063,-.114,board,k>0);
-   wall(O[j],O[j+1],-.114,-.135,shadow,k>0);
-   wall(I[j],I[j+1],.104,.065,outline,k<0);
-   wall(I[j],I[j+1],.065,-.108,shadow,k<0);
-   wall(I[j],I[j+1],-.108,-.135,board,k<0);
+   if(j<23){
+    // Carry the crown pattern along actual depth, back to front. These
+    // strips are physical outer-arch surfaces with upward normals.
+    const u=Math.max(6,Math.min(30,Math.floor((O[j][0]+O[j+1][0])*.5)));
+    for(let row=0;row<capSource.length;row++){
+     const depth=t=>frameBack+(frameFront-frameBack)*t/capSource.length;
+     const paint=color(u,capSource[row],board);
+     wall(O[j],O[j+1],depth(row+1),depth(row),paint,k<0);
+    }
+   }else{
+    // Nearly vertical shoulder and feet use the side grain instead.
+    wall(O[j],O[j+1],frameFront,.063,shadow,k<0);
+    wall(O[j],O[j+1],.063,-.114,board,k<0);
+    wall(O[j],O[j+1],-.114,frameBack,shadow,k<0);
+   }
+   wall(I[j],I[j+1],frameFront,.065,outline,k>0);
+   wall(I[j],I[j+1],.065,-.108,shadow,k>0);
+   wall(I[j],I[j+1],-.108,frameBack,board,k>0);
   }
-  wall(O.at(-1),I.at(-1),.104,-.135,shadow,k>0);
+  wall(O.at(-1),I.at(-1),frameFront,frameBack,shadow,k<0);
  }
  // A low sill ends at floor level. Both hinge pins share the same
  // vertical axis; each fixed pair of knuckles traps a moving middle one.
@@ -476,7 +490,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The closed leaf sits halfway through the frame, with equal recess on the exterior and interior. Both faces keep the same sprite pattern and the door still swings 90 degrees.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The sprite’s visible top band wraps across the 3D crown. The vertical faces use the front trim pattern. The door stays centered through the frame and swings 90 degrees.',crop:doorCrop,at:[frameCenter,33.5],angle:46,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){

@@ -43,6 +43,16 @@ assert.equal(paint.size,5);
 const doorSample=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,sys; a=Image.open(sys.argv[1]).convert("RGB"); print(json.dumps(sorted({(r,g,b) for r,g,b in a.getdata() if (r>g and g>b+11) or (r==b and g-r==8)})))',rel+'door.png'],{encoding:'utf8'}));
 assert.deepEqual([...paint].sort(),doorSample.map(c=>c.join(',')).sort(),'exact door and trim palette sampled from the crop');
 assert(doorData.trialDim[0][1]-doorData.trialDim[0][0]>1.55,'wide oval frame');
+const topLight=doorData.palette.at(-1).join(','),topDepth=new Set();
+let faceCrownHighlights=0;
+for(let i=0;i<door.movingStart;i+=3){
+ const rgb=door.c.slice(i,i+3).map(v=>Math.round(v*255)).join(',');
+ if(rgb!==topLight||door.p[i+1]<1.15)continue;
+ if(door.n[i+1]>.5)topDepth.add(door.p[i+2]);
+ if(Math.abs(door.n[i+2])>.99)faceCrownHighlights++;
+}
+assert(topDepth.size>=2,'sprite top highlights occupy actual depth with upward normals');
+assert.equal(faceCrownHighlights,0,'the top highlight no longer runs down the front or back face');
 assert(door.movingStart>0&&door.movingStart%9===0);
 const fit=doorData.hinge;
 const outside=fit.trimFace-fit.leafFace,inside=fit.leafBack-fit.trimBack;
