@@ -2,11 +2,39 @@
 from pathlib import Path
 import hashlib, json, math
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter1d
 from PIL import Image
 
 here=Path(__file__).resolve().parent
+def soften_render_rim(native):
+    """Round only the render edge. The ROM/walking profile is never mutated."""
+    z=np.asarray([r[0] for r in native])
+    x=np.asarray([r[3] for r in native])
+    lo,hi=z[0],z[-1]
+    # Convolve in world units, not in row indices (the native rows are uneven).
+    grid=np.linspace(lo,hi,math.ceil((hi-lo)/.1)+1)
+    sample=np.interp(grid,z,x)
+    blend=gaussian_filter1d(sample,.78/(grid[1]-grid[0]),mode='nearest')
+    broad=CubicSpline(grid,blend,bc_type='natural')
+    base=PchipInterpolator(z,x)
+    def curb(t):
+        feather=min(1,max(0,min(t-lo,hi-t)/1.75))
+        feather=feather**2*(3-2*feather)
+        ox=float(np.interp(t,z,x))
+        y=.78*float(broad(t))+.22*float(base(t))
+        return max(32,ox+feather*min(.18,max(-.18,y-ox)))
+    # Add stations only where the smoothly fitted rim bends enough to show
+    # a straight chord; this keeps the mobile terrain batch small.
+    stations=list(z)
+    for a,b in zip(z,z[1:]):
+        m=(a+b)*.5
+        if abs(curb(m)-(curb(a)+curb(b))*.5)>.012:
+            stations.append(m)
+    return [[round(float(t),7),round(float(np.interp(t,z,[r[1] for r in native])),7),
+             round(float(np.interp(t,z,[r[2] for r in native])),7),round(curb(t),7),
+             round(float(np.interp(t,z,[r[4] for r in native])),7)] for t in sorted(stations)]
+
 def build_ring(data, hydro, dist):
     cid=next(i for i,p in enumerate(data['parts']) if p[0]=='east bank vertical cliff')
     wid=next(i for i,p in enumerate(data['parts']) if p[0]=='east lake')
@@ -49,6 +77,8 @@ def build_ring(data, hydro, dist):
     z=sorted(set(west[:,2])|set(np.arange(math.ceil(first*2)*.5,last,.5)))
     rows=[[round(float(t),7),round(float(np.interp(t,west[:,2],west[:,0])),7),round(float(np.interp(t,west[:,2],west[:,1])),7),round(max(32.,float(east(t))),7),round(float(erim(t)),7)] for t in z]
     assert all(r[3]>=r[1] for r in rows)
+    native_rows=rows
+    rows=soften_render_rim(native_rows)
     floor=hydro['surfaces'][3]-.26;water=hydro['surfaces'][3]
     # Whole ring. At both tips, share the top and bottom indices, not just X/Z.
     ring=[(x,y,z) for z,x,y,_,_ in rows]+[(x,y,z) for z,_,_,x,y in rows[-2:0:-1]]
@@ -64,7 +94,7 @@ def build_ring(data, hydro, dist):
     for j in range(len(rows)-1):
         a=j*2;wf.extend([[a,a+2,a+1],[a+1,a+2,a+3]])
     data['parts'][wid]=[data['parts'][wid][0],wv,wf,data['parts'][wid][3]]
-    return rows
+    return native_rows,rows
 
 def apply_quarry(s,out):
     def decode(mark):
@@ -72,13 +102,13 @@ def apply_quarry(s,out):
         d,n=json.JSONDecoder().raw_decode(s[i:]);return i,d,n
     _,hydro,_=decode('const HYDRO=')
     i,d,n=decode('const data=')
-    rows=build_ring(d,hydro,out.parent/'world')
+    rows,render_rows=build_ring(d,hydro,out.parent/'world')
     s=s[:i]+json.dumps(d,separators=(',',':'))+s[i+n:]
     def one(a,b):
         nonlocal s
         assert s.count(a)==1,(a[:100],s.count(a))
         s=s.replace(a,b,1)
-    one('const HYDRO=', 'const QUARRY='+json.dumps(rows,separators=(',',':'))+';\nconst HYDRO=')
+    one('const HYDRO=', 'const QUARRY='+json.dumps(rows,separators=(',',':'))+';\nconst QUARRY_RENDER='+json.dumps(render_rows,separators=(',',':'))+';\nconst HYDRO=')
     one(' const BASIN_LAKE_COLOR=',(here/'environment'/'quarry.js').read_text()+'\n const BASIN_LAKE_COLOR=')
     one(' function eastHeight(x,z){',' function eastTerrainBeforeQuarry(x,z){')
     one(' function drawDrainage(s,put){',' function eastHeight(x,z){return quarryGrade(x,z,eastTerrainBeforeQuarry(x,z));}\n function drawDrainage(s,put){')

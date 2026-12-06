@@ -45,3 +45,6 @@ The full-cap version (`roots=radial`) stitches the eight-root terrain shell into
 
 
 The current seam sculpt widens the shared root collar to meet the outer trunk skin instead of leaving a narrow step underneath it. Root-direction elevations feather into the trunk, and bark colors and vertex normals are evaluated across the join, rather than on two independent skins. `roots=radial-cap` preserves the earlier collar for comparison. Ground placement and the crown are unchanged.
+
+
+The render-only root outline no longer exposes the square steps of the private source mask. A bounded contour relaxation rounds the outer edge by at most 0.72 original pixels while sharing the same edge indices across the top, side, and bottom faces. The source mark layer stays pixel-exact; the closed sculpt and native collision remain unchanged. Compare the earlier outline with `roots=radial-join`.

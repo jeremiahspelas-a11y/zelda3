@@ -194,3 +194,25 @@ const collar=woodCap.flatMap(([q])=>q).filter(([x,y,z])=>y>.34&&y<.39&&Math.hypo
 assert(collar.length>64,'sculpted wood around the full circumference');
 assert(collar.some(p=>p[0]<-.8)&&collar.some(p=>p[0]>.8)&&collar.some(p=>p[2]<-.8)&&collar.some(p=>p[2]>.8));
 console.log('New collar carries the trunk skin around the roots without changing the canopy.');
+
+const polished=[];
+root(p,0,0,0,()=>0,(q,n,c,k)=>polished.push([q,n,c,k]),'smooth',seeds[0]);
+const roundedWood=polished.filter(q=>q[3]===5).slice(0,-180);
+assert.equal(roundedWood.length,woodCap.length);
+const smoothEdges=new Map();let subpixel=0;
+for(let i=0;i<roundedWood.length;i++){
+ const q=roundedWood[i][0], prev=woodCap[i][0];
+ for(let k=0;k<4;k++){
+  const d=Math.hypot(q[k][0]-prev[k][0],q[k][2]-prev[k][2]);
+  assert(d<=.72/16+1e-7,'subpixel silhouette change only');
+  if(d>1e-7)subpixel++;
+ }
+ for(const t of [[0,1,2],[0,2,3]]){
+  const P=t.map(k=>key(q[k]));if(new Set(P).size!==3)continue;
+  for(let j=0;j<3;j++){const e=[P[j],P[(j+1)%3]].sort().join('|');smoothEdges.set(e,(smoothEdges.get(e)??0)+1);}
+ }
+}
+assert(subpixel>150,'soften actual visible contour, not just paint');
+assert([...smoothEdges.values()].every(n=>n===2),'closed after smoothing');
+assert.deepEqual(polished.filter(q=>q[3]===8),capped.filter(q=>q[3]===8),'canopy remains identical');
+console.log('Oak roots: corners softened by less than one source pixel, topology remains closed and the crown is unchanged.');

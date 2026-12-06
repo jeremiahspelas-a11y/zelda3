@@ -135,6 +135,26 @@ const p18=conn.getScene('area',18),w26=conn.getScene('area',26);
 const samePoint=(p,q,tol=1e-5)=>Math.hypot(...p.map((x,i)=>x-q[i]))<tol;
 const crest=parts.find(p=>p[0]==='east bank vertical cliff')[1].filter((_,i)=>i%2===0);
 if(crest.some(a=>!builtCliff[1].some(p=>samePoint(p,a))))throw Error('Approved bank outline moved');
+// Smoothing is a local render-only fit: keep both tips and the gameplay
+// rim pinned, and remove the high-frequency east edge steps.
+if(QUARRY_RENDER.length>QUARRY.length+25)throw Error('Quarry smoothing exceeded the station budget');
+let shift=0,roughBefore=0,roughAfter=0;
+const visual=QUARRY.map(([z,x,y,X,Y])=>{
+ const i=QUARRY_RENDER.findIndex(r=>r[0]>=z);
+ const b=QUARRY_RENDER[i],a=QUARRY_RENDER[Math.max(0,i-1)],g=b[0]===a[0]?0:(z-a[0])/(b[0]-a[0]);
+ const V=a[3]+(b[3]-a[3])*g,H=a[4]+(b[4]-a[4])*g;
+ if(Math.abs(X-V)>.181||Math.abs(H-Y)>1e-6)throw Error('Quarry polish moved a height or exceeded its visual tolerance');
+ shift=Math.max(shift,Math.abs(X-V));
+ return V;
+});
+if(shift<.025)throw Error('Quarry polish is not in scene');
+for(let i=1;i<QUARRY.length-1;i++){
+ if(QUARRY[i][0]<QUARRY[0][0]+2||QUARRY[i][0]>QUARRY.at(-1)[0]-2)continue;
+ const [zp]=QUARRY[i-1],[z]=QUARRY[i],[zn]=QUARRY[i+1],a=(z-zp)/(zn-zp);
+ roughBefore+=(QUARRY[i][3]-(QUARRY[i-1][3]*(1-a)+QUARRY[i+1][3]*a))**2;
+ roughAfter+=(visual[i]-(visual[i-1]*(1-a)+visual[i+1]*a))**2;
+}
+if(roughAfter>=roughBefore*.84)throw Error('Quarry contour did not smooth out');
 let welded=0;
 for(const [i,p] of builtCliff[1].entries()){
  if(i%2===1)continue;
@@ -142,17 +162,17 @@ for(const [i,p] of builtCliff[1].entries()){
  if(p[0]!==toe[0]||p[2]!==toe[2]||Math.abs(toe[1]+2.635)>1e-6)throw Error('Quarry wall is not a vertical drop');
 }
 if(builtCliff[2].length!==builtCliff[1].length||
-   builtLake[1].some(p=>p[1]!==-2.375)||builtLake[1].length!==2*QUARRY.length)throw Error('Continuous ring or flat lake failed');
+   builtLake[1].some(p=>p[1]!==-2.375)||builtLake[1].length!==2*QUARRY_RENDER.length)throw Error('Continuous ring or flat lake failed');
 for(const district of [w26,ss]){
  const m=conn.mesh(district);
- const rim=QUARRY.filter(p=>p[0]>=district.oz&&p[0]<=district.oz+32);
+ const rim=QUARRY_RENDER.filter(p=>p[0]>=district.oz&&p[0]<=district.oz+32);
  const used=[];
  for(let j=0;j<m.length;j+=10)if(m[j+6]===32){
   const p=m.slice(j,j+3);
   const z=p[2];
-  const r=QUARRY.findIndex(row=>row[0]>z);
+  const r=QUARRY_RENDER.findIndex(row=>row[0]>z);
   if(r>0){
-   const a=QUARRY[r-1],b=QUARRY[r],u=(z-a[0])/(b[0]-a[0]);
+   const a=QUARRY_RENDER[r-1],b=QUARRY_RENDER[r],u=(z-a[0])/(b[0]-a[0]);
    if(p[0]<a[3]+(b[3]-a[3])*u-.00004)throw Error('Grass inside the quarry ' + JSON.stringify([...p]));
   }
   if(p[0]<40)used.push(p);

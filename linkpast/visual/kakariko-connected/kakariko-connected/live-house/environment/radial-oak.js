@@ -2,7 +2,7 @@
 // privately from one registered tree stamp. Root depth on the back is inferred.
 function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
  const N=72, tau=2*Math.PI;
- const joined=style==="join", fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
+ const rounded=style==="smooth", joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
  // Low-frequency, coherent variation in world-placement seeded local space.
@@ -155,6 +155,37 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    }
    const has=(u,v)=>cells.has(u+","+v), block=7;
    const inner=(u,v)=>has(u,v)&&has(u-1,v)&&has(u,v-1)&&has(u-1,v-1);
+   const outline=new Map(), graph=new Map(), original=new Map();
+   const edge=(a,b)=>{
+    const A=a.join(","),B=b.join(",");
+    if(!graph.has(A)){graph.set(A,new Set());original.set(A,a);}
+    if(!graph.has(B)){graph.set(B,new Set());original.set(B,b);}
+    graph.get(A).add(B);graph.get(B).add(A);
+   };
+   if(rounded){
+    for(const [u,v] of coords){
+     if(!has(u-1,v))edge([u,v],[u,v+1]);
+     if(!has(u+1,v))edge([u+1,v],[u+1,v+1]);
+     if(!has(u,v-1))edge([u,v],[u+1,v]);
+     if(!has(u,v+1))edge([u,v+1],[u+1,v+1]);
+    }
+    for(const [k,p] of original)outline.set(k,p);
+    // Smooth only the outside marching-grid contour. The root base and
+    // sidewall share these points; no cracks or decal overlap are introduced.
+    // Bounded relaxation stays under one source pixel and retains the lobes.
+    for(const f of [.56,.56,.52,.48,-.28]){
+     const next=new Map();
+     for(const [k,p] of outline){
+      const ns=[...graph.get(k)];
+      if(ns.length!==2){next.set(k,p);continue;}
+      const a=outline.get(ns[0]),b=outline.get(ns[1]),g=original.get(k);
+      const q=p.map((v,j)=>v+f*((a[j]+b[j])*.5-v));
+      const d=Math.hypot(q[0]-g[0],q[1]-g[1]),s=Math.min(1,.72/(d||1));
+      next.set(k,g.map((v,j)=>v+(q[j]-v)*s));
+     }
+     for(const [k,p] of next)outline.set(k,p);
+    }
+   }
    const grid=new Map(), gridId=(u,v,top)=>{
     const key=[u,v,top].join(",");
     if(grid.has(key))return grid.get(key);
@@ -165,7 +196,8 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
     const ridge=flare(a), radius=joined?1.049+.11*ridge:.65;
     const easing=joined?smooth(1-Math.abs(S-block)/7):Math.max(0,1-Math.abs(S-block)/5);
     const spreadWarp=top&&inner(u,v)?Math.max(0,radius-r)*easing:0;
-    const X=x+u/16+Math.cos(a)*spreadWarp,Z=z+v/16+Math.sin(a)*spreadWarp;
+    const [pu,pv]=outline.get(u+","+v)??[u,v];
+    const X=x+pu/16+Math.cos(a)*spreadWarp,Z=z+pv/16+Math.sin(a)*spreadWarp;
     const spread=.49+1.06*lobe(a,.17), body=clamp(1-r/Math.max(.55,spread));
     const g=inner(u,v)?(.065+.38*body+.032*warp(a,r,29)):0;
     const surface=joined&&inner(u,v)?g+( .296+.11*ridge-g)*easing:g+.009;

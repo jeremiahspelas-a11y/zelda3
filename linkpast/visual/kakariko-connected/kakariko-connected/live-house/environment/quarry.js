@@ -1,8 +1,8 @@
- function quarryAt(z){
-  if(z<QUARRY[0][0]||z>QUARRY.at(-1)[0])return null;
-  let lo=0,hi=QUARRY.length-1;
-  while(hi-lo>1){const m=(hi+lo)>>1;if(QUARRY[m][0]>z)hi=m;else lo=m;}
-  const a=QUARRY[lo],b=QUARRY[hi],u=(z-a[0])/(b[0]-a[0]);
+ function quarryAt(z,rows=QUARRY){
+  if(z<rows[0][0]||z>rows.at(-1)[0])return null;
+  let lo=0,hi=rows.length-1;
+  while(hi-lo>1){const m=(hi+lo)>>1;if(rows[m][0]>z)hi=m;else lo=m;}
+  const a=rows[lo],b=rows[hi],u=(z-a[0])/(b[0]-a[0]);
   return [a[3]+(b[3]-a[3])*u,a[4]+(b[4]-a[4])*u];
  }
  function quarryInterior(x,z){
@@ -25,23 +25,33 @@
  }
  function emitQuarryGround(s,v,put,mat){
   const zz=Array.from({length:65},(_,i)=>s.oz+i*.5);
-  for(const [z] of QUARRY)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
+  for(const [z] of QUARRY_RENDER)if(z>s.oz&&z<s.oz+32&&!zz.some(a=>Math.abs(a-z)<1e-7))zz.push(z);
   zz.sort((a,b)=>a-b);
-  const h=(x,z)=>areaHeight(s,x,z)-.022;
+  function h(x,z){
+   const R=quarryAt(z,QUARRY_RENDER),N=quarryAt(z);
+   if(!R||!N)return areaHeight(s,x,z)-.022;
+   const d=Math.max(0,x-R[0]),f=1-smooth(d/1.1);
+   // Barycentric shoreline clipping follows the visual rim. Warp only the
+   // render sample so it picks the same grade as the authoritative dry side.
+   return areaHeight(s,x+(N[0]-R[0])*f,z)-.022;
+  }
+  // Use a one-sided dry-side normal at the lip. Sampling an underwater
+  // neighbor gives the turf a dark zig-zag without changing its triangles.
+  const dry=(x,z)=>h(Math.max(x,quarryAt(z,QUARRY_RENDER)?.[0]??x),z);
   const cache=new Map();
   function vertex(x,z){
    const key=x+'/'+z;
    if(cache.has(key))return cache.get(key);
-   const R=quarryAt(z),inside=R&&x-.14<R[0];
+   const R=quarryAt(z,QUARRY_RENDER),inside=R&&x-.14<R[0];
    const x0=inside?x:x-.14;
-   const n=[h(x0,z)-h(x+.14,z),x+.14-x0,
-    (h(x,z-.14)-h(x,z+.14))*(x+.14-x0)/.28];
+   const n=[dry(x0,z)-dry(x+.14,z),x+.14-x0,
+    (dry(x,z-.14)-dry(x,z+.14))*(x+.14-x0)/.28];
    const d=Math.hypot(...n)||1;
    const packed=[x,h(x,z),z,1,1,1,mat,...n.map(k=>k/d)];
    cache.set(key,packed);return packed;
   }
   for(let j=0;j<zz.length-1;j++){
-   const z=zz[j],Z=zz[j+1],A=quarryAt(z)?.[0]??32,B=quarryAt(Z)?.[0]??32;
+   const z=zz[j],Z=zz[j+1],A=quarryAt(z,QUARRY_RENDER)?.[0]??32,B=quarryAt(Z,QUARRY_RENDER)?.[0]??32;
    for(let i=0;i<64;i++){
     const x=s.ox+i*.5,X=x+.5;
     // Clip a cell against the shared bank segment, without adding patches or
