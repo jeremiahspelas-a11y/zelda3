@@ -30,3 +30,67 @@ function patchV34(source){
   replace('faces.sort((a,b)=>a.layer-b.layer||depth(a.mid)-depth(b.mid));for(const f of faces){if(!visible(f.id))continue;', 'const drawFaces=linkActive&&walkMode&&!interior?faces.concat(linkHost.faces()):faces;drawFaces.sort((a,b)=>a.layer-b.layer||depth(a.mid)-depth(b.mid));for(const f of drawFaces){if(f.id>=0&&!visible(f.id))continue;');
   return source;
 }
+/* CP020: full UV draw path, using the existing V34 program, camera and depth buffer.
+   Source runtime remains local; no material pixels are committed. */
+const linkTextureCaches=new WeakMap();
+function drawLinkUV(gl,program,buffer,attr,host){
+  const ranges=host.ranges,vertices=host.vertices();
+  for(const r of ranges){
+    const m=r.material;
+    if(!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<1||m.height<1||
+       m.width>gl.getParameter(gl.MAX_TEXTURE_SIZE)||m.height>gl.getParameter(gl.MAX_TEXTURE_SIZE)||
+       !m.uv.every(Number.isFinite))throw Error('Invalid Link texture or UV buffer');
+    for(let i=r.start;i<r.end;i++){
+      const q=(i-r.start)*2,o=i*10;
+      vertices[o+3]=m.uv[q];vertices[o+4]=m.uv[q+1];vertices[o+5]=0;
+    }
+  }
+  let cache=linkTextureCaches.get(gl);
+  if(!cache){cache=new WeakMap();linkTextureCaches.set(gl,cache);}
+  const mode=gl.getUniformLocation(program,'linkTextureMode'),sampler=gl.getUniformLocation(program,'linkTexture');
+  if(mode===null||sampler===null)throw Error('Link UV shader unavailable');
+  const oldActive=gl.getParameter(gl.ACTIVE_TEXTURE);
+  gl.activeTexture(gl.TEXTURE0+5);
+  const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  const oldFlip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+  const oldPremultiply=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
+  try{
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
+    for(const [loc,off,size] of attr){if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,40,off);}
+    gl.uniform1i(sampler,5);gl.uniform1f(mode,1);
+    for(const r of ranges){
+      const m=r.material;
+      let tex=cache.get(m);
+      if(!tex){
+        tex=gl.createTexture();if(!tex)throw Error('Link texture allocation failed');
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.width,m.height,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(m.rgba));
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        cache.set(m,tex);
+      }else gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.drawArrays(gl.TRIANGLES,r.start,r.end-r.start);
+    }
+  }finally{
+    gl.uniform1f(mode,0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,oldFlip);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,oldPremultiply);
+    gl.bindTexture(gl.TEXTURE_2D,oldTexture);
+    gl.activeTexture(oldActive);
+  }
+}
+const patchV34Checkpoint019=patchV34;
+patchV34=function(source){
+  source=patchV34Checkpoint019(source);
+  const swap=(a,b)=>{if(source.split(a).length!==2)throw Error('CP020 anchor missing or repeated: '+a);source=source.replace(a,b);};
+  swap('uniform sampler2D shadowMap;uniform sampler2D terrainMask;', 'uniform sampler2D shadowMap;uniform sampler2D terrainMask;uniform sampler2D linkTexture;uniform float linkTextureMode;');
+  swap('vec3 col=vcolor;float surfaceGloss=-1.;','vec3 col=vcolor;if(linkTextureMode>.5){vec4 texel=texture2D(linkTexture,vcolor.xy);if(texel.a<.5)discard;col=texel.rgb;}float surfaceGloss=-1.;');
+  swap("if(cameraMode==='map'&&walkMode&&!interior){const verts=markerVertices();","if(cameraMode==='map'&&walkMode&&!interior){if(linkActive){try{parent.drawLinkUV(gl,p,walkerBuffer,attr,linkHost);window.linkTextureStatus='UV';}catch(e){window.linkTextureStatus='error';parent.linkIntegrationError=String(e);}finally{bindMain();}}else{const verts=markerVertices();");
+  swap('gl.drawArrays(gl.TRIANGLES,0,verts.length/10);bindMain();}window.lightingStatus=', 'gl.drawArrays(gl.TRIANGLES,0,verts.length/10);bindMain();}}window.lightingStatus=');
+  return source;
+};
