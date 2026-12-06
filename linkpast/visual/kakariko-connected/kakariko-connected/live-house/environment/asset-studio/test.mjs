@@ -36,6 +36,13 @@ assert(fenceData.trialDim[2][1]-fenceData.trialDim[2][0]>.35,'round stake diamet
 assert(Math.abs(fenceData.trialDim[1][1]-fenceData.dim[1][1])<.01,'not a taller fence');
 const tops=[-1,0,1].map(x=>fence.trial.p.some((v,i)=>i%3===0&&v===x&&fence.trial.p[i+1]>.64&&fence.trial.p[i+2]===0&&fence.trial.n[i+1]===1));
 assert(tops.every(Boolean),'each stake has a cut-log cap at its original center');
+const door=G('door').trial,doorData=data.door,paint=new Set();
+for(let i=0;i<door.c.length;i+=3)paint.add(door.c.slice(i,i+3).map(v=>Math.round(v*255)).join(','));
+assert.deepEqual(paint,new Set(doorData.palette.map(c=>c.join(','))));
+assert.equal(paint.size,5);
+const doorSample=JSON.parse(execFileSync('python',['-c','from PIL import Image; import json,sys; a=Image.open(sys.argv[1]).convert("RGB"); print(json.dumps(sorted({(r,g,b) for r,g,b in a.getdata() if (r>g and g>b+11) or (r==b and g-r==8)})))',rel+'door.png'],{encoding:'utf8'}));
+assert.deepEqual([...paint].sort(),doorSample.map(c=>c.join(',')).sort(),'exact door and trim palette sampled from the crop');
+assert(doorData.trialDim[0][1]-doorData.trialDim[0][0]>1.55,'wide oval frame');
 for(const id in data){
  const spec=data[id],m=G(id);
  assert.equal(!!m.trial,spec.hasTrial);
