@@ -29,7 +29,8 @@ def apply(s,out):
     if(WIDE_LIGHT.terrace.screens.includes(s.id))castleTerraceFace(s,WIDE_LIGHT.terrace,put);
     if(s.id===WIDE_LIGHT.courtyard.screen){
      const a=WIDE_LIGHT.annotations,c=WIDE_LIGHT.courtyard;
-     drawCourtyardProps(c,wideLight.height,put,a.reuseFence);
+     const bushes=villageBushKit(data.parts);
+     drawCourtyardProps(c,wideLight.height,put,a.reuseFence,(i,x,y,z)=>bushes.place(i,x,y,z,v));
      if(a.reuseFence){
       const local=([x,z])=>[x-(s.ox+32)*16-4,z-(s.oz+128)*16-13];
       const fence={posts:c.props.filter(p=>p.kind==='post').map(p=>local(p.foot)),rails:c.rails.map(pair=>pair.map(local))};

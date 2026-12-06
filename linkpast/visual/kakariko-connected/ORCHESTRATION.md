@@ -8,6 +8,8 @@ Use `agent/dot/kakariko-playable-rom-link` in `jeremiahspelas-a11y/zelda3` as th
 
 ## Release checklist
 
+Use the [Light World work plan and progress ledger](LIGHT-WORLD-WORKPLAN.md) as the reusable screen checklist and resume point.
+
 1. Read the latest branch checkpoint and verify its release/source linkage. Check scope and working branches before changing shared systems.
 2. Implement one connected slice. Keep native area/room keys, shared terrain/materials, anchored scene scale, one canonical Link, and versioned save flags.
 3. Run the full automated gate. Compare both sides of changed boundaries, visual shape, player reach/collision, character state/gear, and save behavior. Record browser versus Android hardware coverage separately.

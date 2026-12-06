@@ -3,7 +3,7 @@ from collections import Counter
 import numpy as np
 
 KIT_STATUS={
- 'bush':('Kakariko-style bush','keep already fitted mesh'),
+ 'bush':('Kakariko village bush','reuse exact village mesh, colour and shader at the marked base'),
  'boulder':('Castle pale rock','keep already fitted mesh'),
  'gold':('Castle gold marker','keep already fitted mesh; no interaction inferred'),
  'tree':('Kakariko oak','existing tree; canopy and ground anchor separate'),

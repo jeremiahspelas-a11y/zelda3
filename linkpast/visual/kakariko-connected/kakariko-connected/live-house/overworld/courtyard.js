@@ -1,5 +1,5 @@
 // Source footprints are immutable; small differences in the mesh never alter collision.
-function drawCourtyardProps(layout,ground,put,sharedFence=false){
+function drawCourtyardProps(layout,ground,put,sharedFence=false,placeBush=null){
  const position=([u,v])=>[u/16-32,v/16-128];
  const seed=(x,z)=>{const h=Math.sin(x*237.7+z*133.9)*43758.5453;return h-Math.floor(h);};
  function form(x,z,rx,rz,rings,faces,colors,m,irregular=.0,phase=0){
@@ -16,14 +16,11 @@ function drawCourtyardProps(layout,ground,put,sharedFence=false){
    put([pts(i,k),pts(i+1,k),pts(i+1,k+1),pts(i,k+1)],[Math.cos(angle)/l,ny/l,Math.sin(angle)/l],c,m);
   }
  }
- const green=[[.17,.31,.14],[.25,.46,.19],[.31,.50,.22]];
+ let bushIndex=0;
  for(const o of layout.props){
   const [x,z]=position(o.foot),n=seed(x,z);
   if(o.kind==='bush'){
-   // Three fused-looking crowns on the same low Kakariko bush footprint.
-   for(const [dx,dz,r,h] of [[-.19,0,.26,.32],[.18,.02,.24,.29],[0,-.20,.28,.36]]){
-    form(x+dx,z+dz,r,r,[[-.025,.45],[.10,1],[h,.61],[h+.075,0]],8,green,8,.16,n*6);
-   }
+   if(placeBush)placeBush(bushIndex++,x,ground(x,z),z);
   }else if(o.kind==='boulder'){
    form(x,z,.90,.72,[[-.05,.78],[.16,1],[.69,.85],[.92,.55],[1.01,0]],10,[[.24,.41,.36],[.31,.48,.41],[.47,.63,.51],[.56,.68,.55]],11,.09,n*6);
   }else if(o.kind==='gold'){

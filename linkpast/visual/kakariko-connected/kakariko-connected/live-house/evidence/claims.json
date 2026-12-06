@@ -144,8 +144,8 @@
           "state": "verified",
           "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
           "sprite": "West Castle ground includes tiny pale flower tiles distinct from grass pixels, cuttable bushes, paved motifs and pink hedges. Posts and the one courtyard rail have independent source footprints.",
-          "rom": "Seventeen flower stamps have native passable behavior. Thirteen bushes and the existing decorative rocks are already fitted. West courtyard wood blockers and gaps are unchanged.",
-          "decision": "Render flowers only at confirmed source anchors. Preserve the existing bushes and transplant the preferred Kakariko kit to verified west courtyard fences, leaving other style migrations pending annotation.",
+          "rom": "Seventeen flower stamps have native passable behavior. Thirteen native bush anchors (0x50) and the existing decorative rocks are already fitted. West courtyard wood blockers and gaps are unchanged.",
+          "decision": "Render flowers only at confirmed source anchors. At the original bush anchors, translate the exact aligned Kakariko village mesh variants and retain their palette and shader. Transplant the preferred Kakariko kit to verified west courtyard fences, leaving other style migrations pending annotation.",
           "checks": [
             "overworld/botany-test.mjs",
             "overworld/courtyard-test.mjs",

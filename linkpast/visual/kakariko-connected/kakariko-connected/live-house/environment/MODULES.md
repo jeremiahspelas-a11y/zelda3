@@ -28,3 +28,5 @@ Render complete joins only between confirmed posts. Where the source has a termi
 For a screen pass, create a registered annotation first: feature class, source ground point or surface bounds, native behavior, and an asset decision (reuse, new module, or review). Use sprite art to distinguish flowers from bits of grass or paving ornament, and ROM data to distinguish passable decoration from a cuttable bush or a solid hedge. The renderer should consume the approved anchors rather than rescan or scatter props.
 
 The preferred ordinary wood fence is the Kakariko post-and-rail kit. Hill maze, Castle moat banks, and the verified west Castle courtyard now use it. Inventory and compare the other baked village and regional wooden variants before migrating their meshes; keep their verified spans, gaps and collision. Stone parapets and iron gates deliberately stay separate.
+
+Use `bush-kit.js` for the exact visible Kakariko village cuttable-bush mesh variants, not the generic low shrub. Anchor each unscaled translated mesh at the registered native bush base. Placement alone does not add cut or lift behavior.

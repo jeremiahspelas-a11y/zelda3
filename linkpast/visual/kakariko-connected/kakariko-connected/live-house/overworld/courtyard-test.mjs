@@ -43,7 +43,7 @@ drawCourtyardProps(courtyard,w.height,(verts,n,col,m)=>{
  assert(verts.flat().every(Number.isFinite)&&col.every(x=>x>=0&&x<=1));faces++;
  for(const [x,y,z] of verts)assert(w.idAt(x,z)===27&&y>=w.height(x,z)-.051,JSON.stringify({x,y,z,ground:w.height(x,z),area:w.idAt(x,z)}));
 });
-assert(faces>750);
+assert.equal(faces,2*40+8*40+19*40+6);
 const stand=[[85,-13],[85.75,-12],[81.5,-12]].find(([x,z])=>w.canStand(x,z,.32));
 assert(stand);
 assert.match(html,/start==='west-courtyard'/);

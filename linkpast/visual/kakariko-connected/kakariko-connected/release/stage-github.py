@@ -20,6 +20,7 @@ for parent in [src,root/'young-link-import/web']:
   files[r]=p
 files['README.md']=src/'release/GITHUB-README.md'
 files['RELEASE.md']=Path(sys.argv[1])
+files['LIGHT-WORLD-WORKPLAN.md']=src/'release/LIGHT-WORLD-WORKPLAN.md'
 files['ORCHESTRATION.md']=src/'release/ORCHESTRATION.md'
 for name in ('production-gate.py','production.html','PRODUCTION.md'):
  files['kakariko-connected/release/'+name]=src/'release'/name
