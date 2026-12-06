@@ -1,5 +1,6 @@
  // The first full-world terrain pass is opt-in. The released walks/interiors keep their source.
  let wideLight=null, widePending=null, mountainPassage=null, caveBuffer=null, caveMouthBuffer=null;
+ const castleOakMode=new URLSearchParams(location.search).get('roots')??'radial';
  const wideBuffers=new Map(),wideKit=new Map();
  function legacyGround(id,x,z){
   const s=areaScenes.find(a=>a.id===id);
@@ -9,7 +10,7 @@
  function enableWideLight(){
   if(wideLight)return Promise.resolve(wideLight);
   return widePending??=fetch('./world/light-field.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})
-   .then(b=>{wideLight=makeWideLight(WIDE_LIGHT,new Uint8Array(b),legacyGround);mountainPassage=makeMountainPassage(WIDE_LIGHT.cave,wideLight.height);return wideLight;})
+   .then(b=>{wideLight=makeWideLight(WIDE_LIGHT,new Uint8Array(b),legacyGround,castleOakMode);mountainPassage=makeMountainPassage(WIDE_LIGHT.cave,wideLight.height);return wideLight;})
    .finally(()=>{widePending=null;});
  }
  function reviewLightScreen(w,id){
@@ -111,7 +112,7 @@
   if(!wideLight?.isWide(x,z))return null;
   const h=wideLight.height(x,z);
   const cap=wideLight.bridgeRole(x,z)==='parapet'?h+WIDE_LIGHT.bridge.capHeight:wideLight.castleWallTop(x,z);
-  return h===null||(cap!==null?y<cap+.06:y<h+.54&&wideLight.solid(wideLight.at(x,z)));
+  return h===null||(cap!==null?y<cap+.06:(y<h+.54&&wideLight.staticSolid(x,z))||(y<h+1.55&&wideLight.oakHit(x,z)));
  }
  function drawWideLight(gl,attr,restore){
   if(!wideLight)return;

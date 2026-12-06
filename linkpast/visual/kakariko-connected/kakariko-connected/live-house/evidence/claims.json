@@ -83,7 +83,7 @@
           "state": "interpreted",
           "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
           "sprite": "The connected inner teal band meets the upper west and east doorways. A smaller same-color patch at the lower main door is isolated.",
-          "rom": "Three upper door records align with one connected dry surface under native owner 27. The lower main entrance is a separate record. Nintendo\u2019s floor plan labels the terrace exits.",
+          "rom": "Three upper door records align with one connected dry surface under native owner 27. The lower main entrance is a separate record. Nintendo’s floor plan labels the terrace exits.",
           "decision": "One fitted deck at Y=1.92 across the native structure. Leave the lower door, moat and every native collision byte unchanged. The story-state tower barrier is separate.",
           "checks": [
             "evidence/test.mjs",
@@ -118,7 +118,7 @@
           "id": "moat-bridge",
           "state": "verified",
           "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
-          "sprite": "Two pale stone rows run north\u2013south alongside a different-colored walkable center; they end at the bank rather than continuing into the high castle wall.",
+          "sprite": "Two pale stone rows run north–south alongside a different-colored walkable center; they end at the bank rather than continuing into the high castle wall.",
           "rom": "Twenty half-unit rows have solid parapet edges and a twelve-cell dry central strip. Deep moat water is separately tagged outside the bridge.",
           "decision": "Use the straight bridge kit with short stone parapets and an underside above water. Keep the native deck grade, terrain, collision and gate state.",
           "checks": [
@@ -130,7 +130,7 @@
           "id": "moat-east-west-fence",
           "state": "verified",
           "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
-          "sprite": "The two wooden bank runs go east\u2013west and stop at the north\u2013south stone bridge parapets. The far east break in the southern fence remains open in the visual reconstruction.",
+          "sprite": "The two wooden bank runs go east–west and stop at the north–south stone bridge parapets. The far east break in the southern fence remains open in the visual reconstruction.",
           "rom": "The Kakariko cap and shaft tile words match the original Castle fences; rail tile pairs are independently verified. Each marked cell retains its native blocked behavior.",
           "decision": "Use the unmodified Kakariko visual profiles with local Castle ground sampling. Record posts, complete spans and terminal pieces independently. Do not fill the bridge or bank gaps.",
           "checks": [
@@ -184,6 +184,17 @@
             "overworld/courtyard-test.mjs",
             "evidence/test.mjs"
           ]
+        },
+        {
+          "id": "oak-collision",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The two registered Castle oaks on this screen share the traced trunk anchor and eight-spoke sculpt.",
+          "rom": "Exactly 48 blocking tiles per oak match the original oak stamp and the existing fitted-tree classification. Preserve the native field as reference.",
+          "decision": "In default 3D play, replace only these tree-owned tiles with a walking collider projected from the new trunk and roots. Test with Link’s body radius and swept movement. Leave other collision and archive modes unchanged.",
+          "checks": [
+            "overworld/oak-collision-test.mjs"
+          ]
         }
       ]
     },
@@ -200,6 +211,17 @@
           "checks": [
             "overworld/east-garden-test.mjs",
             "evidence/test.mjs"
+          ]
+        },
+        {
+          "id": "oak-collision",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The two registered Castle oaks on this screen share the traced trunk anchor and eight-spoke sculpt.",
+          "rom": "Exactly 48 blocking tiles per oak match the original oak stamp and the existing fitted-tree classification. Preserve the native field as reference.",
+          "decision": "In default 3D play, replace only these tree-owned tiles with a walking collider projected from the new trunk and roots. Test with Link’s body radius and swept movement. Leave other collision and archive modes unchanged.",
+          "checks": [
+            "overworld/oak-collision-test.mjs"
           ]
         }
       ],

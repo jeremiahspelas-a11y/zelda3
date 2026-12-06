@@ -1,6 +1,5 @@
-# Even oak roots
-- Optional Castle model: four existing placements, original center; three source root shapes guide one regular eight-spoke root foot.
-- At the ground ring, eight exact 45° intervals; widths, bends and swells vary with the placement seed. Previous exact-ground-trace layout remains at `roots=radial-writhe`.
-- Single closed exterior; no internal trunk lids, branches, or stacked root meshes. Full native field unchanged; decorative ground edges are visual, not new blockers.
-- Scoped screen 27 / radial-oak-study. Inspect the top-down and front/rear geometry proofs. Actual Android gameplay not verified.
-- Next: match the Castle East boundary fence and pale ornaments before fitting new assets.
+# Castle oak collision
+- Replaced the tree-owned blockers at all four registered oaks in Castle West/East (screens 27 and 28). Use the new sculpt by default in 3D. Archive query modes continue to pair their historical sculpture with original collision.
+- Wood collision is projected from the rendered trunk and roots and queried with Link’s body radius. It leaves the canopy clear and blocks swept movement at the actual root silhouette, rather than at a sprite-sized box.
+- Confirmed all eight spokes per tree, released rear routes, preserved every non-oak cell, and kept the original six-plane world field byte-identical. Android device play not verified.
+- Next: inspect and classify Castle East fence runs and pale ornaments before fitting models.

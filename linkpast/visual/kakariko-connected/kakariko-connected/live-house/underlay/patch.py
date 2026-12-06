@@ -7,7 +7,7 @@ def apply(s,out):
         nonlocal s
         assert s.count(a)==1,(a[:110],s.count(a))
         s=s.replace(a,b,1)
-    one("function makeWideLight(meta,bytes,legacyGround=()=>null){",(here/'sanctuary.js').read_text()+"\nfunction makeWideLight(meta,bytes,legacyGround=()=>null){")
+    one("function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){",(here/'sanctuary.js').read_text()+"\nfunction makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){")
     one("let atlasOn=new URLSearchParams(location.search).get('overlay')==='1',atlasReady=false;", "let atlasOn=new URLSearchParams(location.search).get('overlay')==='1';const readyAtlases=new Set();")
     one("if(atlasRegion)atlasReady=true;", "if(atlasRegion)readyAtlases.add(image);")
     one("const tex=ensureAreaTexture(gl,ATLAS.image,false,true);", """const global=!!wideLight,box=global?[-32,-128,256,256]:ATLAS_BOX;
@@ -72,12 +72,11 @@ def apply(s,out):
     one("scale=family==='oak'?1.38:.72","scale=family==='oak'?3.18:1.34")
     one("if(fit?.[0].length)atlasRootRelief(fit,px,pz,wideLight.height,put);", """const X=px/16-32,Z=pz/16-128;
      const radial=WIDE_LIGHT.radialOak;
-     const radialMode=new URLSearchParams(location.search).get('roots');
+     const radialMode=castleOakMode;
      const registered=radial.instances.find(t=>t.screen===s.id&&x===t.anchor[0]&&z===t.anchor[1]);
      const primary=x===radial.placement[0]&&z===radial.placement[1];
      if(registered&&(['radial','radial-writhe','radial-outer','radial-smooth','radial-join','radial-cap','radial-taper','radial-knots'].includes(radialMode)||primary&&['radial-umbrella','radial-swell','radial-v1'].includes(radialMode))){
-      const [u,v]=registered.base,bx=u/16-32,bz=v/16-128;
-      const seed=(Math.imul(px,73856093)^Math.imul(pz,19349663))>>>0;
+      const {x:bx,z:bz,seed}=castleOakPlacement(registered);
       radialOakStudy(radial,bx,wideLight.height(bx,bz),bz,wideLight.height,(q,n,col,k)=>{
        for(const i of [0,1,2,0,2,3])vtx(...q[i],col[i],k,...n[i]);
       },radialMode==='radial-v1'?'v1':radialMode==='radial-swell'?'swell':radialMode==='radial-umbrella'?'umbrella':radialMode==='radial-knots'?'knots':radialMode==='radial-taper'?'taper':radialMode==='radial-cap'?'cap':radialMode==='radial-join'?'join':radialMode==='radial-smooth'?'smooth':radialMode==='radial-outer'?'outer':radialMode==='radial-writhe'?'writhe':'even',seed);

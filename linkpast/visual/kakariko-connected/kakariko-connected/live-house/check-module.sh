@@ -17,6 +17,7 @@ node kakariko-connected/live-house/well/test.mjs
 node kakariko-connected/live-house/overworld/test.mjs
 node kakariko-connected/live-house/overworld/terrain-tree-test.mjs
 node kakariko-connected/live-house/overworld/radial-oak-test.mjs
+node kakariko-connected/live-house/overworld/oak-collision-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
 node kakariko-connected/live-house/overworld/masonry-test.mjs

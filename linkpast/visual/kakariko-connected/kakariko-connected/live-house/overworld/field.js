@@ -1,5 +1,5 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
-function makeWideLight(meta,bytes,legacyGround=()=>null){
+function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null){
  const eastBushCells=new Set(meta.eastGarden?.bushCells??[]);
  const N=512,P=N*N,old=new Set(meta.legacy);
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
@@ -57,14 +57,21 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const y=v>=u?h*(1-v)+vertex(i,j+1)*(v-u)+q*u:h*(1-u)+vertex(i+1,j)*(u-v)+q*v;
   return shallow(cell(i,j))?waterAt(i,j)-.10:y;
  }
+ const oak=oakMode==='radial'&&meta.radialOak?makeCastleOakCollision(meta.radialOak,height):null;
+ const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
+ function staticSolid(x,z){
+  const [i,j]=grid(x,z),k=cell(i,j);
+  return solid(k)&&!(k!==255&&oak?.legacyCells.has(j*N+i));
+ }
+ const staticBlocked=(x,z)=>deep(at(x,z))||staticSolid(x,z);
  function canStand(x,z,r=.16){
-  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>dry(at(x+dx,z+dz)));
+  return !oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
  }
  function step(p,dx,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));let q=p;
   for(let i=0;i<n;i++){
    const x=q.x+dx/n,z=q.z+dz/n,k=at(x,z);
-   if(!canStand(x,z))return {...q,reason:deep(k)?'Deep water · swimming not wired':'Native wall, bank or blocked edge'};
+   if(!canStand(x,z))return {...q,reason:deep(k)?'Deep water · swimming not wired':oakHit(x,z,.16)?'Oak trunk or roots':'Native wall, bank or blocked edge'};
    const y=height(x,z);
    if(y===null||Math.abs(y-q.y)>(stairs(k)?.34:.24))return {...q,reason:'Grade or cliff'};
    q={x,y,z};
@@ -177,5 +184,5 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const [i,j]=grid(x,z);
   return castleStoneAt(i,j)?wallLevel(i,j):null;
  }
- return {bridgeRole,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {bridgeRole,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

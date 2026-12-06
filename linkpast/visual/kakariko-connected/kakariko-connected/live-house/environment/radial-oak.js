@@ -26,9 +26,13 @@ function evenOakRootProfile(tips,seed){
   polar[0][1]*.85,polar[1][1]*1.13,polar[2][1]*.88,polar[1][1]*1.08];
  return sculptOakRootProfile(reaches.map((r,i)=>[phase+i*Math.PI/4,r]),seed);
 }
+// Placement is shared by visible geometry and its movement collider.
+function castleOakPlacement({base:[px,pz]}){
+ return {x:px/16-32,z:pz/16-128,seed:(Math.imul(px-32,73856093)^Math.imul(pz-61,19349663))>>>0};
+}
 // Shared Castle West oak. Native bark tips and crown profile are generated
 // privately from one registered tree stamp. Root depth on the back is inferred.
-function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
+function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0,woodOnly=false){
  const N=72, tau=2*Math.PI;
  const even=style==="even", writhe=style==="writhe", outer=style==="outer"||writhe||even, rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
@@ -376,6 +380,7 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
     for(let i=0;i<pts.length;i++)pts[i]=positions[i];
    }
   }
+  if(woodOnly){for(const f of faces)put(f.map(i=>pts[i]),null,null,5);return;}
   for(const f of faces){
    const [a,b,c]=f.map(i=>pts[i]), u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
@@ -385,5 +390,5 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0){
    const n=norms[i],l=Math.hypot(...n)||1;return n.map(v=>v/l);
   }),f.map(i=>shades[i]),isLeaf?8:5);
  }
- if(umbrella&&!fused)groundTrace();shell(woody,false);if(umbrella&&!outer)directions.forEach(([angle],i)=>branch(angle,i));shell(leaf,true);
+ if(umbrella&&!fused)groundTrace();shell(woody,false);if(umbrella&&!outer)directions.forEach(([angle],i)=>branch(angle,i));if(!woodOnly)shell(leaf,true);
 }

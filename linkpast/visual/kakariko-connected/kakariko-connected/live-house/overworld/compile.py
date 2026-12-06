@@ -94,6 +94,16 @@ def build_field(root, world):
     radial=radial_oak_profile(art,tree,footprints)
     east=east_garden(ext,read,tiles,words,material,tree,radial)
     radial['instances'].extend(east['oak'])
+    # A blocker is owned by the oak only if that exact tile matches its source
+    # stamp and survived all later material classification as fitted bark.
+    stamp=words[208:218,44:52]
+    for oak in radial['instances']:
+        px,pz=oak['base']
+        i,j=(px-32)//8,(pz-61)//8
+        exact=(words[j:j+10,i:i+8]==stamp)&(stamp!=(0x08aa&0xc3ff))
+        owned=exact & (material[j:j+10,i:i+8]==5) & blocked[j:j+10,i:i+8]
+        oak['oldCells']=[(j+int(v))*512+i+int(u) for v,u in np.argwhere(owned)]
+        assert len(oak['oldCells'])==48, oak
     path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes()+material.tobytes())
     overlay=np.zeros((512,512,4),np.uint8)
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
