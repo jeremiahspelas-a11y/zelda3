@@ -8,7 +8,7 @@ const p=meta.radialOak;
 assert.equal(p.screen,27);
 assert.deepEqual(p.placement,[87,-10.25]);
 assert.equal(p.tips.length,3);
-assert.match(html,/\['radial','radial-v1'\]\.includes\(radialMode\)/);
+assert.match(html,/\['radial','radial-swell','radial-v1'\]\.includes\(radialMode\)/);
 const root=vm.runInNewContext(fs.readFileSync('kakariko-connected/live-house/environment/radial-oak.js','utf8')+'\nradialOakStudy;');
 const wood=[],leaf=[];
 root(p,0,0,0,()=>0,(q,n,c,m)=>{
@@ -39,7 +39,7 @@ root(p,0,0,0,()=>0,(q,n,c,m)=>{
  }
  updated[m===5?'wood':'leaf'].push(...q);
  if(m===8)updated.green.push(...c.map(v=>v[1]));
-});
+},'swell');
 const radius=(pts,h)=>Math.max(...pts.filter(p=>Math.abs(p[1]-h+.024)<1e-7).map(([x,y,z])=>Math.hypot(x,z)));
 assert.equal(radius(updated.wood,0),radius(wood,0),'exact same root spread');
 assert(radius(updated.wood,.86)<.35,'pinch above the roots');
@@ -50,3 +50,39 @@ const span=Math.max(...updated.leaf.map(([x,y,z])=>Math.hypot(x,z)));
 assert(top>3.7&&top<3.85&&span>1.85&&span<1.94,'hold the measured outline envelope');
 assert(Math.max(...updated.green)-Math.min(...updated.green)>.18,'visible dark rim and bright nested tiers');
 console.log('Revised oak: base radius unchanged, distinct pinch, 1.03-unit mid-bulge and upper taper. Three darker/brighter crown shoulders under the original outline envelope.');
+
+const cap=[], bark=[], underside=[],pixels=[];
+root(p,0,0,0,()=>0,(q,n,c,m)=>{
+ for(const [i,v] of q.entries()){
+  assert(v.every(Number.isFinite)&&c[i].every(Number.isFinite));
+  assert(Math.abs(Math.hypot(...n[i])-1)<1e-6);
+ }
+ (m===8?cap:bark).push(...q);
+ if(m===5&&n.every(v=>v[1]===1)&&q.every(v=>v[1]>=.003&&v[1]<=.018))pixels.push([Math.round(q[0][0]*16),Math.round(q[0][2]*16)]);
+ if(m===8)for(let i=0;i<4;i++)if(n[i][1]<-.40)underside.push(q[i]);
+});
+const maxCap=Math.max(...cap.map(([x,y,z])=>Math.hypot(x,z)));
+assert(Math.abs(maxCap*32-p.canopyWidthPx)<1.25,'rim diameter follows the sprite including the dark outline');
+const center=underside.filter(([x,y,z])=>Math.hypot(x,z)<.5);
+const outer=underside.filter(([x,y,z])=>Math.hypot(x,z)>1.5);
+assert(Math.min(...center.map(v=>v[1]))-Math.max(...outer.map(v=>v[1]))>.28,'concave underside, not a lower dome');
+const tips=bark.filter(([x,y,z])=>Math.abs(y+.024)<1e-6&&Math.hypot(x,z)>.90);
+assert(tips.length>0&&tips.every(v=>v[2]>0),'only the three documented forward root groups protrude');
+for(const [u,v] of p.tips){
+ const r=Math.hypot(u,v)/16, phi=Math.atan2(v,u);
+ assert(tips.some(([x,y,z])=>Math.abs(Math.atan2(z,x)-phi)<.065&&Math.abs(Math.hypot(x,z)-r)<.08));
+}
+const mask=new Set(p.groundRuns.flatMap(([z,l,r])=>Array.from({length:r-l},(_,i)=>(l+i)+","+z)));
+assert(bark.filter(([x,y,z])=>Math.abs(y+.024)<1e-6).every(([x,y,z])=>
+ Math.hypot(x,z)<.001||mask.has(Math.floor(x*16)+","+Math.floor(z*16))), 'ground rim does not extend past the source bark');
+const connected=[[0,0]],seen=new Set(['0,0']);
+for(let i=0;i<connected.length;i++){
+ const [u,v]=connected[i];
+ for(const [x,z] of [[u+1,v],[u-1,v],[u,v+1],[u,v-1]]){
+  const k=x+','+z;if(mask.has(k)&&!seen.has(k)){seen.add(k);connected.push([x,z]);}
+ }
+}
+assert.deepEqual(new Set(pixels.map(p=>p.join(','))),seen,'exact one-to-one ground pixel trace');
+assert.equal(pixels.length,seen.size);
+assert(bark.filter(([x,y,z])=>y>2.22&&y<2.52&&Math.hypot(x,z)>1).length>=3*100,'three tapered branches extend beneath the canopy');
+console.log('Umbrella oak: three source root tip groups, registered rim diameter, raised concave underside and visible branches verified.');

@@ -48,5 +48,27 @@ def radial_oak_profile(art, trees, footprints):
              [3.68,inner-.6,.22,0],[3.73,max(1.,inner-2.2),.24,0],[3.741,.32,.39,0]]
     assert all(0<r<=span(27)+.01 for _,r,_,_ in layered)
     assert all(layered[j][0]<layered[j+1][0] for j in range(len(layered)-1))
+    # Measure all the contiguous dark rim directly adjoining the leafy mask.
+    ink=np.all(q==[41,41,41],axis=2)
+    full=[]
+    for j in range(13,44):
+        ix=np.where(leaf[j])[0]
+        a,b=int(ix[0]),int(ix[-1])
+        while a>0 and ink[j,a-1]:a-=1
+        while b<63 and ink[j,b+1]:b+=1
+        full.append(b-a+1)
+    width=float(np.quantile(full,.75))
+    # The silhouette includes the dark edge. The concave underside is an
+    # authored interpretation; its order rises back from the rim to the dome.
+    # Each ring is [world elevation, sprite-pixel radius, green band, dark edge].
+    half=width*.5
+    shell=[[2.77,.45,.07,.58],[2.76,4.6,.07,.63],[2.72,8.4,.11,.69],
+           [2.61,13.9,.13,.63],[2.50,18.8,.12,.73],[2.38,22.7,.12,.80],
+           [2.26,26.4,.09,.86],[2.14,half-1.4,.08,.88],[2.16,half-.35,.08,.85],
+           [2.23,half,.13,.74],[2.36,half-.1,.19,.55],[2.52,half-.55,.18,.32],
+           [2.67,half-1.45,.20,.10]]
+    fitted=[[h+.025, min(half-.55,r),tone,rim] for h,r,tone,rim in layered if h>=2.72]
+    shell.extend(fitted)
+    assert shell[0][0]-shell[7][0]>.58
     return dict(screen=27,placement=[x,z],base=[px+cx,pz+cz],tips=[[u-cx,v-cz] for u,v in tips],
-                bark=fit[2],leaf=greens,crown=crown,layeredCrown=layered)
+                bark=fit[2],leaf=greens,crown=crown,layeredCrown=layered,umbrellaCrown=shell,canopyWidthPx=width,groundRuns=[[j-cz,l-cx,r-cx] for j,l,r in fit[0]])
