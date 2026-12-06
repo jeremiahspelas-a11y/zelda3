@@ -14,6 +14,11 @@ Use `agent/dot/kakariko-playable-rom-link` in `jeremiahspelas-a11y/zelda3` as th
 4. Keep immutable private playtest releases and their rollback points. Compare candidates against the last known good build. Use title, exact source version, and a concrete playable URL in each handoff. Keep source-only updates on GitHub, and never upload a ROM, extracted sprites/tiles, binary character assets, music captures, rendered game build, secrets, or private ROM-generated lockfile.
 5. Verify the remote ref after updating it. Use the authoring branch as the record; mark unresolved items explicitly. Do not change sharing, repository visibility, or the default branch without direction.
 
-## This slice
+## Current playtest lanes
 
-Room 47, Western Well: authentic two-plane collision and native chest locations; shared proportional Young Link. Three native 20-rupee chests support persistent, idempotent rewards. Western drop-in and east stair exit are separate true entrances. Bomb/heart-piece progression, full inventory systems, and Android hardware profiling are not part of this slice.
+- Stable Kakariko: room 47 and original east stair exit; native 20-rupee rewards and unchanged save format. Running drop and two-thumb roll landed in the preceding checkpoint. Keep the default village launch independent of the broader terrain preview.
+- Opt-in whole Light World: one global collision field, 64 rendered terrain chunks, bounded cache, shared floor coordinates and water components. Death Mountain Express is the first physical two-mouth passage proof, with both native endpoint IDs and native connecting door evidence. The interior in this pass is a reconstruction, not the final two native room layouts. No change to Dark World playability.
+
+## Next verification and content
+
+Test movement, camera occlusion, and frame pacing on Android before promoting the wider terrain preview. Keep original solid/ledge/water restrictions; add the actual connector mechanic rather than erasing the obstruction. Put each room on the same site coordinates as its exterior mouth, document fitted height/footprint, and test both directions with no camera, inventory, heading, or movement reset. Next: flesh out Death Mountain Express from rooms 240/241, then use the same method for a Sanctuary passage and other verified connectors. Keep reconstructed and source-proven geometry distinct.

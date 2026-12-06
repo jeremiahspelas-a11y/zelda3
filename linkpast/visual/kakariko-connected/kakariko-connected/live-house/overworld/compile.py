@@ -1,0 +1,65 @@
+"""Private Light World field shared by all 64 overworld cells; no ROM data in source."""
+from pathlib import Path
+import json
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter, label as component_labels
+from collision.compile import compiler,CLASSES
+from .caves import cave_sources
+
+def build_field(root, world):
+    ext=json.loads((world/'overworld-light.json').read_text())
+    region=json.loads((world/'native-collision.json').read_text())['regions']
+    rom,=root.glob('.rom-verify.*/input/Zelda_Extracted_From_Upload.sfc')
+    read=compiler(root/'kak-source',rom)
+    tiles=np.empty((512,512),np.uint8)
+    words=np.empty_like(tiles,dtype=np.uint16)
+    for n,s in enumerate(ext['screens']):
+        x,z=n%8*64,n//8*64
+        assert n==s['id'] and (x*8,z*8)==(s['x'],s['y'])
+        g=bytes(read(n))
+        if str(n) in region:assert g.hex()==region[str(n)],n
+        tiles[z:z+64,x:x+64]=np.frombuffer(g,np.uint8).reshape(64,64)
+        words[z:z+64,x:x+64]=np.array(read(n,words=True)).reshape(64,64)&0xc3ff
+    art=np.asarray(Image.open(world/ext['full']).convert('RGB'))
+    rgb=art.reshape(512,8,512,8,3).mean(axis=(1,3))
+    tone=np.clip(gaussian_filter(rgb,(1.22,1.22,0)),0,255).astype(np.uint8)
+    tree={}
+    blocked=np.isin(tiles,[1,2,3,0x27])
+    # Same tile-word fingerprint already checked at Kakariko. Match across boundaries.
+    for label,stamp,dx,dz,threshold in [('oak',words[208:218,44:52],4,5.5,23),
+                                       ('small',words[236:240,86:90],2,3.5,16)]:
+        votes={}
+        for j,i in np.ndindex(stamp.shape):
+            k=int(stamp[j,i])
+            if k==(0x08aa&0xc3ff):continue
+            for y,x in np.argwhere(words==k):
+                p=(int(y)-j,int(x)-i)
+                v=votes.setdefault(p,[0,0]);v[0]+=1;v[1]+=int(blocked[y,x])
+        chosen=set()
+        for (j,i),(hits,solid) in sorted(votes.items(),key=lambda a:(-a[1][0],a[0])):
+            if hits<threshold or solid<3:continue
+            if not (0<=i<512-stamp.shape[1] and 0<=j<512-stamp.shape[0]):continue
+            if any((j+dj,i+di) in chosen for dj in range(-1,2) for di in range(-1,2)):continue
+            chosen.add((j,i));u,v=i+dx,j+dz
+            id=int(v//64)*8+int(u//64)
+            if str(id) in region:continue
+            rgb_mean=rgb[j:j+2,i:i+stamp.shape[1]].mean(axis=(0,1))
+            kind=label if label=='oak' else ('cherry' if rgb_mean[0]>rgb_mean[1] else 'sapling')
+            tree.setdefault(str(id),[]).append([u*.5-32,v*.5-128,kind,(i*73+j*131)%13])
+    # Resolve water bodies globally so a level surface cannot break at a tile boundary.
+    wet=np.isin(tiles,[8,9,10]);comp,n=component_labels(wet);water=np.zeros_like(tiles)
+    jj,ii=np.mgrid[:512,:512]
+    xx,zz=ii*.5-31.75,jj*.5-127.75
+    smooth=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+    high=3.2*smooth((xx-39)/46)*smooth((-zz-36)/28)
+    for i in range(1,n+1):
+        mask=comp==i
+        water[mask]=int(np.clip(round((np.quantile(high[mask],.12)+.89)*50),1,254))
+    path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes())
+    overlay=np.zeros((512,512,4),np.uint8)
+    for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
+    Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
+    return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
+            'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
+            'trees':tree,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}

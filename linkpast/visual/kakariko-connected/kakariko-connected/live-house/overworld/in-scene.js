@@ -1,0 +1,107 @@
+ // The first full-world terrain pass is opt-in. The released walks/interiors keep their source.
+ let wideLight=null, widePending=null, mountainPassage=null, caveBuffer=null, caveMouthBuffer=null;
+ const wideBuffers=new Map(),wideKit=new Map();
+ function legacyGround(id,x,z){
+  const s=areaScenes.find(a=>a.id===id);
+  if(s)return areaHeight(s,x,z);
+  return walkWorld.height(Math.max(-31.79,Math.min(31.79,x)),Math.max(-31.79,Math.min(31.79,z)))??0;
+ }
+ function enableWideLight(){
+  if(wideLight)return Promise.resolve(wideLight);
+  return widePending??=fetch('./world/light-field.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})
+   .then(b=>{wideLight=makeWideLight(WIDE_LIGHT,new Uint8Array(b),legacyGround);mountainPassage=makeMountainPassage(WIDE_LIGHT.cave,wideLight.height);return wideLight;})
+   .finally(()=>{widePending=null;});
+ }
+ function openWideLight(){
+  $('status').textContent='Loading Light World terrain…';
+  enableWideLight().then(w=>{
+   const start=new URLSearchParams(location.search).get('start');
+   if(start==='mountain-cave'){
+    const m=mountainPassage.mouths[0],z=m.z+1.18;
+    if(w.canStand(m.x,z)&&set(null,{x:m.x,z,y:w.height(m.x,z)},0))return;
+   }
+   if(start==='sanctuary'){
+    // Select the verified crossing corridor using native passability on both sides.
+    for(let z=-55;z<=-40;z+=.25){
+     const s=areaAt(63.34,z);
+     if(s?.id!==18||!free(s,63.34,z)||!w.canStand(64,z)||!w.canStand(64.72,z))continue;
+     if(set(s,free(s,63.34,z),-Math.PI/2))return;
+    }
+   }
+   set(null,walkWorld.at(3,-3),0);
+  }).catch(e=>{$('status').textContent='Could not load the Light World terrain';console.error(e);});
+  return true;
+ }
+ function wideBridge(x,z){
+  return wideLight?.isWide(x,z)||wideLight?.legacy(x,z)&&[[.32,0],[-.32,0],[0,.32],[0,-.32]].some(([u,v])=>wideLight.isWide(x+u,z+v));
+ }
+ function walkWide(p,dx,dz){
+  const cave=mountainPassage?.step(p,dx,dz);if(cave)return cave;
+  if(!wideLight||(!wideBridge(p.x,p.z)&&!wideBridge(p.x+dx,p.z+dz)))return outdoorStep(p,dx,dz);
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.052));let q=p;
+  for(let i=0;i<n;i++){
+   const u=dx/n,v=dz/n,x=q.x+u,z=q.z+v,edge=wideBridge(q.x,q.z)||wideBridge(x,z);
+   if(!edge&&!wideLight.legacy(x,z))return {...q,reason:'World edge'};
+   const next=edge?wideLight.step(q,u,v):outdoorStep(q,u,v);
+   if(next.reason||next.drop)return next;
+   if(edge&&wideLight.legacy(x,z)){
+    const legacy=areaAt(x,z);
+    if(legacy&&!free(legacy,x,z,0))return {...q,reason:'Native obstacle'};
+    if(!legacy&&walkWorld.hit(x,z,next.y))return {...q,reason:'Existing obstacle'};
+   }
+   q=next;
+  }
+  return {...q,reason:''};
+ }
+ function fullWorldCamera(x,z,y){
+  if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
+  if(!wideLight?.isWide(x,z))return null;
+  const h=wideLight.height(x,z);
+  return h===null||y<h+.54&&wideLight.solid(wideLight.at(x,z));
+ }
+ function drawWideLight(gl,attr,restore){
+  if(!wideLight)return;
+  const x=cameraMode==='map'?tx:walker.x,z=cameraMode==='map'?tz:walker.z;
+  const pad=cameraMode==='map'?73:10,seen=new Set();
+  for(const s of wideLight.segments){
+   if(WIDE_LIGHT.legacy.includes(s.id)||x<s.ox-pad||x>s.ox+32+pad||z<s.oz-pad||z>s.oz+32+pad)continue;
+   seen.add(s.id);
+   if(!wideBuffers.has(s.id)){
+    const b=gl.createBuffer(),v=[];
+    const put=(p,n,c,k)=>{for(const i of [0,1,2,0,2,3])v.push(...p[i],...c,k,...n);};
+    wideLight.mesh(s,put);
+    for(const [x,z,family,variant] of WIDE_LIGHT.trees[s.id]??[]){
+     const key=family+':'+variant;
+     if(!wideKit.has(key))wideKit.set(key,villageTreeAsset(family,variant));
+     const asset=wideKit.get(key),base=wideLight.height(x,z);
+     const y=base-.06,scale=family==='oak'?1.38:.72,h=family==='oak'?2.9+(variant%5)*.11:1.9,
+      a=variant*1.241,c=Math.cos(a),d=Math.sin(a);
+     for(const [[u,vy,w],col,mat,[nx,ny,nz]] of asset.mesh)
+      vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),col,mat,nx*c-nz*d,ny,nx*d+nz*c);
+    }
+    function vtx(x,y,z,c,m,nx,ny,nz){v.push(x,y,z,...c,m,nx,ny,nz);}
+    gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+    wideBuffers.set(s.id,[b,v.length/10]);
+   }
+   const [b,count]=wideBuffers.get(s.id);
+   gl.bindBuffer(gl.ARRAY_BUFFER,b);
+   for(const [loc,off,size] of attr){if(loc>=0)gl.enableVertexAttribArray(loc),gl.vertexAttribPointer(loc,size,gl.FLOAT,false,40,off);}
+   gl.drawArrays(gl.TRIANGLES,0,count);
+  }
+  for(const [id,[b]] of wideBuffers)if(!seen.has(id)){gl.deleteBuffer(b);wideBuffers.delete(id);}
+  if(wideLight&&Math.abs(x-65)<44&&Math.abs(z+84)<42)drawMountain(gl,attr,false);
+  restore();
+ }
+ function drawMountain(gl,attr,inside){
+  if(!mountainPassage)return;
+  let buffer=inside?caveBuffer:caveMouthBuffer;
+  if(!buffer){
+   const b=gl.createBuffer(),v=[];
+   mountainPassage.render((p,n,c,m)=>{for(const i of [0,1,2,0,2,3])v.push(...p[i],...c,m,...n);},!inside);
+   gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+   buffer=[b,v.length/10];if(inside)caveBuffer=buffer;else caveMouthBuffer=buffer;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer[0]);
+  for(const [loc,off,size] of attr){if(loc>=0)gl.enableVertexAttribArray(loc),gl.vertexAttribPointer(loc,size,gl.FLOAT,false,40,off);}
+  gl.drawArrays(gl.TRIANGLES,0,buffer[1]);
+ }

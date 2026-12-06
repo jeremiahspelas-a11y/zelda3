@@ -9,7 +9,8 @@ const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return el
 let stepClock=1500;
 const saved=new Map();
 const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
-const c=vm.createContext({gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const wideBytes=fs.readFileSync(root+'world/light-field.bin');
+const c=vm.createContext({wideBytes,gl:null,localStorage,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
@@ -345,10 +346,32 @@ B.fire('pointerdown',{button:0,pointerId:2,isPrimary:false,pointerType:'touch'})
 R.fire('pointerdown',{button:0,pointerId:3,isPrimary:false,pointerType:'touch'});
 R.fire('pointerup',{pointerId:3});C.onclick({detail:1});
 if(input.join(',')!=='roll,swing,guard on,guard off'||cameraMode!=='fps')throw Error('Touch controls failed '+JSON.stringify(input));
+
+conn.enableTestWorld(wideBytes);
+const W=candidateCrossings();
+if(W.length!==2)throw Error('Native playtest routes failed '+JSON.stringify(W));
+function candidateCrossings(){
+ const routes=[];
+ for(const test of [{from:18,to:19,x:64,min:-55,max:-40},{from:26,to:27,x:64,min:-20,max:-1}]){
+  const {from,to,x,min,max}=test,s=conn.getScene('area',from);
+  for(let z=min;z<=max;z+=.25){
+   const start={x:x-.67,y:conn.areaHeight(s,x-.67,z),z};
+   let p=start;
+   for(let i=0;i<28&&!p.reason;i++)p=conn.walk(p,.05,0);
+   if(p.reason||conn.owner(p.x,p.z)!==to)continue;
+   const dest=p;for(let i=0;i<28&&!p.reason;i++)p=conn.walk(p,-.05,0);
+   if(p.reason||conn.owner(p.x,p.z)!==from||Math.abs(p.x-start.x)>.002)continue;
+   routes.push({from,to,z,deltaY:dest.y-start.y});break;
+  }
+ }
+ return routes;
+}
+window.wideRoutes=W;
 window.results=results;
 
+
 `;
-vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 
@@ -375,3 +398,5 @@ console.log('Shared 3D points along the old/new cliff returns:',c.window.lakeWel
 console.log('Western Well playable route',c.window.wellAudit);
 console.log('Continuous Grove loop',c.window.groveRoute);
 console.log('Canopy bridge audit',c.window.crownAudit);
+
+console.log('Wide Light World controller joins',c.window.wideRoutes);

@@ -1,0 +1,102 @@
+// Native physics samples across a single Light World grid. Chunk IDs are not collision.
+function makeWideLight(meta,bytes,legacyGround=()=>null){
+ const N=512,P=N*N,old=new Set(meta.legacy);
+ if(bytes.length!==P*5)throw Error('Light World field has the wrong size');
+ const {origin:[X,Z]}=meta;
+ const cap=t=>Math.max(0,Math.min(1,t));
+ const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
+ const grid=(x,z)=>[Math.floor((x-X)*2),Math.floor((z-Z)*2)];
+ const cell=(i,j)=>i<0||j<0||i>=N||j>=N?255:bytes[j*N+i];
+ const waterAt=(i,j)=>{const level=bytes[P*4+j*N+i];return level?level*.02-1:null;};
+ const at=(x,z)=>cell(...grid(x,z));
+ const idAt=(x,z)=>x<X||z<Z||x>=X+256||z>=Z+256?-1:Math.floor((z-Z)/32)*8+Math.floor((x-X)/32);
+ const legacy=(x,z)=>old.has(idAt(x,z));
+ const deep=k=>k===8,shallow=k=>k===9||k===10;
+ const pit=k=>k===0x20||k>=0xb0&&k<=0xbd;
+ const solid=k=>k===255||[1,2,3,0x0b,0x26,0x27,0x43,0x46].includes(k)||
+    k>=0x50&&k<=0x5f||k>=0x10&&k<=0x13||k>=0x18&&k<=0x1b||
+    k>=0x28&&k<=0x2f||pit(k);
+ const dry=k=>!deep(k)&&!solid(k);
+ const stairs=k=>k===0x22||k>=0x30&&k<=0x37;
+ const isWide=(x,z)=>idAt(x,z)>=0&&!legacy(x,z);
+ const worldHeight=(x,z)=>{
+  // A broad reconstructed north/east highland; not an elevation channel in the ROM.
+  const mountain=3.2*smooth((x-39)/46)*smooth((-z-36)/28);
+  const detail=.06*Math.sin(x*.22)*Math.cos(z*.28)+.09*Math.sin(x*.069+z*.122);
+  return mountain+detail;
+ };
+ const legacyBounds=meta.legacy.map(id=>[id,X+(id%8)*32,Z+Math.floor(id/8)*32]);
+ function corner(x,z){
+  const base=worldHeight(x,z);
+  let w=0,total=0;
+  for(const [id,ox,oz] of legacyBounds){
+   if(x<ox-3||x>ox+35||z<oz-3||z>oz+35)continue;
+   const u=Math.max(ox,Math.min(ox+32,x)),v=Math.max(oz,Math.min(oz+32,z));
+   const d=Math.hypot(x-u,z-v);
+   if(d>=3)continue;
+   const h=legacyGround(id,u,v);if(!Number.isFinite(h))continue;
+   if(d<1e-7)return h;
+   const f=1-smooth(d/3);w+=f;total+=f*h;
+  }
+  return w?base+(total/w-base)*Math.min(1,w):base;
+ }
+ // Cache actual shared vertex samples. The render and walking plane use this same triangulation.
+ const lattice=new Float32Array((N+1)*(N+1));lattice.fill(NaN);
+ function vertex(i,j){
+  const k=j*(N+1)+i;
+  if(!Number.isFinite(lattice[k]))lattice[k]=corner(X+i*.5,Z+j*.5);
+  return lattice[k];
+ }
+ function height(x,z){
+  const [i,j]=grid(x,z);if(cell(i,j)===255)return null;
+  const u=(x-X)*2-i,v=(z-Z)*2-j,h=vertex(i,j),q=vertex(i+1,j+1);
+  const y=v>=u?h*(1-v)+vertex(i,j+1)*(v-u)+q*u:h*(1-u)+vertex(i+1,j)*(u-v)+q*v;
+  return shallow(cell(i,j))?waterAt(i,j)-.10:y;
+ }
+ function canStand(x,z,r=.16){
+  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>dry(at(x+dx,z+dz)));
+ }
+ function step(p,dx,dz){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));let q=p;
+  for(let i=0;i<n;i++){
+   const x=q.x+dx/n,z=q.z+dz/n,k=at(x,z);
+   if(!canStand(x,z))return {...q,reason:deep(k)?'Deep water · swimming not wired':'Native wall, bank or blocked edge'};
+   const y=height(x,z);
+   if(y===null||Math.abs(y-q.y)>(stairs(k)?.34:.24))return {...q,reason:'Grade or cliff'};
+   q={x,y,z};
+  }
+  return {...q,reason:''};
+ }
+ function color(i,j,k){
+  const t=P+3*(j*N+i);
+  // Draw actual surfaces, not the atlas image as a floor. The atlas supplies a muted local palette.
+  const grass=[.29,.43,.24],stone=[.45,.39,.30],water=[.15,.35,.47];
+  const c=deep(k)||shallow(k)?water:solid(k)?stone:grass,blend=deep(k)||shallow(k)?.15:.35;
+  return c.map((v,p)=>v*(1-blend)+Math.min(.75,bytes[t+p]/255)*blend);
+ }
+ const segments=meta.names.map((name,id)=>({id,name,ox:X+id%8*32,oz:Z+Math.floor(id/8)*32,type:'wide',base:{image:'full-light-'+id}}));
+ function surface(i,j){
+  const x=X+i*.5,z=Z+j*.5,k=cell(i,j),wet=deep(k)||shallow(k),d=pit(k)?-.85:0,level=wet?waterAt(i,j):null;
+  const y=level??vertex(i,j)+d,a=level??vertex(i,j+1)+d,b=level??vertex(i+1,j+1)+d,h=level??vertex(i+1,j)+d;
+  return [[x,y,z],[x,a,z+.5],[x+.5,b,z+.5],[x+.5,h,z]];
+ }
+ function mesh(s,put){
+  const I=s.id%8*64,J=Math.floor(s.id/8)*64;
+  for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
+   const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
+   put(floor,[0,1,0],c,wet?6:pit(k)?11:solid(k)?11:0);
+   for(const [ix,jz,a,b,n] of [[-1,0,0,1,[-1,0,0]],[1,0,2,3,[1,0,0]],[0,-1,3,0,[0,0,-1]],[0,1,1,2,[0,0,1]]]){
+    const f=cell(i+ix,j+jz);
+    if(wet&&!(deep(f)||shallow(f))||pit(k)&&!pit(f)){
+     const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
+     put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
+    }
+    if(solid(k)&&!pit(k)&&dry(f)){
+     const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
+     put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
+    }
+   }
+  }
+ }
+ return {idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,vertex,waterAt,deep,pit};
+}

@@ -1,0 +1,43 @@
+from pathlib import Path
+import json
+from .compile import build_field
+
+def install_overworld(s,out):
+    here=Path(__file__).resolve().parent
+    meta=build_field(here.parents[2],out.parent/'world')
+    def one(a,b):
+        nonlocal s
+        assert s.count(a)==1,(a[:96],s.count(a))
+        s=s.replace(a,b,1)
+    one('const conn=(()=>{','const WIDE_LIGHT='+json.dumps(meta,separators=(',',':'))+';\n'+(here/'field.js').read_text()+(here/'cave.js').read_text()+'\nconst conn=(()=>{')
+    one(' /* Outdoor tiles share one world transform;', (here/'in-scene.js').read_text()+'\n /* Outdoor tiles share one world transform;')
+    one('if(!indoors())return outdoorStep(p,dx,dz);', 'if(!indoors())return walkWide(p,dx,dz);')
+    one(' function outdoorCam(x,z,y){\n  if(indoors())return cam(x,z,y);',
+        ' function outdoorCam(x,z,y){\n  if(indoors())return cam(x,z,y);const full=fullWorldCamera(x,z,y);if(full!==null)return full;')
+    one('function renderOutdoor(gl,program,attr,restore){', 'function renderOutdoor(gl,program,attr,restore){\n  drawWideLight(gl,attr,restore);')
+    one("  if(!indoors())return false;\n  drawChunk", "  if(walker.tunnel){drawMountain(gl,attr,true);restore();return true;}\n  if(!indoors())return false;\n  drawChunk")
+    one("if(!conn.indoors()&&!cottageCutaway)drawSky", "if(!conn.indoors()&&!cottageCutaway&&!walker.tunnel)drawSky")
+    one('function readyExplore(place){', "function readyExplore(place){\n  if(place==='light-world')return openWideLight();")
+    one("['Western Well',()=>readyExplore('well')],", "['Wider Light World (terrain preview)',()=>readyExplore('light-world')],['Western Well',()=>readyExplore('well')],")
+    one("const owner=(x,z)=>areaAt(x,z)?.id??", "const owner=(x,z)=>areaAt(x,z)?.id??(wideLight?.isWide(x,z)?wideLight.idAt(x,z):null)??")
+    one('syncArea();syncPixels', '''syncArea();
+    if(!scene&&wideLight?.isWide(walker.x,walker.z)){
+     const name=walker.tunnel?'Death Mountain Express · Passage preview':WIDE_LIGHT.names[wideLight.idAt(walker.x,walker.z)]+' · Terrain preview';
+     if(sceneBadge.textContent!==name)sceneBadge.textContent=name;
+    }
+    syncPixels''')
+    one("return {tickAir,startWell", "return {wideWorld:()=>wideLight&&({area:wideLight.idAt(walker.x,walker.z),x:walker.x,y:walker.y,z:walker.z,coverage:64}),tickAir,startWell")
+    one("window.westernWell=conn.wellDebug;", "window.westernWell=conn.wellDebug;window.lightWorldTerrain=conn.wideWorld;")
+    one("const local=button(controls,", """const collision=button(controls,'Collision',()=>{
+     mapCollision=!mapCollision;collision.setAttribute('aria-pressed',String(mapCollision));makeMapMarks();
+    },'Show native collision on the Light World map');
+    const local=button(controls,""")
+    one("mapLinks=false,mapToken=", "mapLinks=false,mapCollision=false,mapToken=")
+    one('mapUI={light,dark,minus,fit,plus,gates,hydro,local,', 'mapUI={light,dark,minus,fit,plus,gates,hydro,collision,local,')
+    one("  if(mapMode==='light')for(const r of", """  mapUI.collision.hidden=mapMode!=='light';
+  mapUI.collision.setAttribute('aria-pressed',String(mapCollision&&mapMode==='light'));
+  if(mapMode==='light'&&mapCollision)element('image',{href:dataRoot+'light-collision-overview.png',x:0,y:0,width:4096,height:4096,'pointer-events':'none'});
+  if(mapMode==='light')for(const r of""")
+    one("'map reference only')+(pick.paletteDonor", "mapMode==='light'?'terrain preview available':'map reference only')+(pick.paletteDonor")
+    one("if(atlasHint==='world'||atlasHint==='dark')", "if(atlasHint==='world-collision')requestAnimationFrame(()=>{conn.openFullAtlas('light');document.querySelector('#full-overworld button[aria-label=\"Show native collision on the Light World map\"]').click();});\nif(atlasHint==='world'||atlasHint==='dark')")
+    return s

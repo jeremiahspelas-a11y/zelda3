@@ -1,7 +1,11 @@
-# Light World checkpoint: running Western Well drop
+# Light World terrain and first through-passage preview
 
-[Private well playtest](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=well). At the start, hold up to walk or run off the ledge. No A press. Link carries speed into the shaft, plays fall and landing, and the original east exit leads back to the village. Hold the stick and tap A to roll; B draws or swings and R holds the shield.
+- [Northern Pond to Sanctuary](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=sanctuary)
+- [Death Mountain Express](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=mountain-cave)
+- [Original overworld with ROM collision](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?atlas=world-collision)
 
-- Private source `d557b491748347cfb42c729a1d6ffc6320500daf`, successful deployment `appgdep_6b151ae91fb081919b53da503f34a0bf`; prior private source `55d496b230ab1b4f630e3ff7ed605050f75b74f3`.
-- Passed original GLB animation mixer, nonprimary A/B pointer events and held R, walk/run trajectories, room 47 reward/save/return, world regression gates and GLES2 shader checks. Browser preview timed out, so appearance on real Android hardware is not verified.
-- The private save and native registries are unchanged. The bomb chest and bomb-gated Heart Piece remain inactive.
+Owner-only source `c5d4fcb855058a16659ecb93d02b0008ce7e3cdf`. Previous stable source `d557b491748347cfb42c729a1d6ffc6320500daf`. Binary fixtures and source-derived artwork remain private. Standard village and well entry points are unchanged.
+
+All 64 Light World terrain cells and a single native collision grid, 112 borders audited, 564 matched wet seam samples, existing survivor routes and two new controller routes tested. Death Mountain Express walks through the registered lower and upper mouths without scene relocation. It is an initial 3D reconstruction, not finished native rooms 240/241. Other cave interiors, swimming, full progression, detailed terrain art and Android hardware review are pending. Browser verified the registered atlas overlay only; WebGL appearance could not be verified in that browser.
+
+Private deployment: `appgdep_6b151cf3623c819191f7f1559c51807f`.

@@ -46,7 +46,7 @@ assert.equal(h.wallHeight(0,h.wallSlice(Math.PI)),.28);
 assert.equal(h.wallHeight(1,h.wallSlice(-Math.PI/2)),.28);
 assert.equal(h.wallHeight(8,h.wallSlice(Math.PI/2)),.28);
 assert.match(html,/if\(!cottageCutaway\)\{drawVisible\(\)/);
-assert.match(html,/if\(!conn.indoors\(\)&&!cottageCutaway\)drawSky\(/);
+assert.match(html,/if\(!conn.indoors\(\)&&!cottageCutaway&&!walker.tunnel\)drawSky\(/);
 assert.doesNotMatch(html,/nativeHouse\.(?:drawView|indoorCamera)/);
 assert.match(html,/const b=basis\(yaw,pitch\),f=1/);
 assert.equal(h.visible('SW cottage door'),false);
