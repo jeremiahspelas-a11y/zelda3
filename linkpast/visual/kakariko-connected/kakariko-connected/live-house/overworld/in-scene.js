@@ -12,10 +12,36 @@
    .then(b=>{wideLight=makeWideLight(WIDE_LIGHT,new Uint8Array(b),legacyGround);mountainPassage=makeMountainPassage(WIDE_LIGHT.cave,wideLight.height);return wideLight;})
    .finally(()=>{widePending=null;});
  }
+ function reviewLightScreen(w,id){
+  if(!Number.isInteger(id)||id<0||id>=64)return false;
+  const {ox,oz}=w.segments[id],cx=ox+16,cz=oz+16;
+  for(let ring=0;ring<=40;ring++)for(let j=-ring;j<=ring;j++)for(let i=-ring;i<=ring;i++){
+   if(Math.max(Math.abs(i),Math.abs(j))!==ring)continue;
+   const x=cx+i*.375,z=cz+j*.375;
+   if(!w.canStand(x,z,.32))continue;
+   const s=areaAt(x,z);
+   if(s){
+    if(s.id!==id)continue;
+    const p=free(s,x,z,.26);if(p&&set(s,p,0))return true;
+   }else if(w.legacy(x,z)){
+    const p=walkWorld.at(x,z);if(p&&set(null,p,0))return true;
+   }else if(set(null,{x,z,y:w.height(x,z)},0))return true;
+  }
+  return false;
+ }
  function openWideLight(){
   $('status').textContent='Loading Light World terrain…';
   enableWideLight().then(w=>{
-   const start=new URLSearchParams(location.search).get('start');
+   const query=new URLSearchParams(location.search),start=query.get('start');
+   if(query.has('screen')){
+    if(reviewLightScreen(w,Number(query.get('screen'))))return;
+    $('status').textContent='No safe ground found in this screen';
+    return;
+   }
+   if(start==='castle-approach'){
+    const x=96.25;
+    for(let z=-4.25;z>=-10;z-=.25)if(w.canStand(x,z)&&set(null,{x,z,y:w.height(x,z)},Math.PI))return;
+   }
    if(start==='mountain-cave'){
     const m=mountainPassage.mouths[0],z=m.z+1.18;
     if(w.canStand(m.x,z)&&set(null,{x:m.x,z,y:w.height(m.x,z)},0))return;
@@ -70,7 +96,9 @@
     const b=gl.createBuffer(),v=[];
     const put=(p,n,c,k)=>{for(const i of [0,1,2,0,2,3])v.push(...p[i],...c,k,...n);};
     wideLight.mesh(s,put);
-    for(const [x,z,family,variant] of WIDE_LIGHT.trees[s.id]??[]){
+    for(const [x,z,family,variant,fitId,px,pz] of WIDE_LIGHT.trees[s.id]??[]){
+     const fit=WIDE_LIGHT.footprints[fitId];
+     if(fit?.[0].length)atlasRootRelief(fit,px,pz,wideLight.height,put);
      const key=family+':'+variant;
      if(!wideKit.has(key))wideKit.set(key,villageTreeAsset(family,variant));
      const asset=wideKit.get(key),base=wideLight.height(x,z);

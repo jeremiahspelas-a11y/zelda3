@@ -6,6 +6,8 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, label as component_labels
 from collision.compile import compiler,CLASSES
 from .caves import cave_sources
+from .tree_fit import trace_region
+from .materials import surfaces
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -25,6 +27,9 @@ def build_field(root, world):
     rgb=art.reshape(512,8,512,8,3).mean(axis=(1,3))
     tone=np.clip(gaussian_filter(rgb,(1.22,1.22,0)),0,255).astype(np.uint8)
     tree={}
+    tree_cells=np.zeros_like(tiles,bool)
+    footprints=[]
+    indices={}
     blocked=np.isin(tiles,[1,2,3,0x27])
     # Same tile-word fingerprint already checked at Kakariko. Match across boundaries.
     for label,stamp,dx,dz,threshold in [('oak',words[208:218,44:52],4,5.5,23),
@@ -46,7 +51,20 @@ def build_field(root, world):
             if str(id) in region:continue
             rgb_mean=rgb[j:j+2,i:i+stamp.shape[1]].mean(axis=(0,1))
             kind=label if label=='oak' else ('cherry' if rgb_mean[0]>rgb_mean[1] else 'sapling')
-            tree.setdefault(str(id),[]).append([u*.5-32,v*.5-128,kind,(i*73+j*131)%13])
+            fit=trace_region(art,words,stamp,i,j,kind)
+            index=-1
+            if fit is not None:
+                key=json.dumps(fit,separators=(',',':'))
+                if key not in indices:
+                    indices[key]=len(footprints)
+                    footprints.append(fit)
+                index=indices[key]
+            H,W=stamp.shape
+            # The authored stem is the visual obstacle at confirmed tree tiles;
+            # a separate generic cliff around it made a dark box around each tree.
+            t=np.s_[j:j+H,i:i+W]
+            tree_cells[t]|=(words[t]==stamp)&(stamp!=(0x08aa&0xc3ff))&blocked[t]
+            tree.setdefault(str(id),[]).append([u*.5-32,v*.5-128,kind,(i*73+j*131)%13,index,int(i)*8,int(j)*8])
     # Resolve water bodies globally so a level surface cannot break at a tile boundary.
     wet=np.isin(tiles,[8,9,10]);comp,n=component_labels(wet);water=np.zeros_like(tiles)
     jj,ii=np.mgrid[:512,:512]
@@ -56,10 +74,12 @@ def build_field(root, world):
     for i in range(1,n+1):
         mask=comp==i
         water[mask]=int(np.clip(round((np.quantile(high[mask],.12)+.89)*50),1,254))
-    path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes())
+    material=surfaces(art,tiles)
+    material[tree_cells & (material==0)]=5
+    path=world/'light-field.bin';path.write_bytes(tiles.tobytes()+tone.tobytes()+water.tobytes()+material.tobytes())
     overlay=np.zeros((512,512,4),np.uint8)
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
     Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
     return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
-            'trees':tree,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}
+            'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}

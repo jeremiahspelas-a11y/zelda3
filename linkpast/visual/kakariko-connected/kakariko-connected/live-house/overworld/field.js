@@ -1,12 +1,13 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
 function makeWideLight(meta,bytes,legacyGround=()=>null){
  const N=512,P=N*N,old=new Set(meta.legacy);
- if(bytes.length!==P*5)throw Error('Light World field has the wrong size');
+ if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
  const {origin:[X,Z]}=meta;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
  const grid=(x,z)=>[Math.floor((x-X)*2),Math.floor((z-Z)*2)];
  const cell=(i,j)=>i<0||j<0||i>=N||j>=N?255:bytes[j*N+i];
+ const feature=(i,j)=>i<0||j<0||i>=N||j>=N?0:bytes[P*5+j*N+i];
  const waterAt=(i,j)=>{const level=bytes[P*4+j*N+i];return level?level*.02-1:null;};
  const at=(x,z)=>cell(...grid(x,z));
  const idAt=(x,z)=>x<X||z<Z||x>=X+256||z>=Z+256?-1:Math.floor((z-Z)/32)*8+Math.floor((x-X)/32);
@@ -80,26 +81,51 @@ function makeWideLight(meta,bytes,legacyGround=()=>null){
   const y=level??vertex(i,j)+d,a=level??vertex(i,j+1)+d,b=level??vertex(i+1,j+1)+d,h=level??vertex(i+1,j)+d;
   return [[x,y,z],[x,a,z+.5],[x+.5,b,z+.5],[x+.5,h,z]];
  }
- function mesh(s,put){
+ function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
-   const col=detailed&&solid(k)&&!ledge?color(i,j,0):c;
-   put(floor,[0,1,0],col,wet?6:pit(k)?11:solid(k)&&!detailed?11:0);
+   const f0=feature(i,j),castle=f0===3,tree=f0===5;
+   const col=(tree||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
+   const surfaceColor=f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
+   put(floor,[0,1,0],surfaceColor,wet?6:pit(k)?11:solid(k)&&!detailed&&!tree?11:f0===1||tree?1:f0===2?9:f0===4?2:0);
+   if(f0===6){
+    // Raised clipped flowering hedge from the native courtyard footprint.
+    const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+    const r=.255,ht=.70,petals=[.62,.31,.42],dark=[.44,.21,.28];
+    const point=(k,h,s)=>[x+Math.cos(k*Math.PI/4)*r*s,y+h,z+Math.sin(k*Math.PI/4)*r*s];
+    for(let k=0;k<8;k++){
+     const mid=(k+.5)*Math.PI/4,n=[Math.cos(mid),.08,Math.sin(mid)];
+     detail([point(k,0,.76),point(k,.46,1),point(k+1,.46,1),point(k+1,0,.76)],n,dark,8);
+     detail([point(k,.46,1),point(k,.60,.67),point(k+1,.60,.67),point(k+1,.46,1)],n,petals,8);
+     detail([point(k,.60,.67),[x,y+ht,z],[x,y+ht,z],point(k+1,.60,.67)],[0,1,0],petals,8);
+    }
+   }
+   if(castle){
+    const h=2.34;
+    detail(floor.map(([x,y,z])=>[x,y+h,z]),[0,1,0],[.77,.74,.63],2);
+   }
    for(const [ix,jz,a,b,n] of [[-1,0,0,1,[-1,0,0]],[1,0,2,3,[1,0,0]],[0,-1,3,0,[0,0,-1]],[0,1,1,2,[0,0,1]]]){
     const f=cell(i+ix,j+jz);
     if(wet&&!(deep(f)||shallow(f))||pit(k)&&!pit(f)){
      const [u,v]=[floor[a],floor[b]],y0=vertex(Math.round((u[0]-X)*2),Math.round((u[2]-Z)*2)),y1=vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
      put([u,[u[0],y0,u[2]],[v[0],y1,v[2]],v],n,c.map(x=>x*.74),11);
     }
-    if(solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(castle&&feature(i+ix,j+jz)!==3){
+     const [p,q]=[floor[a],floor[b]],up=(v,h)=>[v[0],v[1]+h,v[2]];
+     let level=0;
+     for(const [h,col,m] of [[.21,[.47,.43,.33],11],[1.90,[.61,.57,.45],2],[2.12,[.50,.47,.38],2],[2.34,[.82,.78,.66],2]]){
+      detail([up(p,level),up(p,h),up(q,h),up(q,level)],n,col,m);level=h;
+     }
+    }
+    if(!castle&&!tree&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
    }
   }
  }
- return {idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,vertex,waterAt,deep,pit};
+ return {idAt,isWide,legacy,canStand,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

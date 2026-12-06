@@ -26,3 +26,9 @@ Test movement, camera occlusion, and frame pacing on Android before promoting th
 ## Sprite underlay and terrain evidence
 
 Use the same registered full atlas for placement and for the in-game **Sprite underlay**. The ground material can switch while walls, foliage, architecture, Link and camera stay continuous. For the next district, start with a source review across every touching screen; match native movement semantics (ledge, stair, water, ordinary hard border) before assigning any grade. Record which elevations were inferred. Keep plans and reviewed 3D details separate from the entire 64-screen terrain blockout, and use Kakariko as the detail and continuity baseline. Sanctuary has its first exterior authored pass and an interactive source-evidence page; it is not a full native interior.
+
+## Whole-map terrain and original trees
+
+Inspect any Light World cell from the original atlas via **Inspect selected screen in 3D**, with the underlay on. The review start is an inspection shortcut, not a gameplay route; it finds safe floor using the active collision rules. The opt-in wider terrain now shares original-sprite surface classification and adds connected masonry and courtyard planting on Castle cells 27/28/35/36. The terrain remains one registered lattice. This is a castle exterior pass, not a full interior or a claim of Kakariko-level detail everywhere.
+
+Use the native tile words for foliage placement. Fit each visible root contour from its matching bark pixels, not the bounds of the crown or a guessed circular collider. Match the leaf palette separately from geometry. Original collision remains authoritative; when overlapping canopies hide a root, keep its visual footprint provisional. Do not change authored village placements as part of a wider-world pass. Keep building the terrain and passages before the final prop placement pass.

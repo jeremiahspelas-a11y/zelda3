@@ -10,6 +10,7 @@ node kakariko-connected/live-house/test.mjs
 node kakariko-connected/live-house/collision/test.mjs
 node kakariko-connected/live-house/well/test.mjs
 node kakariko-connected/live-house/overworld/test.mjs
+node kakariko-connected/live-house/overworld/terrain-tree-test.mjs
 node kakariko-connected/live-house/underlay/test.mjs
 node --test kakariko-connected/live-house/rom_music/test.mjs
 node kakariko-connected/live-house/combat/test.mjs

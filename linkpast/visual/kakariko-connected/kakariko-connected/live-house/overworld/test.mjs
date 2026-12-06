@@ -13,7 +13,7 @@ const field=vm.runInContext(sanctuarySource+'\n'+fs.readFileSync('kakariko-conne
 assert.equal(meta.registeredTileCount,262144);
 assert.equal(meta.legacy.length,13);
 assert.equal(field.segments.length,64);
-assert.equal(data.length,5*512*512);
+assert.equal(data.length,6*512*512);
 assert.equal(field.idAt(-32,-128),0);assert.equal(field.idAt(223.99,127.99),63);
 assert.equal(field.idAt(-32.01,-128),-1);assert.equal(field.idAt(224,0),-1);
 const wet=(i,j)=>field.waterAt(i,j);

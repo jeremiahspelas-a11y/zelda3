@@ -19,8 +19,10 @@ def apply(s,out):
     one("conn.bindAtlasOverlay(gl,p,!cottageCutaway&&!interior&&!conn.indoors());", "conn.bindAtlasOverlay(gl,p,!cottageCutaway&&!interior&&!walker.tunnel&&!conn.indoors());")
     one("drawWideLight(gl,attr,restore);","drawWideLight(gl,program,attr,restore);")
     one("function drawWideLight(gl,attr,restore){","function drawWideLight(gl,program,attr,restore){")
-    one("wideLight.mesh(s,put);", """wideLight.mesh(s,put);
+    one("wideLight.mesh(s,put);", """const props=[];
+    wideLight.mesh(s,put,(...args)=>props.push(args));
     const groundCount=v.length/10;
+    for(const args of props)put(...args);
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
     one("wideBuffers.set(s.id,[b,v.length/10]);","wideBuffers.set(s.id,[b,v.length/10,groundCount]);")
     one("const [b,count]=wideBuffers.get(s.id);","const [b,count,groundCount]=wideBuffers.get(s.id);")
@@ -41,11 +43,14 @@ def apply(s,out):
     for(let z=-48;z<=-42;z+=.25)if(w.canStand(85.50,z)&&set(null,{x:85.50,z,y:w.height(85.50,z)},0))return;
    }
    if(start==='sanctuary'){""")
-    one("scale=family==='oak'?1.38:.72","scale=family==='oak'?(s.id===19?3.18:1.38):.72")
+    one("scale=family==='oak'?1.38:.72","scale=family==='oak'?3.18:1.34")
     one("vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),col,mat,nx*c-nz*d,ny,nx*d+nz*c);",
-        """vtx(x+scale*(u*c-w*d),y+vy*h,z+scale*(u*d+w*c),
-          s.id===19&&z===-54.25&&(x===83||x===89)&&mat===8?col.map((v,i)=>v*[1.46,.79,.66][i]):col,
-          mat,nx*c-nz*d,ny,nx*d+nz*c);""")
+        """{
+       const rr=fit&&mat===5&&vy<.28?(fit[0].length?.51:0.64)+1.10*vy:1;
+       const lift=fit?.[0].length&&mat===5?Math.max(vy,.014):vy;
+       vtx(x+rr*scale*(u*c-w*d),y+lift*h,z+rr*scale*(u*d+w*c),
+           mat===8?sampledLeafColor(fit?.[1],col):fit?.[2].length?col.map((c,i)=>c*.63+(fit[2][i]/255)*.37):col,mat,nx*c-nz*d,ny,nx*d+nz*c);
+      }""")
     proof=out.parent/'sanctuary-elevation'/'index.html'
     proof.parent.mkdir(exist_ok=True)
     proof.write_text((here/'review.html').read_text())

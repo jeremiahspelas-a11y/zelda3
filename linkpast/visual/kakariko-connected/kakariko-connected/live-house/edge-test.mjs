@@ -366,12 +366,16 @@ function candidateCrossings(){
  }
  return routes;
 }
+for(let id=0;id<64;id++){
+ if(!conn.testReviewScreen(id)||conn.wideWorld().area!==id)throw Error('No valid actual reviewer spawn in screen '+id);
+}
+if(conn.testReviewScreen(-1)||conn.testReviewScreen(64)||conn.testReviewScreen(1.1))throw Error('Invalid review district was accepted');
 window.wideRoutes=W;
 window.results=results;
 
 
 `;
-vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(art+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

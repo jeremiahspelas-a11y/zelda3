@@ -1,12 +1,11 @@
-# Light World sprite underlay and Sanctuary exterior
+# Light World: full atlas review, Castle approach and sprite-fitted roots
 
-- [Play Sanctuary with the sprite underlay](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=sanctuary-yard&overlay=1)
-- [Inspect original sprites, collision, and elevation notes](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/sanctuary-elevation/)
+Integration follows 5890ea99e9aaa6562350b81ed1c4f9bacd277cad. Light World only.
 
-Owner-only source `687d2a9a81c002d8a0a17327c6f085b033b918b3`. Rollback `c5d4fcb855058a16659ecb93d02b0008ce7e3cdf`. Toggle **Sprite underlay** in the 3D preview. Same terrain X/Z, unchanged movement/camera, same architecture and foliage. Kakariko and standard Light World controllers are preserved.
+- Inspect all 64 screens from the sprite atlas, using the same registered underlay and native walkability. Inspection starts are not a substitute for physical connections. The 13 previously authored Kakariko-area cells retain their placements and original gameplay.
+- Widened terrain picks up source grass and broad trail materials. The four Castle cells share continuous collision-registered stone walls and courtyard surfaces. Castle interior and fine placement are not yet built.
+- 329 existing wider-world tree anchors unchanged. Native sprite colors sample 320 of their canopies. Of these 329 trees, 191 have sufficient visible bark to trace a registered root relief; 138 are obscured or unverified, not measurements of the hidden footprint. No collision rules were changed.
+- Completed the automated data, shader, and movement gate, plus 64 runtime review-start checks; reviewed an offline view of the actual generated geometry against the original atlas. Cloud browser startup timed out, so mobile rendering and touch are not newly verified.
+- Generated map, collisions, audio, ROM input and game build stay private. Browser preview uses the same owner-only site; no default-branch change.
 
-Reviewed the original sprites and collision across Northern Pond and Sanctuary, plus the screen above the chapel. The west shelf is raised; the path and courtyard stay level; the porch rises locally; the river stays below its bank. Absolute heights are reconstructed, not stored as distances in the ROM. This is a first exterior pass at Sanctuary, not a finished Light World or complete chapel interior.
-
-Verified with source crops, diagnostic geometry render, both GLES2 configurations, full movement/registration regression gate and the comparison controls in an automated harness. Cloud browser startup timed out. Android remains unverified.
-
-Private deployment: `appgdep_6b156f07fc748191b3f0c2da981a8bdb`.
+[World atlas](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?atlas=world-collision) · [Castle approach](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=light-world&start=castle-approach)

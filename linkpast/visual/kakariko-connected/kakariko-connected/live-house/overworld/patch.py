@@ -9,7 +9,7 @@ def install_overworld(s,out):
         nonlocal s
         assert s.count(a)==1,(a[:96],s.count(a))
         s=s.replace(a,b,1)
-    one('const conn=(()=>{','const WIDE_LIGHT='+json.dumps(meta,separators=(',',':'))+';\n'+(here/'field.js').read_text()+(here/'cave.js').read_text()+'\nconst conn=(()=>{')
+    one('const conn=(()=>{','const WIDE_LIGHT='+json.dumps(meta,separators=(',',':'))+';\n'+(here/'field.js').read_text()+(here/'cave.js').read_text()+(here/'tree-fit.js').read_text()+'\nconst conn=(()=>{')
     one(' /* Outdoor tiles share one world transform;', (here/'in-scene.js').read_text()+'\n /* Outdoor tiles share one world transform;')
     one('if(!indoors())return outdoorStep(p,dx,dz);', 'if(!indoors())return walkWide(p,dx,dz);')
     one(' function outdoorCam(x,z,y){\n  if(indoors())return cam(x,z,y);',
@@ -32,8 +32,19 @@ def install_overworld(s,out):
      mapCollision=!mapCollision;collision.setAttribute('aria-pressed',String(mapCollision));makeMapMarks();
     },'Show native collision on the Light World map');
     const local=button(controls,""")
+    one("const port=make(globalMap,'div','wide-port');", """const visit=make(status,'a','wide-visit','Inspect selected screen in 3D');
+  visit.hidden=true;
+  const mapStatus=make(status,'span','wide-status-text');
+  const port=make(globalMap,'div','wide-port');""")
+    one("  if(pick){\n   element('rect'", """  mapUI.visit.hidden=!pick||mapMode!=='light';
+  if(pick&&mapMode==='light')mapUI.visit.href='?play=light-world&screen='+pick.id+'&overlay=1';
+  if(pick){
+   element('rect'""")
+    one("mapMode=world;mapZoom=1;mapUI.pick=null;","mapMode=world;mapZoom=1;mapUI.pick=null;mapUI.visit.hidden=true;")
+    s=s.replace("</style>"," .wide-visit:not([hidden]){display:inline-block;color:#fce19c;font-weight:650;margin-right:.8rem;padding:.5rem 0;}\n</style>",1)
     one("mapLinks=false,mapToken=", "mapLinks=false,mapCollision=false,mapToken=")
     one('mapUI={light,dark,minus,fit,plus,gates,hydro,local,', 'mapUI={light,dark,minus,fit,plus,gates,hydro,collision,local,')
+    one('collision,local,status,port,plate,img,svg,foot,pick:null','collision,local,status:mapStatus,visit,port,plate,img,svg,foot,pick:null')
     one("  if(mapMode==='light')for(const r of", """  mapUI.collision.hidden=mapMode!=='light';
   mapUI.collision.setAttribute('aria-pressed',String(mapCollision&&mapMode==='light'));
   if(mapMode==='light'&&mapCollision)element('image',{href:dataRoot+'light-collision-overview.png',x:0,y:0,width:4096,height:4096,'pointer-events':'none'});
