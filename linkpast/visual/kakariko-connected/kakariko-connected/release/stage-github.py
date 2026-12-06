@@ -12,7 +12,7 @@ for parent in [src,root/'young-link-import/web']:
   if r.startswith('kakariko-connected/release/') or p.name=='baseline.html':
    continue
   if p.suffix not in {'.py','.js','.mjs','.css','.glsl','.md','.sh'}:
-   if r not in {'kakariko-connected/live-house/environment/annex.json','kakariko-connected/live-house/environment/maze.json','kakariko-connected/live-house/environment/smithy.json'}:
+   if r not in {'kakariko-connected/live-house/environment/annex.json','kakariko-connected/live-house/environment/maze.json','kakariko-connected/live-house/environment/smithy.json','kakariko-connected/live-house/rom_music/capture.c'}:
     continue
   files[r]=p
 files['README.md']=src/'release/GITHUB-README.md'

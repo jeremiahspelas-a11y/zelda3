@@ -4,7 +4,7 @@ const built=JSON.parse(html.slice(html.indexOf('const data=')+11).split(';const 
 const builtCliff=built.find(p=>p[0]==='east bank vertical cliff'),builtLake=built.find(p=>p[0]==='east lake');
 const terrain=JSON.parse(fs.readFileSync('kakariko-reference/verify-data.json','utf8'));
 const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overlay=new RegExp(html.match(/const terrainOverlay=\/(.*?)\//)[1]);
-class El{addEventListener(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
+class El{style={};addEventListener(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
 const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return els.get(id)};
 let stepClock=1500;
 const c=vm.createContext({gl:null,builtCliff,builtLake,data:terrain,URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});

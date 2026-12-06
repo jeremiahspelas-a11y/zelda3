@@ -6,6 +6,6 @@ python kakariko-connected/live-house/patch.py
 node kakariko-connected/atlas/verify-world.mjs
 node kakariko-connected/live-house/edge-test.mjs
 node kakariko-connected/live-house/test.mjs
-node --test kakariko-connected/live-house/music/test.mjs
+node --test kakariko-connected/live-house/rom_music/test.mjs
 node kakariko-connected/live-house/combat/test.mjs
 printf '\nData and movement gates passed. Inspect the changed module in browser and approve the appearance before publishing.\n'

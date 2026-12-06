@@ -89,7 +89,7 @@ from young_patch import young_link
 s=young_link(s,out)
 from combat_patch import patch as add_combat
 s=add_combat(s,out)
-from music_patch import add_music
-s=add_music(s,out)
+from rom_music_patch import add_rom_music
+s=add_rom_music(s,out)
 out.write_text(s)
 print('Patched',out)
