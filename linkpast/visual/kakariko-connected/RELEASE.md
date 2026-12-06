@@ -1,8 +1,9 @@
-# Latest verified playtest: Young Link with touchscreen controls
+# Latest verified playtest: adaptive score and sparring
 
-- Owner-only build: [Open the lake playtest](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=lake).
-- Site source commit: `82f824569d1825f33ba74ff2fe3efd433b5b1a8e`.
-- Private deployment: `appgdep_6b14ee61080c8191bfa7a26d0f5d0609`; succeeded.
-- One pinned N64 rig, 21 bones, 573 original clips. No older skin loader or fallback in the playable build.
-- Verified in Chrome: Start/resume, C-up and return without moving Link, Z recenter, B/R pose controls, and A crossing into Smithy Estate. Original atlas, terrain collision, and the cottage passed scripted checks. Physical Android not yet verified.
-- B/R are still animation-only in this checkpoint. Music and functional equipment are the next milestone.
+- Owner-only: [Play Kakariko / Sparring yard](https://kakariko-map-animation.justjeremiah.chatgpt.site/connected-village/?play=practice).
+- Private Site source commit: `e0069df56429877bf3dd038de87971af28526221`.
+- Deployment: `appgdep_6b14f09d0260819185749a8ccc58c7a9`; succeeded.
+- Original synthesized score uses one clock across village, lake, woods, fields and interiors. Touch enables audio; Music toggles it.
+- Practice sword and shield follow the pinned original Young Link skeleton. A directional, timed sparring drill is live, not world combat or an inventory system. Locomotion and the action chains crossfade. All 573 original clips are browseable and previewable, but not all are wired to game actions.
+- Tests: atlas/travel/terrain/cottage, music phase/zone/mute, practice reach/facing/guard/timing. Desktop Chrome confirmed Music on, B/R responses and searching the library. Full drill on Chrome and physical Android not verified.
+- Keep future releases on this branch; update the GitHub code and record the matching owner-only deployment. Never publish the private model, map inputs, or ROM.

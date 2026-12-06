@@ -73,7 +73,7 @@ assert.equal(gltf.animations.length,573);
 for(const mode of ['wait','walk','run','landing_roll'])assert.ok(gltf.animations.some(x=>x.name===`gPlayerAnim_link_normal_${mode}_free`));
 assert.doesNotMatch(html,/Link-Kakariko-Preview|link-poses\.json|loadLinkRig|drawRiggedLink|linkMatrices|wantsOcarina|link-sculpt/);
 for(const name of fs.readdirSync(assetDir))assert.ok(!/^Link-.*\.(glb|blend)$|^link-poses\.json$/i.test(name));
-assert.match(html,/if\(cameraMode==='third'&&!interior\)\{\s*if\(!ocarinaActor\)loadYoungLink/);
+assert.ok(/if\(cameraMode==='third'&&!interior\)\{[^{}]{0,300}if\(!ocarinaActor\)loadYoungLink/.test(html),'the sole player actor loads in the third-person render path');
 console.log('Passed: only Young Link can load, with his 21 bones and 573 original clips; doorway clearance and frame geometry preserved.');
 assert.deepEqual(Array.from(d.pixelRegistration.threshold),[128,492]);
 const [mainGuide,annexGuide]=d.rooms.map(r=>r.guide);

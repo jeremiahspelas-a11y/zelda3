@@ -6,12 +6,12 @@
  button.type='button';button.className='conn-main';button.id='kakariko-music';
  button.setAttribute('aria-label','Toggle music');bar.append(button);
  let score=null,zone='',armed=true,requested=false,attempt=0;
- const label=()=>{const on=score?.snapshot().playing===true;button.textContent=on?'Music on':(armed?'Music off':'Music muted');button.setAttribute('aria-pressed',String(on));};
+ const label=()=>{const on=score?.snapshot().playing===true,status=on?'Music on':(armed?'Music off':'Music muted');if(button.textContent!==status){button.textContent=status;button.setAttribute('aria-pressed',String(on));}};
  try{armed=localStorage.getItem(audioName)!=='muted';}catch{}
  const save=()=>{try{localStorage.setItem(audioName,armed?'on':'muted');}catch{}};
  const adapt=()=>{
-  const area=conn.musicArea(), room=conn.indoors()||!!nativeHouse.inside(walker);
-  const next=kakarikoMusicZone(area,room);
+  const {x,z}=walker,inside=conn.indoors()||!!nativeHouse.inside(walker);
+  const next=kakarikoMusicZone(conn.musicArea(),inside,kakarikoAtLake(x,z,QUARRY));
   if(zone!==next){zone=next;score?.setZone(zone);button.title='Original adaptive score · '+zone;}
  };
  async function start(){

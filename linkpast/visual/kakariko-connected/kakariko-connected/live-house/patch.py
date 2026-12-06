@@ -87,5 +87,9 @@ from explore_patch import explore
 s=explore(s)
 from young_patch import young_link
 s=young_link(s,out)
+from combat_patch import patch as add_combat
+s=add_combat(s,out)
+from music_patch import add_music
+s=add_music(s,out)
 out.write_text(s)
 print('Patched',out)

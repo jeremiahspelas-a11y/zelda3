@@ -101,10 +101,21 @@ function createKakarikoScore(ctx, timers=globalThis){
  };
 }
 
-function kakarikoMusicZone(area,inside){
+function kakarikoMusicZone(area,inside,nearLake=false){
  if(inside)return 'interior';
- if(area===18||area===26)return 'lake';
- if(area===16||area===17)return 'woods';
+ if(nearLake||area===18)return 'lake';
+ if(area===16||area===17||area===26)return 'woods';
  if(area===34||area===40||area===41)return 'fields';
  return 'village';
+}
+
+function kakarikoAtLake(x,z,rows){
+ if(!rows?.length||x<rows.reduce((lo,p)=>Math.min(lo,p[1]),Infinity)-4.2||x>45)return false;
+ const a=rows[0],b=rows.at(-1),tz=Math.max(a[0],Math.min(b[0],z));
+ if(Math.abs(z-tz)>4.2)return false;
+ let i=1;
+ for(;i<rows.length-1&&rows[i][0]<tz;i++);
+ const p=rows[i-1],q=rows[i],u=(tz-p[0])/(q[0]-p[0]||1);
+ const lo=p[1]+(q[1]-p[1])*u,hi=p[3]+(q[3]-p[3])*u;
+ return Math.hypot(Math.max(lo-x,0,x-hi),z-tz)<4.2;
 }
