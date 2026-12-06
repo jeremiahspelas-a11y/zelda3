@@ -343,9 +343,20 @@ function ovalDoor(){
  const inset=(o,sign)=>({...o,rx:o.rx+sign*edgeSize/.052,rise:o.rise+sign*edgeSize/.053});
  const outerLip=inset(outer,-1),innerLip=inset(into,1);
  const lipTop=outerLip.shoulder-outerLip.rise,mouth=innerLip.shoulder-innerLip.rise;
+ // Read one shared half of the decorative sprite trim. Isolated
+ // dark source pixels at the outer edge belong to the original 2D
+ // silhouette, not to the wood. Inner reveals and hardware stay dark.
+ const isOutline=rgb=>rgb.join(',')===outline.join(',');
+ function trimColor(u,v,fallback=board){
+  const mirror=2*cx-1-u,right=Math.max(u,mirror),left=Math.min(u,mirror);
+  const main=color(right,v,fallback);
+  if(!isOutline(main))return main;
+  const other=color(left,v,fallback);
+  return isOutline(other)?shadow:other;
+ }
  const frontCrownPaint=(u,v)=>{
   const t=Math.max(0,Math.min(.999,(v+.5-top)/(innerTop-top)));
-  const q=color(u,10+Math.floor(3*t),board);
+  const q=trimColor(u,10+Math.floor(3*t));
   return q.join(',')===ivory.join(',')?arch:q;
  };
  // Both sides sample the same sprite coordinates through the slab,
@@ -361,12 +372,12 @@ function ovalDoor(){
   }
  }
  const stripeColors=[shadow,board,arch];
- function sideStripe(y,k){
+ function sideStripe(y){
   if(y>=27)return board; // Plain lower return; the small flare provides the detail.
   // Pick the dominant wood swatch in this source row, ignoring its
   // outline. Carry it across the entire depth at that height instead
   // of letting a dark source column turn into a vertical stripe.
-  const row=Math.floor(y),columns=k<0?[5,6,7,8,9]:[27,28,29,30,31];
+  const row=Math.floor(y),columns=[27,28,29,30,31];
   const colors=columns.map(u=>stamp(u,row).join(','));
   return stripeColors.map((rgb,i)=>[rgb,colors.filter(c=>c===rgb.join(',')).length,i])
    .sort((a,b)=>b[1]-a[1]||a[2]-b[2])[0][0];
@@ -376,7 +387,7 @@ function ovalDoor(){
   const distance=Math.abs(x(outerLip,v+.5,k)-(u+.5));
   // The outermost painted wood on both faces meets the same crosswise
   // stripe as the rounded edge and side, rather than starting a new band.
-  return v>=13&&distance<1.2?sideStripe(v+.5,k):color(u,v,board);
+  return v>=13&&distance<1.2?sideStripe(v+.5):trimColor(u,v);
  }
  function paintTrim(at,reverse){
   frontRange(lipTop,mouth,bounds(outerLip),at,frontCrownPaint,reverse);
@@ -407,15 +418,15 @@ function ovalDoor(){
  // width: no repeating cap rows or longitudinal striping.
  const tilt=spriteTilt*Math.PI/180,apex=(outer.base-top)*.053;
  const sourceRowAtCrownJoin=9;
- const wrapColor=(u,y,z,k)=>{
-  if(y>=outer.shoulder+1)return sideStripe(y,k);
+ const wrapColor=(u,y,z)=>{
+  if(y>=outer.shoulder+1)return sideStripe(y);
   const Y=(outer.base-y)*.053;
   const py=sourceRowAtCrownJoin+
    ((z-frameFront)*Math.sin(tilt)-(Y-apex)*Math.cos(tilt))/(.053*Math.cos(tilt));
   const across=Math.max(0,Math.min(1,(z-frameBack)/(frameFront-frameBack)));
-  const sideU=k<0?5+across*5:31-across*5;
+  const sideU=31-across*5,mirroredU=cx+Math.abs(u-cx);
   const w=Math.max(0,Math.min(1,(y-(outer.shoulder-1.0))/2));
-  return color(Math.floor(u*(1-w)+sideU*w),Math.floor(py*(1-w)+y*w),board);
+  return trimColor(Math.floor(mirroredU*(1-w)+sideU*w),Math.floor(py*(1-w)+y*w));
  };
  const frontCore=frameFront-edgeSize,backCore=frameBack+edgeSize;
  function edgePoint(l,face,t){
@@ -443,13 +454,13 @@ function ovalDoor(){
      u=(p.skin[0]+q.skin[0])*.5,y=(p.skin[1]+q.skin[1])*.5;
     const depth=t=>backCore+(frontCore-backCore)*t/8;
     for(let row=0;row<8;row++){
-     const paint=wrapColor(u,y,depth(row+.5),k);
+     const paint=wrapColor(u,y,depth(row+.5));
      wall(p.skin,q.skin,depth(row+1),depth(row),paint,k<0);
     }
     roundedEdge(p,q,(face,band)=>{
      const ang=(band+.5)*Math.PI/6;
      const z=(face>0?frontCore:backCore)+face*edgeSize*Math.sin(ang);
-     return wrapColor(u,y,z,k);
+     return wrapColor(u,y,z);
     },k);
    }
   }
@@ -578,7 +589,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The thick frame ripples inward down the jambs, then flares at the feet. The wood marks follow the curved profile around both faces. The door opening and hinge geometry are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The rippled trim is mirrored left to right, without isolated dark marks on the wood. The heart, latch, and working hinges are unchanged.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){

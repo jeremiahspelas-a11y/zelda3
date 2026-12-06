@@ -76,6 +76,20 @@ assert([upper,neck,foot].every(q=>Math.abs((q.hi+q.lo)-(doorData.hinge.trimFace+
 assert(feet.every(c=>c.size===1),'no striping in the lower side finish');
 assert(crossRows.every(m=>m.size>6&&[...m.values()].every(c=>c.size===1)&&new Set([...m.values()].flatMap(c=>[...c])).size>=2),
  'stripe color changes with height, not alone along the depth of either side');
+const stripePair=[new Map(),new Map()];
+for(let i=0;i<door.movingStart;i+=9){
+ const x=door.p[i],y=door.p[i+1],z=door.p[i+2],nx=door.n[i];
+ const ink=door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(',');
+ if(Math.abs(x)>.65)assert.notEqual(ink,doorData.palette[0].join(','),'no black patches on the outer trim');
+ if(Math.abs(x)>.67&&y>.07&&y<1.06&&Math.abs(nx)>.92){
+  const ys=[door.p[i+1],door.p[i+4],door.p[i+7]];
+  const zs=[door.p[i+2],door.p[i+5],door.p[i+8]];
+  const key=[Math.min(...ys),Math.min(...zs)].join(',');
+  stripePair[x<0?0:1].set(key,ink);
+ }
+}
+assert(stripePair[0].size>40);
+assert.deepEqual(stripePair[0],stripePair[1],'outer jamb stripes are bilateral');
 assert(fs.existsSync(rel+'door-sprite-angle-review.png'));
 assert(door.movingStart>0&&door.movingStart%9===0);
 const fit=doorData.hinge;
