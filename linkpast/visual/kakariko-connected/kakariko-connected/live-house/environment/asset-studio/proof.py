@@ -291,9 +291,19 @@ if (out/'watergate-geometry.json').exists():
 plain=out/'watergate-comparison.tmp.json'
 if plain.exists():
  current=json.loads((out/'watergate-geometry.json').read_text())['trial']
- former=json.loads(plain.read_text())
+ compared=json.loads(plain.read_text())
+ former,flat=compared['unweathered'],compared['flat']
  board=Image.new('RGB',(840,460),'#17251f');d=ImageDraw.Draw(board)
- for i,(name,mesh) in enumerate((('Earlier stone finish',former),('Rounded and weathered',current))):
+ for i,(name,mesh) in enumerate((('Earlier stone finish',former),('Rounded and weathered',flat))):
   x=i*420;d.text((x+14,12),name,font=font,fill='#fff3d7')
   board.paste(draw(mesh,.38,.61,Sx=420,wood=True),(x,36))
  board.save(out/'watergate-weather-check.png',optimize=True)
+
+
+if plain.exists():
+ board=Image.new('RGB',(880,474),'#17251f');d=ImageDraw.Draw(board)
+ for i,(name,mesh) in enumerate((('Before: nearly level roof',flat),('After: lower curved ledge',current))):
+  x=i*440;d.text((x+14,12),name,font=font,fill='#fff3d7')
+  picture=draw(mesh,.52,.72,Sx=440,wood=True,registration=(60,151,353))
+  board.paste(picture,(x,32))
+ board.save(out/'watergate-roof-check.png',optimize=True)

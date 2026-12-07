@@ -216,12 +216,24 @@ assert(wm.p.length/9<25_000&&fs.statSync(rel+'watergate-geometry.json').size<6_6
 assert(fs.statSync(rel+'watergate-weather-check.png').size>10_000);
 const priorRounded=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
  '29d3aa68f5c25b6fab64f292f2cbf92a8b80636d:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
-assert.deepEqual(wm.fit,priorRounded.fit,'all measurements and original anchor positions stay fixed');
+assert.deepEqual([wm.fit.deck,wm.fit.frontToBack,wm.fit.headroom], [priorRounded.fit.deck,priorRounded.fit.frontToBack,priorRounded.fit.headroom]);
+const flatArea=m=>m.p.reduce((arr,value,i)=>{if(i%3===0&&m.p[i+1]<2.23)arr.push(...m.p.slice(i,i+3));return arr;},[]);
+const priorLedge=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
+ '0868bccaf0f5575a9e0606e31e203bc562c4f8dd:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+assert.deepEqual(flatArea(wm),flatArea(priorLedge),'the full approach, walls and opening do not move');
+assert.equal(wm.roof.sections.length,7);
+assert(wm.roof.sections.every(n=>n===36)&&wm.roof.ledgeAcross>.4);
+assert(Math.abs(wm.roof.centerHeight-wm.roof.outerHeight-.218)<.0001,'center is higher than the curved perimeter');
+assert(fs.statSync(rel+'watergate-roof-check.png').size>10_000);
 const W=wm.fit;
 assert.equal(W.anchors.length,18);
 assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');
 assert(Math.abs(W.headroom-1.53)<1e-8,'arch retains real clear height, independent of pixel depth');
-for(const marker of prevWater.fit.anchors)assert.deepEqual(W.anchors.find(a=>a.name===marker.name),marker,'old marker unchanged: '+marker.name);
+for(const marker of prevWater.fit.anchors){
+ const actual=W.anchors.find(a=>a.name===marker.name);
+ assert.deepEqual(actual.pixel,marker.pixel,'same original sprite landmark: '+marker.name);
+ if(!/roof|deck|medallion/.test(marker.name))assert.deepEqual(actual.xyz,marker.xyz,'nonroof marker unchanged');
+}
 const tilt=W.angle*Math.PI/180;
 for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
  assert(Math.hypot(W.origin[0]+W.ppu*x-u,W.origin[1]+W.ppu*(Math.sin(tilt)*z-Math.cos(tilt)*y)-v)<.0001,name+' folds back onto its source marker');
@@ -383,6 +395,7 @@ for(const ready of [true,false]){
  assert.equal(get('detailProof').href,'./watergate-detail-check.png');
  assert.equal(get('lengthProof').href,'./watergate-length-check.png');
  assert.equal(get('weatherProof').href,'./watergate-weather-check.png');
+ assert.equal(get('roofProof').href,'./watergate-roof-check.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();

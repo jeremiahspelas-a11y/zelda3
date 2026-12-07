@@ -390,7 +390,7 @@ export const WATERGATE_SURVEY={
   ['left approach',1888.5,3858.5],['right approach',1950.5,3858.5],
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -465,7 +465,8 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   const pts=[[outer,spring],[border,spring],[border,deck-.16],[.55,deck-.16],[.55,2.1],[.78,1.82],[outer,1.29]].map(([X,Y])=>[X*s,Y]);
   depth(pts,frontDeck-.16,frontDeck,green);
  }
- const [, ,roofEnd]=mark('roof field front',deck+.057);
+ const centerTop=ledge?deck+.176:deck, ledgeTop=deck-.042;
+ const [, ,roofEnd]=mark('roof field front',centerTop+.057);
  const capZ=frontDeck+.04,r=.415,cap=[];
  cap.push([-border,capZ],[-border,back+r]);
  for(let i=1;i<=10;i++){
@@ -485,19 +486,63 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   }
   for(let k=0;k<poly.length;k++){const j=(k+1)%poly.length;quad(v(k,y0),v(j,y0),v(j,y1),v(k,y1),col);}
  };
- level(cap,deck-.166,deck,mint);
- const panelLeft=x(1906.5),panelRight=x(1932.5);
- stone(panelLeft,deck,panelRight-panelLeft,.044,z(3774.5,deck+.044),roofEnd,.013,green,mint);
- for(const sign of [-1,1]){
-  for(let j=0;j<7;j++){
-   const a=3764.5+j*6,b=a+5.8,R=sign<0?-border:.94;
-   const chamfer=j===0?.072:0;
-   stone(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
+ let roofTiers=null;
+ if(!ledge)level(cap,deck-.166,deck,mint);
+ else{
+  // Each rounded loop is sampled along the same four arcs. The outer coping
+  // remains a low, shallow shelf while a soft inside shoulder lifts up to
+  // the central medallion field. No part of the crown hangs above the walls.
+  function curved(width,y,rearRow,noseRow,rr,rf){
+   const rear=z(rearRow,y),front=z(noseRow,y);
+   const qs=[[width-rf,front-rf,rf,0],[-width+rf,front-rf,rf,1],[-width+rr,rear+rr,rr,2],[width-rr,rear+rr,rr,3]];
+   return qs.flatMap(([X,Z,r,f])=>Array.from({length:9},(_,j)=>{
+    const a=f*Math.PI/2+j*Math.PI/16;return [X+r*Math.cos(a),y,Z+r*Math.sin(a)];
+   }));
+  }
+  const stoneLedge=mint.map((c,i)=>c*.86+green[i]*.14);
+  const colors=[green,mint,light,stoneLedge,green,mint,light];
+  roofTiers=[
+   curved(border-.031,deck-.165,3761.7,3812.1,.42,.26),
+   curved(border,ledgeTop-.037,3760.45,3811.9,.43,.28),
+   curved(border-.019,ledgeTop,3760.9,3811.45,.43,.27),
+   curved(1.513,ledgeTop,3764.9,3810.05,.32,.194),
+   curved(1.473,ledgeTop+.025,3765.6,3809.65,.31,.19),
+   curved(1.378,centerTop-.028,3767.05,3809.14,.285,.172),
+   curved(1.344,centerTop,3767.62,3808.85,.274,.164),
+  ];
+  for(let i=0;i<roofTiers.length-1;i++){
+   const A=roofTiers[i],B=roofTiers[i+1];
+   for(let k=0;k<A.length;k++){
+    const j=(k+1)%A.length;
+    quad(A[k],B[k],B[j],A[j],colors[i],13);
+   }
+  }
+  const T=roofTiers.at(-1), bottom=roofTiers[0];
+  for(let k=1;k+1<T.length;k++){
+   tri(T[0],T[k+1],T[k],mint,13);
+   tri(bottom[0],bottom[k],bottom[k+1],green,13);
   }
  }
- box(-.033,deck+.044,.066,.028,z(3775.5,deck+.071),z(3806.2,deck+.071),light);
+ const panelLeft=x(1906.5),panelRight=x(1932.5);
+ stone(panelLeft,centerTop,panelRight-panelLeft,.044,z(3774.5,centerTop+.044),roofEnd,.013,green,mint);
+ if(!ledge){
+  for(const sign of [-1,1]){
+   for(let j=0;j<7;j++){
+    const a=3764.5+j*6,b=a+5.8,R=sign<0?-border:.94;
+    const chamfer=j===0?.072:0;
+    stone(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
+   }
+  }
+ }else{
+  // Narrow stone joints across the flat part of the ledge, not raised blocks.
+  for(const sign of [-1,1])for(const row of [3769,3776,3783,3790,3797,3804]){
+   const xx=sign<0?-border+.047:1.562;
+   box(xx,ledgeTop+.0005,border-1.617,.004,z(row,ledgeTop),z(row,ledgeTop)+.019,green,13);
+  }
+ }
+ box(-.033,centerTop+.044,.066,.028,z(3775.5,centerTop+.071),z(3806.2,centerTop+.071),light);
  for(let index=1;index<=6;index++){
-  const [X,Y,Z]=mark('medallion '+index,deck+.064);
+  const [X,Y,Z]=mark('medallion '+index,centerTop+.064);
   for(let k=0;k<32;k++){
    const v=(i,r,y)=>[X+r*Math.cos(i*Math.PI/16),y,Z+r*Math.sin(i*Math.PI/16)];
    quad(v(k,.096,Y),v(k+1,.096,Y),v(k+1,.179,Y),v(k,.179,Y),light);
@@ -566,8 +611,8 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // the real shore mask separate from this isolated geometry study.
  bevelBox(-2.68,-.22,5.36,.05,back-.20,foot+.08,.012,shadow,green);
  for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,-.171,w,.051,back-.20,foot+.08,water,12);
- mark('roof back',deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
- mark('left deck edge',deck);mark('right deck edge',deck);
+ mark('roof back',ledge?ledgeTop:deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
+ mark('left deck edge',ledge?ledgeTop:deck);mark('right deck edge',ledge?ledgeTop:deck);
  mark('left approach',.269);mark('right approach',.269);mark('patterned paving',walkTop+.033);
  // Finishing pass only: preserve every vertex in the registered base.
  // Dark teal mortar backs the open block joints; charcoal is restricted
@@ -576,10 +621,10 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  const detailStart=p.length;
  const mix=(a,b,k)=>a.map((v,i)=>v*(1-k)+b[i]*k);
  const mortar=mix(green,shadow,.54),soft=mix(green,shadow,.26);
- const fieldZ0=z(3774.5,deck+.044),fieldZ1=roofEnd;
+ const fieldZ0=z(3774.5,centerTop+.044),fieldZ1=roofEnd;
  // Roof rim: two narrow connected strips follow the rounded plan contour.
  const inset=(pt,g)=>[pt[0]*(1-g),pt[1]+((back+capZ)*.5-pt[1])*g];
- for(let k=0;k<cap.length;k++){
+ if(!ledge)for(let k=0;k<cap.length;k++){
   const A=cap[k],B=cap[(k+1)%cap.length];
   const ring=(u,v,col)=>level([inset(A,u),inset(B,u),inset(B,v),inset(A,v)],deck+.0005,deck+.003,col);
   ring(.006,.019,mortar);ring(.019,.028,soft);
@@ -587,7 +632,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // Recessed beds tie the individual coping stones together in dark slots.
  for(const sign of [-1,1]){
   const X=sign<0?-border+.024:.95, width=border-.974;
-  box(X,deck+.002,width,.005,z(3764.55,deck+.071),z(3806.36,deck+.071),mortar);
+  if(!ledge)box(X,deck+.002,width,.005,z(3764.55,deck+.071),z(3806.36,deck+.071),mortar);
   // Back dark bed cannot enter the verified passage volume.
   const side=sign<0?-border+.016:half+.016;
   box(side,.091,border-half-.032,1.942,back+.006,frontDeck-.004,mortar);
@@ -601,10 +646,10 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  }
  // Six reliefs share a shallow, registered cartouche. Outline the bed,
  // score the row joints, and line just the inner edge of each medallion.
- const L=panelLeft+.006,R=panelRight-.006,Y=deck+.045;
+ const L=panelLeft+.006,R=panelRight-.006,Y=centerTop+.045;
  for(const X of [L,R-.043])box(X,Y,.043,.004,fieldZ0+.014,fieldZ1-.018,shadow);
  for(const py of [3775,3784,3792,3806.2]){
-  const Z=z(py,deck+.055);
+  const Z=z(py,centerTop+.055);
   box(L,Y,R-L,.004,Z,Z+.032,py===3775||py>3800?shadow:mortar);
  }
  for(const {xyz:[X,mY,Z],name} of anchors){
@@ -639,5 +684,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[2][0][0]-roofTiers[3][0][0]}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }
