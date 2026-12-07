@@ -7,7 +7,46 @@ from PIL import Image,ImageDraw,ImageFont
 out=Path(sys.argv[1])
 a=Image.open(sys.argv[2]).convert('RGB')
 study=json.loads((out/'studio.json').read_text())
-def draw(m,tilt,yaw,Sx=240,cel=False):
+texture=np.asarray(Image.open(out/'door-wood-atlas.png'))/255.
+def woodshade(P,N,face,paint,region,tilt,yaw):
+ sat=lambda x:np.clip(x,0,1)
+ def smooth(lo,hi,x):
+  t=sat((x-lo)/(hi-lo));return t*t*(3-2*t)
+ a=np.abs(N)
+ x,y,z=P.T
+ u=(x+.92)/1.84;v=(1.67-y)/1.75
+ def sample(tile,u,v):
+  S=texture.shape[0]
+  u=(sat(u)*.96+.02)*S-.5;v=(sat(v)*.96+.02)*S-.5
+  iu=u.astype('int32')+np.asarray(tile,dtype='int32')*S;iv=v.astype('int32')
+  du=(u%1)[:,None];dv=(v%1)[:,None]
+  return ((texture[iv,iu]*(1-du)+texture[iv,iu+1]*du)*(1-dv)+(texture[iv+1,iu]*(1-du)+texture[iv+1,iu+1]*du)*dv)**2.2
+ w=a**7;w/=np.maximum(.0001,w.sum(axis=1))[:,None]
+ coat=(sample(0,u,v)*w[:,2,None]+sample(np.where(N[:,0]>0,1,2),(z+.19)/.39,v)*w[:,0,None]+sample(3,u,(.20-z)/.39)*w[:,1,None])
+ paint=np.where(paint<=.04045,paint/12.92,((paint+.055)/1.055)**2.4)
+ ink=(1-smooth(.021,.043,paint.max(axis=1)))*(1-a.max(axis=1))*1.55
+ frame=coat*(.945-ink*.945)[:,None]+paint*(.055+ink*.945)[:,None]
+ w=smooth(.5,.93,a[:,2])[:,None];leaf=paint*(1-w)+sample(4,u,v)*w
+ base=np.where((region==1)[:,None],frame,np.where((region==2)[:,None],leaf,paint))
+ X=x*(1-a[:,0])+z*a[:,0];Y=y*(1-a[:,1])+z*a[:,1]
+ kx=X-.15;ky=Y-.85
+ offset=.014*np.sin(Y*5+X*4)+.009*np.sin(Y*12-X*9)+.055*np.exp(-7*np.hypot(kx*3.2,ky))*np.sin(np.arctan2(ky,kx)*2)
+ b=(X+offset)*35+.24*np.sin(Y*23+X*18)
+ grain=.46*np.sin(b*.77+.51*np.sin(X*22+Y*3))+.30*np.sin(6.283185*b)+.13*np.sin(6.283185*(b*2.7+.1*np.sin(Y*80)))
+ metal=region==0
+ dark=1-smooth(.026,.12,base.max(axis=1))
+ base*=1+(grain*.26*(~metal)*(1-dark*.60))[:,None]
+ norm=lambda x:x/np.linalg.norm(x)
+ K=norm(np.array([-.48,.69,.64]));F=norm(np.array([.69,.49,-.48]))
+ E=np.array([math.cos(tilt)*math.sin(yaw),math.sin(tilt),math.cos(tilt)*math.cos(yaw)])
+ face=face*np.where(face@E>=0,1.,-1.)[:,None]
+ H=norm(K+E)
+ diffuse=sat(face@K)*.76+sat(face@F)*.26
+ gloss=sat(face@H+grain*.044*(~metal))**(23+29*metal+grain*5)*(.060+.14*np.maximum(metal,dark*.42))
+ lit=base*(.53+diffuse)[:,None]+np.array([1.,.89,.71])*gloss[:,None]
+ return np.where(lit<=.0031308,lit*12.92,1.055*np.maximum(lit,0)**(1/2.4)-.055)*255
+
+def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
  W=H=Sx
  p=np.array(m['p']).reshape(-1,3)
  C=np.array(m['c']).reshape(-1,3)
@@ -32,7 +71,9 @@ def draw(m,tilt,yaw,Sx=240,cel=False):
   L=np.clip(n@np.array([-.35,.84,.42]),0,1)
   C=C*np.expand_dims(.68+.44*L,1)*255
  depth=np.full((H,W),-100.)
- if cel:
+ if wood:
+  hit=np.full((H,W),-1);loc=np.zeros((H,W,3))
+ if cel or wood:
   grain_pos=np.asarray(m.get('grainP',p)).reshape(-1,3)
   grain_norm=np.asarray(m.get('grainN',n)).reshape(-1,3)
  for i in range(0,len(Q),3):
@@ -47,6 +88,13 @@ def draw(m,tilt,yaw,Sx=240,cel=False):
   f=(X*by-Y*bx)/d;g=(Y*ax-X*ay)/d;b=1-f-g
   z=f*A[2]+g*B[2]+b*C0[2];r=np.s_[lo[1]:hi[1],lo[0]:hi[0]]
   old=depth[r];ok=(f>=0)&(g>=0)&(b>=0)&(z>old)
+  if wood:
+   if not ok.any():continue
+   old[ok]=z[ok]
+   hit[r][ok]=i
+   B0=np.stack([f,g,b],axis=-1)
+   loc[r][ok]=(B0[ok]@grain_pos[i:i+3])
+   continue
   old[ok]=z[ok]
   vals=f[...,None]*C[i]+g[...,None]*C[i+1]+b[...,None]*C[i+2]
   if cel:
@@ -61,6 +109,11 @@ def draw(m,tilt,yaw,Sx=240,cel=False):
    vals*=1-(.115*grain*gate*fleck)[...,None]
    vals=np.where(vals<=.0031308,12.92*vals,1.055*np.maximum(vals,0)**(1/2.4)-.055)*255
   im[r][ok]=np.clip(vals[ok],0,255).astype(np.uint8)
+ if wood:
+  visible=hit>=0;i=hit[visible]
+  j=i*3
+  region=np.where(j<m['frameWoodEnd'],1,np.where((j>=m['movingStart'])&(j<m['panelWoodEnd']),2,0))
+  im[visible]=np.clip(woodshade(loc[visible],grain_norm[i],n[i],np.asarray(m['c']).reshape(-1,3)[i],region,tilt,yaw),0,255).astype(np.uint8)
  return Image.fromarray(im)
 board=Image.new('RGB',(792,936),'#17251f');d=ImageDraw.Draw(board)
 font=ImageFont.truetype('DejaVuSans.ttf',18)
@@ -79,15 +132,28 @@ for count,(id,obj) in enumerate(study.items()):
    if version=='trial' and 'hinge' in obj:
     draw(obj[version],*view,cel=True).save(out/f'{id}-trial-cel-{tag}.png',optimize=True)
     m=obj[version]; h=obj['hinge']; first=m['movingStart']//3
+    wp=np.asarray(m['p']).reshape(-1,3).copy()
+    wn=np.asarray(m['n']).reshape(-1,3).copy()
+    end=m['panelFaceEnd']//3; half=(end+first)//2
+    wp[first:half,2]=h['leafFace'];wp[half:end,2]=h['leafBack']
+    wn[first:half]=[0,0,1];wn[half:end]=[0,0,-1]
+    wood=dict(m,p=wp.ravel(),n=wn.ravel(),grainP=wp.ravel(),grainN=wn.ravel())
+    draw(wood,*view,Sx=620,wood=True).save(out/f'{id}-trial-wood-{tag}.png',optimize=True)
     p=np.array(m['p']).reshape(-1,3).copy(); n=np.array(m['n']).reshape(-1,3).copy()
     X=p[first:,0].copy()-h['x']; Z=p[first:,2].copy()-h['z']
     angle=math.radians(h['degrees']); c=math.cos(angle);s=math.sin(angle)
     p[first:,0]=h['x']+X*c-Z*s;p[first:,2]=h['z']+X*s+Z*c
     nx=n[first:,0].copy();nz=n[first:,2].copy()
     n[first:,0]=nx*c-nz*s;n[first:,2]=nx*s+nz*c
-    posed=dict(p=p.ravel(),n=n.ravel(),c=m['c'],grainP=m['p'],grainN=m['n'])
+    posed=dict(m,p=p.ravel(),n=n.ravel(),c=m['c'],grainP=m['p'],grainN=m['n'])
     draw(posed,*view).save(out/f'{id}-trial-open-{tag}.png',optimize=True)
     draw(posed,*view,cel=True).save(out/f'{id}-trial-cel-open-{tag}.png',optimize=True)
+    p=wp.copy();n=wn.copy();X=wp[first:,0]-h['x'];Z=wp[first:,2]-h['z']
+    p[first:,0]=h['x']+X*c-Z*s;p[first:,2]=h['z']+X*s+Z*c
+    nx=wn[first:,0];nz=wn[first:,2]
+    n[first:,0]=nx*c-nz*s;n[first:,2]=nx*s+nz*c
+    wood=dict(wood,p=p.ravel(),n=n.ravel())
+    draw(wood,*view,Sx=620,wood=True).save(out/f'{id}-trial-wood-open-{tag}.png',optimize=True)
  if count<4:
   y=46+count*222
   factor=int(min(172/sprite.width,172/sprite.height)) or 1

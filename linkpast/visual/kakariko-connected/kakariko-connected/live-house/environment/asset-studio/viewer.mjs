@@ -47,11 +47,92 @@ const celMaterial=new T.ShaderMaterial({name:'Kakariko door cel finish',vertexCo
   #include <colorspace_fragment>
  }`
 });
-let cel=true;
+// Tile order: frame elevation, right return, left return, crown, door elevation.
+const woodAtlas=new T.Texture();
+let requestedWood=false;
+function loadWood(){
+ if(requestedWood)return;requestedWood=true;
+ const image=new Image();
+ image.onload=()=>{woodAtlas.image=image;woodAtlas.needsUpdate=true;woodAtlas.minFilter=T.LinearMipmapLinearFilter;woodAtlas.magFilter=T.LinearFilter;woodAtlas.anisotropy=Math.min(4,r.capabilities?.getMaxAnisotropy()??1);draw();};
+ image.src='./door-wood-atlas.png';
+}
+const woodMaterial=new T.ShaderMaterial({
+ name:'Kakariko door realistic wood',vertexColors:true,side:T.DoubleSide,uniforms:{art:{value:woodAtlas},slab:{value:new T.Vector2()}},
+ vertexShader:`
+ attribute float region;
+ attribute vec3 finishPosition;
+ varying vec3 paint,p,n,nv,k,f,view;
+ varying float part;
+ uniform vec2 slab;
+ void main(){
+  paint=color;p=finishPosition;n=normal;nv=normalMatrix*normal;part=region;
+  k=(viewMatrix*vec4(-.48,.69,.64,0.)).xyz;f=(viewMatrix*vec4(.69,.49,-.48,0.)).xyz;
+  vec3 pos=position;
+  if(region>2.5){
+   // Rebuild the painted recess as shading, not the old stepped tile relief.
+   pos.z=n.z>0.?slab.x:slab.y;
+   n=vec3(0.,0.,n.z>0.?1.:-1.);nv=normalMatrix*n;
+  }
+  vec4 mv=modelViewMatrix*vec4(pos,1.);view=-mv.xyz;gl_Position=projectionMatrix*mv;
+ }`,
+ fragmentShader:`
+ uniform sampler2D art;
+ varying vec3 paint,p,n,nv,k,f,view;
+ varying float part;
+ float sat(float x){return clamp(x,0.,1.);}
+ vec3 sampleArt(float tile,vec2 xy){
+  vec2 uv=(clamp(xy,0.,1.)* .96+.02);
+  return pow(texture2D(art,vec2((tile+uv.x)/5.,1.-uv.y)).rgb,vec3(2.2));
+ }
+ float wood(vec2 q){
+  vec2 knot=q-vec2(.15,.85);
+  float d=length(knot*vec2(3.2,1.));
+  float offset=.014*sin(q.y*5.+q.x*4.)+.009*sin(q.y*12.-q.x*9.)
+     +.055*exp(-7.*d)*sin(atan(knot.y,knot.x)*2.);
+  float bands=(q.x+offset)*35.+.24*sin(q.y*23.+q.x*18.);
+  float strands=sin(6.283185*bands);
+  float pores=sin(6.283185*(bands*2.7+.1*sin(q.y*80.)));
+  float fade=1.-smoothstep(.22,.75,fwidth(bands));
+  float growth=sin(bands*.77+.51*sin(q.x*22.+q.y*3.));
+  return .46*growth+fade*(.37*strands+.17*pores);
+ }
+ void main(){
+  vec3 N=normalize(nv)*(gl_FrontFacing?1.:-1.);
+  vec3 a=abs(normalize(n));
+  vec2 face=vec2((p.x+.92)/1.84,(1.67-p.y)/1.75);
+  vec2 side=vec2((p.z+.19)/.39,(1.67-p.y)/1.75);
+  vec2 cap=vec2((p.x+.92)/1.84,(.20-p.z)/.39);
+  vec3 base=paint;
+  if(part>.5){
+   if(part>1.5)base=mix(paint,sampleArt(4.,face),smoothstep(.5,.93,a.z));
+   else{
+    vec3 w=pow(a,vec3(7.));w/=max(.0001,w.x+w.y+w.z);
+    vec3 coat=sampleArt(0.,face)*w.z+sampleArt(n.x>0.?1.:2.,side)*w.x+sampleArt(3.,cap)*w.y;
+    base=mix(coat,paint,.055);
+    float ink=(1.-smoothstep(.021,.043,max(paint.r,max(paint.g,paint.b))))*(1.-max(a.x,max(a.y,a.z)));
+    base=mix(base,paint,ink*1.55);
+   }
+  }
+  vec2 q=vec2(mix(p.x,p.z,a.x),mix(p.y,p.z,a.y));
+  float g=wood(q);
+  float hardware=1.-step(.5,part);
+  float dark=1.-smoothstep(.026,.12,max(base.r,max(base.g,base.b)));
+  base*=1.+g*.26*(1.-hardware)*(1.-dark*.60);
+  vec3 K=normalize(k), F=normalize(f), H=normalize(K+normalize(view));
+  float diffuse=max(0.,dot(N,K))*.76+max(0.,dot(N,F))*.26;
+  float micro=sat(dot(N,H)+g*.044*(1.-hardware));
+  float gloss=pow(micro,mix(23.,52.,hardware)+g*5.)*mix(.060,.20,max(hardware,dark*.42));
+  vec3 lit=base*(.53+diffuse)+vec3(1.,.89,.71)*gloss;
+  gl_FragColor=vec4(lit,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`
+});
+let cel=true,realistic=true;
 const hasCel=()=>active==='door'&&version==='trial';
 function setFinish(enabled,redraw=true){
  cel=enabled;
- $('doorFinish').textContent=cel?'Cel finish: on':'Cel finish: off';
+ $('doorFinish').textContent=cel?(realistic?'Realistic finish: on':'Cel finish: on'):'Original lighting';
  $('doorFinish').setAttribute('aria-pressed',String(cel));
  if(redraw)draw();
 }
@@ -110,7 +191,7 @@ function draw(){
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
   const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'||mode==='inside'?mode:'sprite';
-  $('proof').src='./'+active+'-'+version+(hasCel()&&cel?'-cel':'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
+  $('proof').src='./'+active+'-'+version+(hasCel()&&cel?(realistic?'-wood':'-cel'):'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
  r.setSize(w,h,false);
@@ -122,7 +203,11 @@ function draw(){
  camera.position.set(Math.sin(yaw)*s,focus+Math.sin(pitch)*16,Math.cos(yaw)*s);camera.lookAt(0,focus,0);
  if(mesh){
   mesh.scale.set(1,Y(),1);
-  const finish=hasCel()&&cel?celMaterial:material;
+  if(hasCel()&&cel&&realistic){
+   loadWood();
+   woodMaterial.uniforms.slab.value.set(data.door.hinge.leafFace-data.door.hinge.z,data.door.hinge.leafBack-data.door.hinge.z);
+  }
+  const finish=hasCel()&&cel?(realistic?(woodAtlas.image?woodMaterial:material):celMaterial):material;
   if(mesh.material!==finish)mesh.traverse(o=>{if(o.isMesh)o.material=finish;});
   if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;
  }
@@ -164,6 +249,13 @@ async function show(id,v,keep=false){
     g.setAttribute('position',new T.Float32BufferAttribute(m.p.slice(start,end),3));
     g.setAttribute('normal',new T.Float32BufferAttribute(m.n.slice(start,end),3));
     g.setAttribute('color',new T.Float32BufferAttribute(c.slice(start,end),3));
+    if(id==='door'&&version==='trial'){
+     g.setAttribute('finishPosition',new T.Float32BufferAttribute(m.p.slice(start,end),3));
+     g.setAttribute('region',new T.Float32BufferAttribute(Array.from({length:(end-start)/3},(_,i)=>{
+      const j=start+i*3;
+      return j<m.frameWoodEnd?1:j>=m.movingStart&&j<m.panelFaceEnd?3:j>=m.movingStart&&j<m.panelWoodEnd?2:0;
+     }),1));
+    }
     g.computeBoundingSphere();return g;
    };
    if(showHinge()&&m.movingStart){
@@ -202,7 +294,7 @@ cv.onpointermove=e=>{
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);
 const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
-cel=query.get('finish')!=='classic';
+cel=query.get('finish')!=='classic';realistic=query.get('finish')!=='cel';
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
 if(cams.includes(v)&&(v!=='inside'||active==='door'))look(v);
 if(query.get('open')==='1')swing(true,false);

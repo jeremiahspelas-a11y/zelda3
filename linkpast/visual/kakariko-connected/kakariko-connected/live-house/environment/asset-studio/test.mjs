@@ -118,6 +118,10 @@ assert(fs.existsSync(rel+'door-trial-inside.png'));
 assert(fs.existsSync(rel+'door-trial-cel-orbit.png'));
 assert.notDeepEqual(fs.readFileSync(rel+'door-trial-orbit.png'),fs.readFileSync(rel+'door-trial-cel-orbit.png'));
 assert(fs.existsSync(rel+'door-trial-cel-open-inside.png'));
+assert(door.frameWoodEnd>0&&door.frameWoodEnd<door.movingStart&&door.panelWoodEnd>door.panelFaceEnd&&door.panelFaceEnd>door.movingStart&&door.panelWoodEnd<door.p.length);
+assert(fs.statSync(rel+'door-wood-atlas.png').size<500_000,'compressed atlas fits phone budget');
+for(const angle of ['sprite','front','side','top','orbit','inside'])for(const pose of ['','-open'])
+ assert(fs.existsSync(rel+'door-trial-wood'+pose+'-'+angle+'.png'));
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -148,7 +152,7 @@ for(const ready of [true,false]){
   setPixelRatio(){}setSize(){}
   render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot,material:scene.children.at(-1).material});}
  }
- const context=vm.createContext({console,URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){},requestAnimationFrame(fn){frames.push(fn)}},
+ const context=vm.createContext({console,Image:class {set src(v){queueMicrotask(()=>this.onload?.());}},URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){},requestAnimationFrame(fn){frames.push(fn)}},
  document:{getElementById:get,createElement:()=>new Stub(),querySelectorAll:()=>buttons},
  localStorage:{getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)},
  fetch:async url=>{queried.push(url);return {ok:true,json:async()=>JSON.parse(fs.readFileSync(rel+url.slice(2),'utf8'))};}
@@ -188,8 +192,9 @@ for(const ready of [true,false]){
  assert.equal(get('doorFinish').attrs['aria-pressed'],'true');
  if(ready){
   assert.equal(snapshots.at(-1).material.type,'ShaderMaterial');
+  assert.equal(snapshots.at(-1).material.name,'Kakariko door realistic wood');
   assert.equal(snapshots.at(-1).pivot.children[0].material,snapshots.at(-1).material);
- }else assert.equal(get('proof').src,'./door-trial-cel-sprite.png');
+ }else assert.equal(get('proof').src,'./door-trial-wood-sprite.png');
  get('doorFinish').onclick();
  if(ready)assert.equal(snapshots.at(-1).material.type,'MeshStandardMaterial');
  else assert.equal(get('proof').src,'./door-trial-sprite.png');
@@ -209,8 +214,8 @@ for(const ready of [true,false]){
   for(const t of [600,1020])frames.shift()(t);
   assert(p.rotation.y===0);
  }else{
-  assert.equal(get('proof').src,'./door-trial-cel-open-inside.png');
-  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-cel-inside.png');
+  assert.equal(get('proof').src,'./door-trial-wood-open-inside.png');
+  get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-wood-inside.png');
  }
  await get('base').onclick();assert.equal(get('doorControls').hidden,true);
 }

@@ -486,6 +486,7 @@ function ovalDoor(){
   const y=outer.base-p[i+1]/.053,{depth}=jambProfile(y);
   p[i+2]=snap(panelCenter+(p[i+2]-panelCenter)*(1+2*depth/(frameFront-frameBack)));
  }
+ const frameWoodEnd=p.length;
  // A low sill ends at floor level. Both hinge pins share the same
  // vertical axis; each fixed pair of knuckles traps a moving middle one.
  function box(x,X,y,Y,z,Z,tone){
@@ -539,11 +540,13 @@ function ovalDoor(){
  const paint=(u,v)=>color(u,Math.floor(srcY(v+.5)),board);
  matchedFaces((at,reverse)=>frontRange(leafTop,leaf.base,bounds(leaf),at,paint,reverse,projectColumn),
   leafFront,(u,v)=>J.leafBack-(leafFront(u,v)-J.leafFace));
+ const panelFaceEnd=p.length;
  for(const k of [-1,1]){
   const L=path(leaf,k);
   for(let j=0;j+1<L.length;j++)wall(L[j],L[j+1],J.leafFace,J.leafBack,shadow,k>0);
  }
  wall([x(leaf,leaf.base,-1),leaf.base],[x(leaf,leaf.base,1),leaf.base],J.leafFace,J.leafBack,shadow);
+ const panelWoodEnd=p.length;
  // Keep the inside lever compact so it sits over the sprite latch
  // rather than hiding the matched plank pattern.
  hingeBox(.224,.266,.249,.301,.028,.039,outline);
@@ -567,7 +570,7 @@ function ovalDoor(){
    assert(pz>J.trimFace+.015||Math.abs(px)<=limit+.0002,JSON.stringify({err:'swing clears frame',px,pz,limit,Y,a,xyz:p.slice(i,i+3),J}));
   }
  }
- return {p,c,n:meshNormals(p),movingStart};
+ return {p,c,n:meshNormals(p),movingStart,frameWoodEnd,panelWoodEnd,panelFaceEnd};
 }
 const spriteDoor=ovalDoor();
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
@@ -591,7 +594,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The cel finish uses crisp light and shadow bands with fine wood grain. The sprite colors, edge lines and hinged model stay intact.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The realistic finish keeps the original motif and warm palette, with smoothly traced paint, satin wood grain and dark iron hardware.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
@@ -642,5 +645,6 @@ ${dim(x(H.trimFace),x(H.leafFace),240)}${dim(x(H.leafBack),x(H.trimBack),240)}
 fs.writeFileSync(out+'door-depth.svg',depthDiagram);
 fs.writeFileSync(out+'studio.json',JSON.stringify(index));
 for(const f of ['index.html','viewer.mjs'])fs.copyFileSync(src+f,out+f);
+execFileSync('python',[src+'wood.py',out],{stdio:'inherit'});
 execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});
 console.log(Object.entries(B).map(([k,a])=>[k,a.dim,a.trialDim]));
