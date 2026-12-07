@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {sanctuaryModel} from './threshold-kit.mjs';
 const r='kakariko-connected/live-house/environment/',src=r+'asset-studio/';
 const site='kakariko-reference/private-site/dist/connected-village/';
 const app=fs.readFileSync(site+'index.html','utf8');
@@ -578,6 +579,19 @@ function ovalDoor(){
  return {p,c,n:meshNormals(p),movingStart,frameWoodEnd,panelWoodEnd,panelFaceEnd,trimFaceEnd,wrap};
 }
 const spriteDoor=ovalDoor();
+const sanctuaryCrop=[1855,1039,1911,1111];
+const sanctuaryPixels=JSON.parse(execFileSync('python',['-c',
+ 'from PIL import Image; import sys,json; print(json.dumps(list(Image.open(sys.argv[1]).convert("RGB").crop(tuple(map(int,sys.argv[2:]))).getdata())))',
+ site+'world/overworld-light.png',...sanctuaryCrop],{encoding:'utf8'}));
+const sanctuaryPalette=Object.fromEntries(Object.entries({
+ stone:[189,140,165],rose:[132,90,107],light:[231,198,214],shade:[132,90,107],seam:[41,41,41],
+ lead:[132,90,107],glass:[90,99,148],glassLight:[132,148,198],oak:[140,115,66],oakLight:[173,148,99],
+ oakDark:[99,82,49],iron:[41,41,41],gold:[156,156,66],
+}).map(([key,rgb])=>{
+ const sampled=sanctuaryPixels.find(p=>p.every((v,i)=>v===rgb[i]));
+ assert(sampled,'Sanctuary color must come from the source: '+key);return [key,sampled];
+}));
+const sanctuary=sanctuaryModel(sanctuaryPalette);sanctuary.n=meshNormals(sanctuary.p);
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
 const tree=emit((v,put)=>kits.radialOakStudy(wide.radialOak,0,0,0,()=>0,put,'even',place.seed));
 const treeTrial=structuredClone(tree);
@@ -602,6 +616,9 @@ const B={
  door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The realistic finish keeps the original motif and warm palette, with smoothly traced paint, satin wood grain and dark iron hardware. The frame pattern wraps continuously from the front across the crown to the back.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
+B.sanctuary={name:'Sanctuary doors',ref:'Original Sanctuary façade · area 19, entrance 2',palette:Object.values(sanctuaryPalette),
+ crop:sanctuaryCrop,at:[28.5,69],angle:44,hinge:{degrees:82},onlyStudy:true,base:sanctuary,trial:sanctuary,
+ note:'Rose masonry, a gilded crest, five blue fanlight panes and paired inset timber doors use the original sprite colors. Both leaves swing on separate mirrored hinges. Their thickness, hinges and back detail are 3D reconstructions.'};
 for(const k of ['small','large','pile']){
  const [x,z,w]=props.sources[k];
  const shared=fromModel(props.models[k]);
@@ -649,7 +666,7 @@ ${dim(x(H.trimFace),x(H.leafFace),240)}${dim(x(H.leafBack),x(H.trimBack),240)}
 </g></svg>`;
 fs.writeFileSync(out+'door-depth.svg',depthDiagram);
 fs.writeFileSync(out+'studio.json',JSON.stringify(index));
-for(const f of ['index.html','viewer.mjs'])fs.copyFileSync(src+f,out+f);
+for(const f of ['index.html','viewer.mjs','door-families.html'])fs.copyFileSync(src+f,out+f);
 execFileSync('python',[src+'wood.py',out],{stdio:'inherit'});
 execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});
 console.log(Object.entries(B).map(([k,a])=>[k,a.dim,a.trialDim]));

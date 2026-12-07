@@ -8,7 +8,7 @@ const source=fs.readFileSync(rel+'viewer.mjs','utf8');
 const old=execFileSync('git',['-C','kakariko-reference/private-site','show',
  '6845c968f89be1d4d9d5d3dd79d999ded3b49ac3:dist/connected-village/index.html'],{maxBuffer:12*1024*1024});
 assert.deepEqual(old,fs.readFileSync(site+'index.html'),'The studio must not alter gameplay');
-assert.equal(Object.keys(data).length,7);
+assert.equal(Object.keys(data).length,8);
 assert(fs.statSync(rel+'studio.json').size<8000,'gallery metadata must stay small');
 const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
 const h=m=>m[1][1]-m[1][0],bush=data.bush;
@@ -143,6 +143,24 @@ for(const [key,points] of wrapByCorner){
 }
 assert(welded>=65,'shared paint coordinates across front and back of crown and jambs');
 for(const pose of ['','-open'])assert(fs.existsSync(rel+'door-trial-wood'+pose+'-backtop.png'));
+const sm=G('sanctuary').trial;
+assert.deepEqual([...new Set(sm.surfaces)].sort(),[5,6,7,8,9]);
+assert.equal(sm.surfaces.length,sm.p.length/3);
+assert.equal(sm.parts.length,2);
+assert.deepEqual(sm.parts.map(p=>[p.x,p.sign]),[[-.56,-1],[.56,1]]);
+assert.equal(sm.parts[0].end,sm.parts[1].start);
+assert(fs.readFileSync(rel+'door-families.html','utf8').includes('Eastern Palace portal'));
+for(const part of sm.parts)for(let deg=0;deg<=82;deg++){
+ const theta=deg*part.sign*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+ for(let j=part.start;j<part.end;j+=3){
+  const [x,y,z]=sm.p.slice(j,j+3),X=part.x+(x-part.x)*c-(z-part.z)*s,Z=part.z+(x-part.x)*s+(z-part.z)*c;
+  assert(y>.018&&y<1.17&&X*part.sign>.006,'each door leaf clears the sill, fanlight and opposite leaf');
+  if(Math.abs(Z)<.322)assert(Math.abs(X)<.69,'closed and opening leaf clears the stone jamb');
+ }
+}
+for(const angle of ['sprite','front','side','top','orbit','inside','backtop'])for(const pose of ['','-open']){
+ assert(fs.existsSync(rel+'sanctuary-trial-wood'+pose+'-'+angle+'.png'));
+}
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -171,7 +189,7 @@ for(const ready of [true,false]){
  class Renderer{
   constructor(){if(!ready)throw Error('No WebGL');}
   setPixelRatio(){}setSize(){}
-  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot,material:scene.children.at(-1).material});}
+  render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld();snapshots.push({pose:camera.position.toArray(),height:scene.children.at(-1).scale.y,pivot:scene.children.at(-1).userData.pivot,parts:scene.children.at(-1).userData.parts,material:scene.children.at(-1).material});}
  }
  const context=vm.createContext({console,Image:class {set src(v){queueMicrotask(()=>this.onload?.());}},URLSearchParams,location:{search:'?asset=bush'},window:{devicePixelRatio:1,addEventListener(){},requestAnimationFrame(fn){frames.push(fn)}},
  document:{getElementById:get,createElement:()=>new Stub(),querySelectorAll:()=>buttons},
@@ -184,7 +202,7 @@ for(const ready of [true,false]){
   for(const [k,v] of Object.entries(exports))this.setExport(k,v);
  },{context}));
  await mod.evaluate();await new Promise(r=>setImmediate(r));
- assert.equal(buttons.length,7);
+ assert.equal(buttons.length,8);
  assert.equal(get('height').max,200);
  assert.equal(get('trial').attrs['aria-pressed'],'true');
  if(ready)assert.deepEqual(queried,['./studio.json','./bush-geometry.json'],'do not load the whole catalog');
@@ -244,5 +262,17 @@ for(const ready of [true,false]){
   get('swingDoor').onclick();assert.equal(get('proof').src,'./door-trial-wood-inside.png');
  }
  await get('base').onclick();assert.equal(get('doorControls').hidden,true);
+ await buttons.find(b=>b.dataset.asset==='sanctuary').onclick();
+ assert.equal(get('base').hidden,true);
+ assert.equal(get('doorControls').hidden,false);
+ assert.equal(get('doorFinish').hidden,true); // no cottage atlas needed
+ get('backtop').onclick();get('swingDoor').onclick();
+ if(ready){
+  const {parts,material}=snapshots.at(-1);
+  assert.equal(parts.length,2);
+  assert.equal(material.type,'ShaderMaterial');
+  for(const t of [1400,1820])frames.shift()(t);
+  assert(parts.every((p,i)=>Math.abs(p.node.rotation.y-(i? -1:1)*82*Math.PI/180)<1e-9));
+ }else assert.equal(get('proof').src,'./sanctuary-trial-wood-open-backtop.png');
 }
-console.log('Seven assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');
+console.log('Eight assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');

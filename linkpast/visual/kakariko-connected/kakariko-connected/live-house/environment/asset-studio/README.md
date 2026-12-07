@@ -12,5 +12,17 @@ Only commit studio source to GitHub, never generated sprite crops, models or boa
 - Oak: start with the existing rooted trunk, hold all lower vertices fixed, adjust the canopy shoulder only. Original pixels constrain the visible root silhouette; back roots and true height are interpretations.
 - Small and large stones and the five-stone pile are staged as unchanged baselines.
 
+## Door families
+The private `door-families.html` review compares eight reusable exterior threshold
+families. The exterior audit checked 79 distinct area/entry/position records (80
+records including a duplicate) against the Light World composite. Re-run `door-audit.py --source <checkout> --world <private atlas folder> --out <private output folder>` to regenerate the annotated contact sheets. Doors with the
+same cottage silhouette should share the same model and keep building signs
+separate. A hole or a rock mouth is not a hinged door. Interior locks, shutters,
+hidden barriers and story changes need a separate audit.
+The Sanctuary study uses five source-blue glass panes, pink dressed masonry,
+and two separately pivoted oak leaves with symmetric hinges. Source colors,
+full sweep clearance, touch-view fallback renders and the original cottage
+finish are checked. The actual village game and its collision remain untouched.
+
 ## Upgrade gate
 Pick the exact source stamp. Mark the ground contact on the sprite and orient the current model to match. Compare the original projection, side view and top view. Height and placement are separate. Keep consistent palette, pivots and shared asset names. Check the walking/collision impact only in a private test branch after visual approval. Do not replace working world models from the studio.
