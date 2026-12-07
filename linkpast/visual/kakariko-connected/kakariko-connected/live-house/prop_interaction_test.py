@@ -35,7 +35,7 @@ subprocess.run(['node','-e',"""const vm=require('node:vm'),fs=require('node:fs')
 for(const m of data.matchAll(/<script(?: type="([^"]*)")?[^>]*>([\\s\\S]*?)<\\/script>/g)){
  if(m[1]==='importmap')continue;new vm.Script(m[2]);
 }"""],input=html,text=True,check=True)
-with open(next((base/'young').glob('oot-*.glb')),'rb') as f:
+with open(base/'young'/'oot-22deba2f42229ddd.glb','rb') as f:
     f.seek(12)
     size = struct.unpack('<I', f.read(4))[0]
     f.read(4)
