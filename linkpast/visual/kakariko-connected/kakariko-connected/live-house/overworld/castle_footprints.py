@@ -39,7 +39,22 @@ def compile_castle_footprints(art, atlas, masonry, terrace, east, radial, bridge
         oaks.append(foot)
     assert masonry['lower']['foot']==-13 and bridge['screens']==[35,36]
     assert masonry['screens']==[27,28,35,36]
-    return {'screens':masonry['screens'],'origin':[64,-32],'plinths':plinths,'upper':upper,
+    # Found wall-to-ground contacts on both sides of the west/east raised
+    # walks. The 8 px dark base course, unlike the 24 px projected top,
+    # is the cross-section to use for physical wall thickness.
+    wall_sections=[]
+    left=((192,1),(272,-1))
+    for j in (192,336,512):
+        for bound,direction in left:
+            for flip in (False,True):
+                x=1024-bound if flip else bound
+                dx=-direction if flip else direction
+                first=x if dx>0 else x-1
+                c=[tuple(pixels[j,first+n*dx]) for n in range(8)]
+                assert c[0]==outline and all(t in ((57,49,41),(123,115,90),(165,156,123)) for t in c)
+                assert tuple(pixels[j,first-dx]) not in c
+                wall_sections.append([*to_world(x,j),dx])
+    return {'wallOutline':{'measured':wall_sections,'widthPixels':8,'thickness':.5},'screens':masonry['screens'],'origin':[64,-32],'plinths':plinths,'upper':upper,
             'frontStairs':{'center':masonry['lower']['x'],'toe':masonry['lower']['foot']},
             'fenceFeet':[[96+x/16,-32+z/16] for x,z in posts],
             'oakFeet':oaks,'bridge':bridge['deck']}

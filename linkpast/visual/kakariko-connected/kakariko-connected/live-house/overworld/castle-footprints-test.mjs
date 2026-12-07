@@ -11,6 +11,25 @@ assert.equal(feet.screens.join(','),'27,28,35,36');
 assert.equal(feet.plinths.length,4);
 assert.equal(feet.fenceFeet.length,5);
 assert.equal(feet.oakFeet.length,4);
+const traced=w.castleWallTrace;
+assert.equal(feet.wallOutline.measured.length,12);
+assert.equal(traced.thickness,feet.wallOutline.widthPixels/16);
+assert(traced.outer>100&&traced.courtyard>80,'outer and courtyard outlines are both traced');
+const out=[];
+for(const id of feet.screens)w.mesh(w.segments[id],()=>{},(q,n,c,k)=>out.push([q,n,c,k]));
+for(const [x,z,dir] of feet.wallOutline.measured){
+ const q=z+.21;
+ const a=x+dir*.27,b=x+dir*.61;
+ const tile=(x,z)=>[Math.floor((x+32)*2),Math.floor((z+128)*2)];
+ assert(traced.band(...tile(a,q)),`body is attached inwards from ${[x,z]}`);
+ assert(!traced.band(...tile(b,q)),`no broad shoulder after one half-unit course ${[x,z]}`);
+ assert.equal(w.height(a,q),native.height(a,q));
+ assert.equal(w.canStand(b,q,.16),native.canStand(b,q,.16));
+ assert(out.some(([v,n,c,k])=>n[0]===-dir&&k===46&&
+     Math.min(...v.map(p=>p[2]))<=z&&Math.max(...v.map(p=>p[2]))>=z+.5&&
+     v.some(p=>Math.abs(p[0]-x)<1e-8)),'vertical wall actually uses original toe');
+}
+assert(out.filter(([q,n,,k])=>k===47&&n[1]===1).length>220,'inner stone shoulder is a separate upper floor');
 for(const {axis:[x,z],front:[a,b],width,row} of feet.plinths){
  assert.equal(x,a);assert.equal(z+.53,b);assert.equal(row,288);assert.equal(width,2);
  assert(w.staticSolid(x,z),'pillar base still collides on source wall');

@@ -14,7 +14,7 @@ def apply(s,out):
     one('ROM_PROP_MODE?ROM_PROP:null);mountainPassage=',
         """ROM_PROP_MODE?ROM_PROP:null,
       (()=>{const start=new URLSearchParams(location.search).get('start')??'';
-        return start.startsWith('castle-footprints')?{...CASTLE_ROOM_DATA.vestibule,upper:true,footprint:true}:
+        return start==='world-atlas'||start.startsWith('castle-footprints')?{...CASTLE_ROOM_DATA.vestibule,upper:true,footprint:true}:
           start.startsWith('castle-upper')?{...CASTLE_ROOM_DATA.vestibule,upper:true}:
           start==='castle-vestibule'?CASTLE_ROOM_DATA.vestibule:null;
       })());mountainPassage=""")

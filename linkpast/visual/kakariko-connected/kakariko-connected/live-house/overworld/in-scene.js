@@ -39,6 +39,13 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='world-atlas'){
+    const home=WIDE_LIGHT.atlasStart;
+    for(const depth of [.50,.75,1,1.25,1.75])for(const dx of [0,-.25,.25,-.5,.5]){
+     const x=home.x+dx,z=home.toe+depth;
+     if(w.idAt(x,z)===home.screen&&w.canStand(x,z,.27)&&set(null,{x,z,y:w.height(x,z)},Math.PI))return;
+    }
+   }
    if(start==='eastern-stone-bridge'){
     const [x,z]=WIDE_LIGHT.eastRoutes.stone.anchor;
     if(w.canStand(x,z,.25)&&set(null,{x,z,y:w.height(x,z)},-.18))return;

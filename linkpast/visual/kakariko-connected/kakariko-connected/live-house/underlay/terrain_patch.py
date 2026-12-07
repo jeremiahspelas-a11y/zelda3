@@ -12,7 +12,8 @@ def apply(s):
         """const overlayQuery=new URLSearchParams(location.search).get('overlay');
  const underlayPolicy=terrainUnderlayPolicy(WIDE_LIGHT);
  let castleRaster=overlayQuery===null&&(new URLSearchParams(location.search).get('start')??'').startsWith('castle-footprints');
- let atlasOn=overlayQuery==='1', autoTerrain=overlayQuery!=='0'&&!atlasOn;
+ const stitchedAtlas=(new URLSearchParams(location.search).get('start')??'')==='world-atlas';
+ let atlasOn=overlayQuery==='1'||(overlayQuery===null&&stitchedAtlas), autoTerrain=overlayQuery!=='0'&&!atlasOn;
  const readyAtlases=new Set();""")
     one("function changeAtlas(on){atlasOn=on;atlasOff.hidden=!on;dirty=true;}",
         """function changeAtlas(on,automatic=false){atlasOn=on;autoTerrain=automatic;atlasOff.hidden=!on;dirty=true;}
@@ -31,6 +32,8 @@ def apply(s):
         "const on=allowed&&(atlasOn||!!wideLight&&autoTerrain);")
     one("gl.uniform1f(state,readyAtlases.has(image)?1:0);",
         "gl.uniform1f(state,readyAtlases.has(image)?(atlasOn?1:2):0);")
+    one("wideLight.mesh(s,put,(...args)=>props.push(args));",
+        "wideLight.mesh(s,put,(...args)=>props.push(args),stitchedAtlas&&underlayPolicy.fallback(s.id));")
     # Read both controls once per main-program draw, not once per chunk.
     one("function drawWideLight(gl,program,attr,restore){\n  if(!wideLight)return;",
         """function drawWideLight(gl,program,attr,restore){

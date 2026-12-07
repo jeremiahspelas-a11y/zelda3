@@ -20,6 +20,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const castleLower=castleFeet?.plinths&&sourceLower?{...sourceLower,pillars:castleFeet.plinths.map(p=>p.axis),fittedPlinths:castleFeet.plinths}:sourceLower;
  const castleFront=typeof makeCastleFront==='function'?makeCastleFront(castleLower):null;
  const ramparts=typeof makeCastleRamparts==='function'?makeCastleRamparts(meta.ramparts,terraceHeight):null;
+ const castleWallTrace=castleFeet&&typeof makeCastleWallTrace==='function'?makeCastleWallTrace(meta.ramparts,castleFeet.wallOutline,terraceHeight):null;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
  const grid=(x,z)=>[Math.floor((x-X)*2),Math.floor((z-Z)*2)];
@@ -233,7 +234,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   for(let j=0;j<3;j++)emit([p(u,stops[j]),p(u,stops[j+1]),p(v,stops[j+1]),p(v,stops[j])],n,colors[j],11);
  }
  const castleExteriorBase=(i,j)=>vestibule?.owns(X+(i+.5)*.5,Z+(j+.5)*.5)?vestibule.roof:null;
- function mesh(s,put,detail=put){
+ function mesh(s,put,detail=put,plateOnly=false){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
    if(eastPocket?.owns(i,j)||vestCell(i,j))continue;
@@ -241,7 +242,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const eastWater=eastChannel.has(j*N+i),mound=eastMoundCells.has(j*N+i);
-   const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||visualPropCells?.has(j*N+i)||mound,deck=deckAt(i,j);
+   const f0=feature(i,j),castle=!plateOnly&&castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||visualPropCells?.has(j*N+i)||mound,deck=deckAt(i,j);
    const hedge=roses?.has(i,j)||f0===6;
    const botanized=hedge||orangeCaps?.has(i,j);
    const key=j*N+i,stoneRail=stoneRails.has(key),underStone=stoneChannel.has(key),stoneWalk=stoneDeck.has(key);
@@ -260,7 +261,8 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
    const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
    const surfaceColor=botanized?roseFloor(i,j):stoneWalk?[.48,.67,.555]:mound?[.52,.39,.24]:deck?[.176,.363,.492]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
    if(!styled&&eastWater)put(floor.map(([x,y,z])=>[x,meta.eastExpansion.bridge.water[2],z]),[0,1,0],color(i,j,8),6);
-   if((!wet||!styled)&&!eastWater)put(floor,[0,1,0],surfaceColor,deck?47:botanized?0:stoneWalk?2:mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
+   if(castleWallTrace&&ramparts?.isShoulder(i,j))castleWallTrace.top(i,j,floor,detail);
+   else if((!wet||!styled)&&!eastWater)put(floor,[0,1,0],surfaceColor,deck?47:botanized?0:stoneWalk?2:mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
    if(castle&&!stoneRail&&!deck){
     const h=wallLevel(i,j);
     detail(floor.map(([x,y,z])=>[x,h,z]),[0,1,0],[.84,.77,.61],45);
@@ -278,7 +280,8 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
     }
     if(deck&&!castle&&!deckAt(i+ix,j+jz)&&!castleStoneAt(i+ix,j+jz)){
      const [p,q]=[floor[a],floor[b]],base=v=>vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
-     detail([[p[0],base(p),p[2]],p,q,[q[0],base(q),q[2]]],n,[.53,.50,.39],2);
+     if(castleWallTrace?.isEdge(i,j,ix,jz))castleWallTrace.side(p,q,n,base,detail);
+     else detail([[p[0],base(p),p[2]],p,q,[q[0],base(q),q[2]]],n,[.53,.50,.39],2);
     }
     if(castle&&!stoneRail){
      const adjacent=castleStoneAt(i+ix,j+jz);
@@ -286,9 +289,14 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
      // Neither needs an internal beige face at their join.
      const neighbor=deckAt(i+ix,j+jz)?terraceHeight:adjacent?wallLevel(i+ix,j+jz):-.06;
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
-     if(top>neighbor&&!vestCell(i+ix,j+jz))stoneSide(p,q,n,neighbor,top,detail);
+     if(top>neighbor&&!vestCell(i+ix,j+jz)){
+      if(castleWallTrace?.isEdge(i,j,ix,jz)){
+       const base=v=>vertex(Math.round((v[0]-X)*2),Math.round((v[2]-Z)*2));
+       castleWallTrace.side(p,q,n,base,detail);
+      }else stoneSide(p,q,n,neighbor,top,detail);
+     }
     }
-    if(!vestCell(i+ix,j+jz)&&!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleGateThroat(i,j)&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!plateOnly&&!vestCell(i+ix,j+jz)&&!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleGateThroat(i,j)&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
@@ -307,5 +315,5 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   if(eastPocket?.owns(i,j))return eastPocket.top(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {castleLower,castleFeet,castleExteriorBase,castleUpper,castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {castleLower,castleFeet,castleWallTrace,castleExteriorBase,castleUpper,castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

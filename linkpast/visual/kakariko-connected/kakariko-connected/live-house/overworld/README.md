@@ -13,3 +13,13 @@ Run the standard module gate. It checks all 112 neighboring screen boundaries, w
 **Castle details**: `?play=light-world&start=east-parterre` starts on the path between the four original Orangecaps, with Rosehedges to either side. `?play=light-world&start=castle-ramparts` starts on the upper walk, where the blue surface is dry paving and the low masonry lip belongs to the parapet. The photographic comparison point is the East Castle Garden, about X=105, Z=−1.25. Inspect the collision map separately; never render the collision guides as masonry or as substitutes for source plants.
 
 **Castle entrances:** `?play=light-world&start=castle-east-pocket` starts outside the East Garden fence. Clear only the right registered grass bush with **A**, then cross the one-unit fence opening and descend six treads to the Secret Cellar. At the threshold, **A** loads native room 85 (entrance 50, floor −1). `?play=light-world&start=castle-front-entry` starts at the main approach: four short original steps rise into the open arch framed by paired round stone pillars. Its threshold opens native room 97 (entrance 4, floor 0). Each room has its original tile projection and collision and returns via its own door. Both interior scenes are layout exploration, not scripted dungeon encounters. The separate cellar drop (#125), guards, scripted rewards and original castle story gates are not changed by this pass.
+
+**Sprite-first Light World:** `?play=light-world&start=world-atlas` opens the
+64-screen Light World at the outdoor threshold of Link’s House on screen 44.
+The original game begins indoors; the complete story room and intro are not
+part of this viewer. One registered atlas supplies the continuous sprite
+ground. Keep modeled terrain, water, architecture and fitted props where
+they already exist; provisional screens do not raise generic 3D obstacle
+blocks from collision alone. Original route collision and the currently
+known grades carry through the global coordinates. Unsurveyed elevations,
+dungeon routes, and the Dark World are not claimed complete in this mode.

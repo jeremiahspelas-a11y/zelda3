@@ -48,7 +48,11 @@ arch openings are still narrower than their flanking paving mouths.
 The front stair toe, south bridge span, five native timber footings and
 four reconstructed oak root anchors retain their registered locations.
 The rampart coping uses a measured 8:12 base-to-crown ratio and widens
-toward the drop, not the walkway. The native collision source is unchanged.
+toward the drop, not the walkway. The native collision source is unchanged. Keep the toe on the traced contour
+on both the outside and the courtyard side. A single half-unit stone edge
+course replaces the broad projected shoulder; the reclaimed strip reads as
+the same-height terrace floor. Leave the wall runs, gate structures, and
+wider coping intact. Both edges and cross-chunk joins use one outline.
 
 ## Verified source register
 

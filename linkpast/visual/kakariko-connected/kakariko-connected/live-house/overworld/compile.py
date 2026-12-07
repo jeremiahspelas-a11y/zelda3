@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import numpy as np
+import yaml
 from PIL import Image
 from scipy.ndimage import gaussian_filter, label as component_labels
 from collision.compile import compiler,CLASSES
@@ -123,7 +124,16 @@ def build_field(root, world):
     assert (tiles[j:j+2,i:i+2]==0x50).all()
     east_pocket['accessBush']={'x':109.5,'z':-14.5,'cells':[v*512+u for v in (j,j+1) for u in (i,i+1)]}
     castle_feet=compile_castle_footprints(art,ext,masonry,terrace,east_pocket,radial,bridge)
-    return {'castleFootprints':castle_feet,'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
+    # Story starts indoors. For the overworld review use the source house exit,
+    # projected from its ground-level wooden threshold, not an aerial spawn.
+    home_screen=ext['screens'][44]
+    home=yaml.safe_load((root/'kak-source/assets/overworld/overworld-44.yaml').read_text())
+    entry,=[q for q in home['Entrances'] if q['entrance_id']==1]
+    exit,=[q for q in home['Exits'] if q['index']==0 and q['room']==260]
+    assert [entry['x'],entry['y']]==[11,15] and exit['door']==['wooden',11,16]
+    start={'screen':44,'room':260,'entrance':1,'x':home_screen['x']/16-32+exit['door'][1]+1,
+           'toe':home_screen['y']/16-128+exit['door'][2]+1}
+    return {'atlasStart':start,'castleFootprints':castle_feet,'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
             'roseHedges':compile_rose_hedges(read,tiles,material),
             'orangeCaps':orange_caps,'orangeCapProfile':compile_orange_shape(art,orange_caps),
