@@ -302,9 +302,9 @@ if plain.exists():
 
 if plain.exists():
  board=Image.new('RGB',(880,474),'#17251f');d=ImageDraw.Draw(board)
- for i,(name,mesh) in enumerate((('Before: nearly level roof',flat),('After: lower curved ledge',current))):
+ for i,(name,mesh) in enumerate((('Before: low rim around the carved panel',compared['beforeCrown']),('After: raised rim, same panel height',current))):
   x=i*440;d.text((x+14,12),name,font=font,fill='#fff3d7')
-  picture=draw(mesh,.52,.72,Sx=440,wood=True,registration=(60,151,353))
+  picture=draw(mesh,.56,.44,Sx=440,wood=True,registration=(73,151,343))
   board.paste(picture,(x,32))
  board.save(out/'watergate-roof-check.png',optimize=True)
 

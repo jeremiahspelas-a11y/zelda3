@@ -391,7 +391,7 @@ export const WATERGATE_SURVEY={
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
 export const WATERGATE_STAIRS={upper:[3834,3837,3841],lower:[3888,3892,3896,3900]};
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full,trace=null}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full,trace=null,crownRim=Boolean(trace)&&joined}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -503,7 +503,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   }
   for(let k=0;k<poly.length;k++){const j=(k+1)%poly.length;quad(v(k,y0),v(j,y0),v(j,y1),v(k,y1),col);}
  };
- let roofTiers=null,roofShell=null;
+ let roofTiers=null,roofShell=null,crown=null,panel=null;
  const wallTop=.09+rise+3*.49+.486, roofSeat=wallTop-.041;
  if(!ledge)level(cap,deck-.166,deck,mint);
  else{
@@ -535,6 +535,27 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    curved(1.378,centerTop-.028,3767.05,3809.14,.285,.172),
    curved(1.344,centerTop,3767.62,3808.85,.274,.164),
   ];
+  if(crownRim&&joined){
+   // Raise only the perimeter. The inner deck and carved panel keep
+   // their positions; the coping is part of the same closed roof shell.
+   const frameFront=z(3808.85,centerTop), crest=centerTop+.145;
+   const topRings=[
+    [.02,.049],[.12,.104],[.16,crest-ledgeTop-.091],
+    [.23,crest-ledgeTop-.040],[.32,crest-ledgeTop-.011],
+    [.43,crest-ledgeTop],[.52,crest-ledgeTop-.007],
+    [.64,crest-ledgeTop-.036],[.72,crest-ledgeTop-.077],
+    [.78,.134],[.88,.041],[1,0]
+   ];
+   const raised=topRings.map(([v,h])=>curved(
+    (border-.015)*(1-v)+1.513*v,ledgeTop+h,
+    z(3760.9,ledgeTop)+.297*v,frameFront+.300-.265*v,
+    .43-.11*v,.278-.084*v,true));
+   // The new rounded nose clears the existing inner shoulder in depth.
+   // Keep the last two loops, which define the actual center, identical.
+   roofTiers.splice(5,2,...raised,curved(1.473,ledgeTop+.025,z(3765.6,ledgeTop+.025),frameFront+.024,.31,.19,true));
+   colors.splice(4,2,...[mint,green,mint,mint,light,light,light,mint,mint,green,green,stoneLedge,stoneLedge]);
+   crown={crest,aboveCarvings:crest-(centerTop+.064),outerLoop:4,crestLoop:10};
+  }
   const shellStart=p.length;
   for(let i=0;i<roofTiers.length-1;i++){
    const A=roofTiers[i],B=roofTiers[i+1];
@@ -551,7 +572,9 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   roofShell={start:shellStart,end:p.length};
  }
  const panelLeft=x(1906.5),panelRight=x(1932.5);
+ const panelStart=p.length;
  stone(panelLeft,centerTop,panelRight-panelLeft,.044,z(3774.5,centerTop+.044),roofEnd,.013,green,mint);
+ const tabletEnd=p.length;
  if(!ledge){
   for(const sign of [-1,1]){
    for(let j=0;j<7;j++){
@@ -560,13 +583,14 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
     stone(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
    }
   }
- }else{
+ }else if(!crown){
   // Narrow stone joints across the flat part of the ledge, not raised blocks.
   for(const sign of [-1,1])for(const row of [3769,3776,3783,3790,3797,3804]){
    const xx=sign<0?-border+.047:1.562;
    box(xx,ledgeTop+(joined?-.002:.0005),border-1.617,joined?.0065:.004,z(row,ledgeTop),z(row,ledgeTop)+.019,green,13);
   }
  }
+ const reliefStart=p.length;
  box(-.033,centerTop+(joined?.038:.044),.066,joined?.034:.028,z(3775.5,centerTop+.071),z(3806.2,centerTop+.071),light);
  for(let index=1;index<=6;index++){
   const [X,Y,Z]=mark('medallion '+index,centerTop+.064);
@@ -586,6 +610,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    }
   }
  }
+ panel={tablet:{start:panelStart,end:tabletEnd},relief:{start:reliefStart,end:p.length}};
  // Short upper steps around the mouth, then the narrow patterned
  // paving between the wider side strips of the approach.
  const threshold=z(rails?3834.25:3838.5,floor);
@@ -855,5 +880,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers.at(-5)[0][0]-roofTiers.at(-4)[0][0],shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[joined?4:2][0][0]-roofTiers[crown?16:joined?5:3][0][0],crown,panel,shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }

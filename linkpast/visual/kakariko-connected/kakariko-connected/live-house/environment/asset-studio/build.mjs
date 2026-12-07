@@ -625,6 +625,7 @@ const sluicePalette=sourcePalette('Sluice',site+'asset-studio/watergate-sluice-s
 });
 const watergateTrace=JSON.parse(execFileSync('python',[src+'watergate-trace.py',site+'world/overworld-light.png'],{encoding:'utf8'}));
 const watergate=watergateModel(watergatePalette,{trace:watergateTrace});watergate.n=meshNormals(watergate.p);
+const beforeCrown=watergateModel(watergatePalette,{trace:watergateTrace,crownRim:false});beforeCrown.n=meshNormals(beforeCrown.p);
 const formerWatergate=watergateModel(watergatePalette,{full:false});formerWatergate.n=meshNormals(formerWatergate.p);
 const unweathered=watergateModel(watergatePalette,{worn:false});unweathered.n=meshNormals(unweathered.p);
 const flatWatergate=watergateModel(watergatePalette,{ledge:false});flatWatergate.n=meshNormals(flatWatergate.p);
@@ -665,7 +666,7 @@ B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, 
 B.watergate={name:'Watergate exterior',ref:'Light World area 59 · original Watergate entrance (78)',palette:Object.values(watergatePalette),
  crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',lengthProof:'watergate-length-check.png',weatherProof:'watergate-weather-check.png',roofProof:'watergate-roof-check.png',seamProof:'watergate-roof-seam.png',railProof:'watergate-stairs-rail.png',traceProof:'watergate-sprite-trace.png',
  evidence:'watergate-native-states.png',
- note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. The lower curved roof and raised medallion field are joined in one continuous shell that seats directly into the walls. Four solid approach steps sit on a buried footing, with dressed treads, full mortar beds, and two upright stone pillars supporting the level walkway rails. Their count and projected placement follow the sprite; three upper treads remain at the doorway. The approach coping, flatter mouth and six roof reliefs are traced from the original sprite. The rear wrap is an interpretation, not visible in the original view. The entire structure and causeway sit on a single raised, weathered-stone platform. Operate the separate Interior sluice study to see what moves.'};
+ note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. The rounded roof railing rises around the unchanged carved panel. The rim and roof are one continuous stone shell seated directly into the walls. Four solid approach steps sit on a buried footing, with dressed treads, full mortar beds, and two upright stone pillars supporting the level walkway rails. Their count and projected placement follow the sprite; three upper treads remain at the doorway. The approach coping, flatter mouth and six roof reliefs are traced from the original sprite. The rear wrap is an interpretation, not visible in the original view. The entire structure and causeway sit on a single raised, weathered-stone platform. Operate the separate Interior sluice study to see what moves.'};
 B.sluice={name:'Interior sluice',ref:'Room 267 · native Water Gate Large object',palette:Object.values(sluicePalette),
  sourceImage:'watergate-sluice-sprite.png',crop:[0,0,96,48],at:[48,43],angle:55,hinge:{motion:'slide',distance:1.10},onlyStudy:true,base:sluice,trial:sluice,
  evidence:'watergate-native-states.png',
@@ -718,7 +719,7 @@ ${dim(x(H.trimFace),x(H.leafFace),240)}${dim(x(H.leafBack),x(H.trimBack),240)}
 fs.writeFileSync(out+'door-depth.svg',depthDiagram);
 fs.writeFileSync(out+'studio.json',JSON.stringify(index));
 fs.writeFileSync(out+'gallery.html',fs.readFileSync(src+'gallery.html','utf8').replace('<!-- GENERATED STUDIO CARDS -->',gallery(index)));
-if(!process.env.STUDIO_PROOF_ONLY||process.env.STUDIO_PROOF_ONLY.split(',').includes('watergate'))fs.writeFileSync(out+'watergate-comparison.tmp.json',JSON.stringify({unweathered,flat:flatWatergate,looseRoof,beforeRails}));
+if(!process.env.STUDIO_PROOF_ONLY||process.env.STUDIO_PROOF_ONLY.split(',').includes('watergate'))fs.writeFileSync(out+'watergate-comparison.tmp.json',JSON.stringify({unweathered,flat:flatWatergate,looseRoof,beforeRails,beforeCrown}));
 for(const f of ['index.html','viewer.mjs','door-families.html'])fs.copyFileSync(src+f,out+f);
 execFileSync('python',[src+'wood.py',out],{stdio:'inherit'});
 try{execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});}finally{fs.rmSync(out+'watergate-comparison.tmp.json',{force:true});}

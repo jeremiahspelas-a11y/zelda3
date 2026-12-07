@@ -311,9 +311,22 @@ for(let i=wm.rail.start;i<wm.rail.end;i+=9){
 }
 assert([...railEdges.values()].every(n=>n===2),'one closed rounded rail, not detached sections');
 assert(fs.statSync(rel+'watergate-stairs-rail.png').size>10_000);
-assert.equal(wm.roof.sections.length,9);
+assert.equal(wm.roof.sections.length,20);
 assert(wm.roof.sections.every(n=>n===36)&&wm.roof.ledgeAcross>.4);
-assert(Math.abs(wm.roof.centerHeight-wm.roof.outerHeight-.348)<.0001,'center is higher than the curved perimeter');
+const oldRim=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
+ '32a4e469f51b85b09ac3b52937b9aa47a63ad031:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+assert.equal(wm.roof.centerHeight,oldRim.roof.centerHeight,'never lower the center deck');
+assert.equal(wm.roof.outerHeight,oldRim.roof.outerHeight,'existing base shelf is preserved');
+assert(wm.roof.crown.aboveCarvings>.078,'rounded rail crest clears the highest original relief');
+const {tablet,relief}=wm.roof.panel;
+assert.deepEqual(wm.p.slice(tablet.start,tablet.end),oldRim.p.slice(oldRim.roof.shell.end,oldRim.roof.shell.end+tablet.end-tablet.start),'carved tablet base is untouched');
+const oldReliefEnd=oldRim.stairs.masonry.footing.start-(wm.stairs.masonry.footing.start-relief.end);
+assert.deepEqual(wm.p.slice(relief.start,relief.end),oldRim.p.slice(oldReliefEnd-(relief.end-relief.start),oldReliefEnd),'all roof carving vertices stay put');
+assert.deepEqual(wm.stairs.lower,oldRim.stairs.lower);
+assert.deepEqual(wm.rail.route,oldRim.rail.route,'the front pillars and walkway rail stay put');
+const crownY=wm.roof.crown.crest;let topCount=0;
+for(let i=wm.roof.shell.start;i<wm.roof.shell.end;i+=3)if(Math.abs(wm.p[i+1]-crownY)<.000001)topCount++;
+assert(topCount>=144,'the raised crown is continuous around all four sides');
 const {seat,wallTop,shell}=wm.roof;
 assert(seat<wallTop&&wallTop-seat>.035,'the roof seats into the top stone course');
 const edges=new Map(),vertices=new Set();
