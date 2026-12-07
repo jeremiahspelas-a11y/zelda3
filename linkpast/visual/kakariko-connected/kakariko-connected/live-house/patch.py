@@ -152,7 +152,8 @@ actor.write_text(action_actor(actor.read_text()))
 from combat.moving_sword_patch import apply as allow_moving_sword,actor as moving_sword_actor
 from overworld.link_home_banks_patch import apply as link_home_banks
 from overworld.link_south_mesa_patch import apply as high_starting_mesa
-s=high_starting_mesa(link_home_banks(allow_moving_sword(s)))
+from overworld.nearby_mesas_patch import apply as nearby_mesas
+s=nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))
 actor.write_text(moving_sword_actor(actor.read_text()))
 out.write_text(s)
 print('Patched',out)
