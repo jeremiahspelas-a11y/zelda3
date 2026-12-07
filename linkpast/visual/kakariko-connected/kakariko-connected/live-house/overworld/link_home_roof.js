@@ -1,9 +1,34 @@
+// Shorten the follow rig only on the approach to the open doorway and
+// within its room. Input heading and Link's world position stay untouched.
+function linkHomeRoofCamera(room,actor,outdoor,pitch,yaw,on){
+ if(!on)return {eye:outdoor,pitch,blend:0};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const p=linkHomePlan(room);
+ if(actor.x<p.L||actor.x>p.R||actor.z<p.N||actor.z>room.door+1.48)
+  return {eye:outdoor,pitch,blend:0};
+ const approach=clamp((room.door+1.42-actor.z)/1.37,0,1);
+ const lateral=actor.z<=room.door?1:clamp((1.18-Math.abs(actor.x-room.x))/.47,0,1);
+ const u=Math.min(approach,lateral),f=u*u*(3-2*u);
+ const indoor={
+  x:clamp(actor.x+Math.sin(yaw)*.72+Math.cos(yaw)*.12,p.L+.14,p.R-.14),
+  y:room.y+.99,
+  z:clamp(actor.z+Math.cos(yaw)*.72-Math.sin(yaw)*.12,p.N+.14,room.door-.11)
+ };
+ return {eye:{x:outdoor.x+(indoor.x-outdoor.x)*f,y:outdoor.y+(indoor.y-outdoor.y)*f,
+              z:outdoor.z+(indoor.z-outdoor.z)*f},
+         pitch:clamp(pitch+.52*f,-1.23,1.28),blend:f};
+}
+function linkHomeRoofCut(room,actor,eye,inside,angle,mode,cutaway){
+ if(inside&&mode!=='map'&&mode!=='fly'&&!cutaway)return null;
+ return linkHomeCutaway(room,actor,eye,inside,angle,mode);
+}
 // The inside is offset from the actual curved hip, not a flat ceiling proxy.
 function buildLinkHomeRoof(room,front,roof,paint,face,block){
  const {x0:L,x1:R,back:N}=room,F=front,w=R-L,d=F-N;
  const rgb=(r,g,b)=>[r/255,g/255,b/255],wood=rgb(140,107,66),beam=rgb(102,73,44),peg=rgb(173,132,99);
  const tint=(c,t)=>c.map(x=>Math.min(1,x*t));
- const h=linkHomeHearth(room),flue=[h.x-.213,h.x+.213,h.rear+.061,h.inner-.197];
+ const h=linkHomeHearth(room),flue=[h.x-.25,h.x+.25,h.rear+.049,h.inner-.175];
+ const shaft=[h.l-.09,h.r+.09,h.rear-.045,h.inner+.12];
  const rows=9,inset=.13,rise=1.53;
  const contour=(i,offset=0)=>{
   const t=i/rows,g=.83*t+.17*t*t,a=w*.17*g,b=d*.26*g,y=roof+rise*Math.sin(t*Math.PI*.48)-offset;
@@ -47,41 +72,51 @@ function buildLinkHomeRoof(room,front,roof,paint,face,block){
  }
  // Plate timbers sit on the perimeter walls. Front eave and cross ties
  // are actual solid joinery, not painted looking-up detail.
- const e=roof-.202,ww=.125;
+ const e=roof-.158,cap=roof-.044,ww=.125;
+ function fittedBlock(l,r,n,f,b,t,col){
+  if(f<=shaft[2]||n>=shaft[3]||r<=shaft[0]||l>=shaft[1])block(l,r,b,t,n,f,col,61);
+  else{
+   if(l<shaft[0])block(l,shaft[0],b,t,n,f,col,61);
+   if(r>shaft[1])block(shaft[1],r,b,t,n,f,col,61);
+   const a=Math.max(l,shaft[0]),c=Math.min(r,shaft[1]);
+   if(n<shaft[2])block(a,c,b,t,n,shaft[2],col,61);
+   if(f>shaft[3])block(a,c,b,t,shaft[3],f,col,61);
+  }
+ }
  for(const z of [N+.196,F-.204])
-  block(L+.175,R-.175,e,e+.123,z-ww*.5,z+ww*.5,beam,60);
+  fittedBlock(L+.175,R-.175,z-ww*.5,z+ww*.5,e,cap,beam);
  for(const x of [L+.214,R-.214])
-  block(x-ww*.5,x+ww*.5,e,e+.123,N+.15,F-.15,beam,60);
+  fittedBlock(x-ww*.5,x+ww*.5,N+.258,F-.266,e,cap,beam);
  // Rectangular prism following one pitched rafter segment.
  function timber(a,b,t=.10){
+  const pad=t*.8;
+  if(Math.min(a[0],b[0])-pad<shaft[1]&&Math.max(a[0],b[0])+pad>shaft[0]&&
+     Math.min(a[2],b[2])-pad<shaft[3]&&Math.max(a[2],b[2])+pad>shaft[2])return;
   const u=b.map((v,i)=>v-a[i]),d=Math.hypot(...u)||1;for(let i=0;i<3;i++)u[i]/=d;
   const q=[u[2],0,-u[0]],Q=Math.hypot(...q)||1;for(let i=0;i<3;i++)q[i]/=Q;
   const v=[q[1]*u[2]-q[2]*u[1],q[2]*u[0]-q[0]*u[2],q[0]*u[1]-q[1]*u[0]];
   const ring=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,k])=>p.map((v0,i)=>v0+t*(q[i]*s+v[i]*k)*.5));
   const A=ring(a),B=ring(b);
-  for(let j=0;j<4;j++){const k=(j+1)%4;face(A[k],A[j],B[j],B[k],tint(beam,.88+j*.06),60);}
-  face(A[0],A[1],A[2],A[3],peg,60);face(B[3],B[2],B[1],B[0],peg,60);
+  for(let j=0;j<4;j++){const k=(j+1)%4;face(A[k],A[j],B[j],B[k],tint(beam,.88+j*.06),61);}
+  face(A[0],A[1],A[2],A[3],peg,61);face(B[3],B[2],B[1],B[0],peg,61);
  }
  const z1=N+.23,z2=F-.23;
  for(const x of [L+1.18,L+2.40,R-2.40,R-1.18]){
-  block(x-.071,x+.071,e-.075,e+.071,z1,z2,beam,60);
+  fittedBlock(x-.071,x+.071,z1,z2,cap,cap+.112,beam);
   for(const side of [1,-1]){
    const north=side===1;
    for(let i=0;i<rows;i++){
-    const a=contour(i,inset+.035),b=contour(i+1,inset+.035);
-    const get=q=>{const zz=q[north?0:3][2];return [Math.max(q[0][0]+.035,Math.min(q[1][0]-.035,x)),q[0][1],zz+side*.028];};
+    const a=contour(i,inset+.136),b=contour(i+1,inset+.136);
+    const get=q=>{const zz=q[north?0:3][2];return [x,q[0][1],zz+side*.012];};
     const A=get(a),B=get(b);
-    if(north&&x>flue[0]-.08&&x<flue[1]+.08&&A[2]<flue[3]+.04)continue;
-    timber(A,B,.091);
+    timber(A,B,.086);
    }
   }
-  for(const z of [z1+.083,z2-.083])
-   block(x-.034,x+.034,e-.079,e-.066,z-.038,z+.038,peg,60);
  }
  // Hip rafters follow the corner diagonals; their top ends bear on purlins.
  for(let j=0;j<4;j++){
-  for(let i=0;i<rows;i++)timber(contour(i,inset+.055)[j],contour(i+1,inset+.055)[j],.105);
+  for(let i=0;i<rows;i++)timber(contour(i,inset+.214)[j],contour(i+1,inset+.214)[j],.098);
  }
  for(const z of [under[0][2]+.075,under[3][2]-.075])
-  block(under[0][0],under[1][0],under[0][1]-.10,under[0][1]-.015,z-.06,z+.06,beam,60);
+  fittedBlock(under[0][0],under[1][0],z-.057,z+.057,under[0][1]-.142,under[0][1]-.082,beam);
 }

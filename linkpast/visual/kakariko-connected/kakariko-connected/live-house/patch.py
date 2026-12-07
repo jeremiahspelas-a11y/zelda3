@@ -162,6 +162,7 @@ from overworld.link_house_door_patch import apply as link_house_door
 from overworld.link_home_furnish_patch import apply as link_home_furnish
 from overworld.link_home_hearth_patch import apply as link_home_hearth
 from overworld.link_home_roof_patch import apply as link_home_roof
+from overworld.link_home_roof_fit_patch import apply as link_home_roof_fit
 from overworld.link_home_floorboards import extract as link_home_floorboards
 from overworld.ledge_rocks_patch import apply as fit_ledge_rocks
 from overworld.link_hill_contact_patch import apply as hill_contact
@@ -169,7 +170,7 @@ from overworld.yard_geometry_only_patch import apply as yard_geometry_only
 from overworld.yard_approach_patch import apply as yard_approach
 from overworld.yard_one_way_drop_patch import apply as yard_one_way_drop
 s=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))))))))))
-s=link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(s))))))
+s=link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(s)))))))
 link_home_floorboards(out.parent/'world/r260-link-home.png',out.parent/'world/link-home-floorboards.png')
 actor.write_text(moving_sword_actor(actor.read_text()))
 out.write_text(s)
