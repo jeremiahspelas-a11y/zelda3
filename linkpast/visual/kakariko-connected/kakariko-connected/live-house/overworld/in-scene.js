@@ -66,6 +66,10 @@
    if(start==='castle-foliage'){
     for(const z of [-14.375,-14,-13.5])if(w.canStand(83.5,z,.29)&&set(null,{x:83.5,z,y:w.height(83.5,z)},0))return;
    }
+   if(start==='east-parterre'){
+    for(const [x,z] of [[105.0,-1.25],[105.0,-.75],[104.95,-1.75]])
+     if(w.canStand(x,z,.29)&&set(null,{x,z,y:w.height(x,z)},0))return;
+   }
    if(start==='castle-east-garden'){
     for(const [x,z] of [[105,-7.75],[104.5,-7.5],[102.5,-8.5]])if(w.canStand(x,z,.29)&&set(null,{x,z,y:w.height(x,z)},0))return;
    }

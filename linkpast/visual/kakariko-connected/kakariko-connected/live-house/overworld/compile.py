@@ -20,6 +20,7 @@ from .east_garden import east_garden
 from .east_expansion import compile_east_expansion
 from .east_routes import compile_east_routes
 from .rose_hedges import compile_rose_hedges
+from .orange_caps import compile_orange_caps
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -117,4 +118,5 @@ def build_field(root, world):
     return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
             'roseHedges':compile_rose_hedges(read,tiles,material),
+            'orangeCaps':compile_orange_caps(read,tiles,material),
             'eastRoutes':routes,'eastExpansion':east_expansion,'ramparts':ramparts,'radialOak':radial,'eastGarden':east,'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'annotations':annotations,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}

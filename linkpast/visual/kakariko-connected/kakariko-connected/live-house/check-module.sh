@@ -24,6 +24,7 @@ node kakariko-connected/live-house/overworld/terrain-tree-test.mjs
 node kakariko-connected/live-house/overworld/radial-oak-test.mjs
 node kakariko-connected/live-house/overworld/oak-collision-test.mjs
 node kakariko-connected/live-house/overworld/rose-hedges-test.mjs
+node kakariko-connected/live-house/overworld/orange-caps-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
 node kakariko-connected/live-house/overworld/masonry-test.mjs

@@ -75,12 +75,12 @@ function drawCastleMasonry(s,plan,field,put){
  }
 }
 
-// Castle field data stays immutable. The light masonry marked by
-// the source is a support below deck height and a short bridge-like rail on top.
+// The original cobalt terrace stays dry. Extend its paving to the verified
+// outside shoulder, then guard only the drop-side edge with short stone.
 function makeCastleRamparts(plan,height){
  if(!plan)return null;
  const supports=new Set(plan.supports),rails=new Set(plan.rails),pinholes=new Set(plan.pinholes);
- const railAt=(i,j)=>rails.has(j*1024+i);
+ const railAt=(i,j)=>i>=0&&i<1024&&j>=0&&j<1024&&rails.has(j*1024+i);
  const railCells=new Set(),screens=new Map();
  for(const key of rails){
   const i=key%1024,j=key>>10,s=(i>>7)+8*(j>>7);
@@ -89,25 +89,45 @@ function makeCastleRamparts(plan,height){
   screens.get(s).push([i,j]);
  }
  const top=height+plan.capHeight;
- const isSupport=(i,j)=>supports.has(j*512+i);
- const isRailCell=(i,j)=>railCells.has(j*512+i);
- const isShoulder=(i,j)=>isSupport(i,j)||pinholes.has(j*512+i);
- const topAt=(x,z,i,j)=>isShoulder(i,j)?
-  (railAt(Math.floor((x+32)*4),Math.floor((z+128)*4))?top:height):null;
+ const isSupport=(i,j)=>i>=0&&i<512&&j>=0&&j<512&&supports.has(j*512+i);
+ const isRailCell=(i,j)=>i>=0&&i<512&&j>=0&&j<512&&railCells.has(j*512+i);
+ const isPaving=(i,j)=>isSupport(i,j)||(i>=0&&i<512&&j>=0&&j<512&&pinholes.has(j*512+i));
+ const micro=(x,z)=>[(x+32)*4,(z+128)*4];
+ function hitRail(x,z,r=0){
+  const [u,v]=micro(x,z),radius=r*4;
+  for(let j=Math.floor(v-radius);j<=Math.floor(v+radius);j++)
+   for(let i=Math.floor(u-radius);i<=Math.floor(u+radius);i++){
+    if(!railAt(i,j))continue;
+    const d=Math.max(i-u,u-(i+1),0),f=Math.max(j-v,v-(j+1),0);
+    if(d*d+f*f<=radius*radius)return true;
+   }
+  return false;
+ }
+ const topAt=(x,z,i,j)=>isPaving(i,j)?(hitRail(x,z)?top:height):null;
+ // One consistent bevel at every grid corner, including render buffers.
+ // Shrink only the exposed outline (not each block), leaving no cap cracks.
+ function point(i,j,h,inset){
+  const nw=+railAt(i-1,j-1),ne=+railAt(i,j-1),sw=+railAt(i-1,j),se=+railAt(i,j);
+  const dx=Math.sign(ne+se-nw-sw),dz=Math.sign(sw+se-nw-ne);
+  return [i*.25-32+dx*inset,h,j*.25-128+dz*inset];
+ }
  function draw(s,put){
   for(const [i,j] of screens.get(s.id)??[]){
-   const x=i*.25-32,z=j*.25-128,b=x+.25,d=z+.25;
-   const c=[.88,.80,.63],stone=[.73,.67,.53],joint=[.62,.55,.43],m=45;
-   const at=(X,h,Z)=>[X,h,Z];
-   put([at(x,top,z),at(x,top,d),at(b,top,d),at(b,top,z)],[0,1,0],c,m);
-   const edges=[[-1,0,x,z,x,d],[1,0,b,d,b,z],[0,-1,b,z,x,z],[0,1,x,d,b,d]];
+   const b=i+1,d=j+1;
+   const c=[.79,.73,.62],stone=[.67,.62,.53],round=[.75,.69,.58],m=46;
+   put([point(i,j,top,.036),point(i,d,top,.036),point(b,d,top,.036),point(b,j,top,.036)],[0,1,0],c,m);
+   const edges=[[-1,0,i,j,i,d],[1,0,b,d,b,j],[0,-1,b,j,i,j],[0,1,i,d,b,d]];
    for(const [u,v,X,Z,A,B] of edges){
     if(railAt(i+u,j+v))continue;
-    for(const [lo,hi,col] of [[height,top-.089,stone],[top-.089,top-.072,joint],[top-.072,top,c]]){
-     put([at(X,lo,Z),at(A,lo,B),at(A,hi,B),at(X,hi,Z)],[u,0,v],col,m);
+    const rings=[[height,0],[top-.080,0],[top-.027,.011],[top,.036]];
+    for(let k=1;k<rings.length;k++){
+     const [lo,a]=rings[k-1],[hi,b]=rings[k],slant=k===1?0:k===2?.29:.70;
+     const n=Math.hypot(1,slant);
+     put([point(X,Z,lo,a),point(A,B,lo,a),point(A,B,hi,b),point(X,Z,hi,b)],
+         [u/n,slant/n,v/n],k===1?stone:round,m);
     }
    }
   }
  }
- return {isSupport,isShoulder,isRailCell,topAt,draw};
+ return {isSupport,isShoulder:isPaving,isPaving,isRailCell,hitRail,topAt,draw};
 }

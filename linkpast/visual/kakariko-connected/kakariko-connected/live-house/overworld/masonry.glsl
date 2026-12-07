@@ -11,3 +11,26 @@ if(kind>44.5&&kind<45.5){
   t=mix(.56,.87+.14*masonryNoise+.135*pitting,line);
   col*=mix(vec3(.92,.94,1.),vec3(1.08,1.01,.91),noise(world.xz*.3));
 }
+else if(kind>45.5&&kind<46.5){
+  // Weathered limestone with softened mortar and fine, matte grain.
+  vec2 u=N.y>.56?world.xz:vec2(abs(N.x)>abs(N.z)?world.z:world.x,world.y);
+  vec2 blocks=u/vec2(.64,.23);
+  blocks.x+=.5*mod(floor(blocks.y),2.);
+  vec2 f=fract(blocks),d=min(f,1.-f);
+  float joint=smoothstep(.021,.071+noise(u*5.)*.018,min(d.x,d.y));
+  float pitting=filteredNoise(u*32.);
+  float mottled=noise(u*vec2(2.9,3.4));
+  t=mix(.72,.90+.10*pitting+.13*mottled,joint);
+  col*=mix(vec3(.87,.92,.98),vec3(1.07,1.02,.94),noise(world.xz*.72));
+}
+else if(kind>46.5&&kind<47.5){
+  // Cobalt paving is a fixed dry stone treatment, never the water shader.
+  vec2 u=world.xz;
+  vec2 blocks=u/vec2(.65,.43);
+  blocks.x+=.5*mod(floor(blocks.y),2.);
+  vec2 f=fract(blocks),d=min(f,1.-f);
+  float joints=smoothstep(.022,.072,min(d.x,d.y));
+  float tileTone=noise(floor(blocks)*.711);
+  t=mix(.72,.89+.12*tileTone+.11*filteredNoise(u*28.),joints);
+  col*=mix(vec3(.87,.95,1.04),vec3(1.04,1.02,.93),noise(u*.69));
+}

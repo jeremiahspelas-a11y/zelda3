@@ -99,23 +99,66 @@ def compile_castle_ramparts(art,tiles,material,atlas,terrace,bridge):
         side=sorted({(i+a,j+b) for i,j in side for a,b in dirs if
                      stone(i+a,j+b) and shoulder(i+a,j+b) and (i+a,j+b) not in supports})
         supports.update(side)
-    # Palette-confirmed pinholes surrounded by shoulder are rendering only.
-    # Native dry cells remain as-is for movement/ROM readout.
+    # Palette-confirmed corner infills and enclosed inset cells are all
+    # on the modeled upper plane. Keep raw behaviors (including the eight
+    # lower 0x44 pockets) untouched in the ROM/source readout.
     pinholes=set()
     for i,j in supports:
         for a,b in dirs:
             k,l=i+a,j+b
-            if tiles[l,k]!=0 or material[l,k]!=0 or not shoulder(k,l):
+            if tiles[l,k] not in (0,0x44) or material[l,k]!=0 or not shoulder(k,l):
                 continue
-            if share[l-j0,k-i0]>.79 and sum((k+d,l+e) in supports for d,e in dirs)>=3:
+            if share[l-j0,k-i0]<=.79:
+                continue
+            joins={(a,b) for a,b in dirs if (k+a,l+b) in supports or material[l+b,k+a]==8}
+            flag=tiles[l,k]
+            if (flag==0 and any(a for a,b in joins) and any(b for a,b in joins)) or (flag==0x44 and len(joins)==4):
                 pinholes.add((k,l))
     assert all(stone(i,j) for i,j in supports)
     assert all(material[j,i]!=8 for i,j in supports)
-    assert len(supports)>600
+    # The quarter-cell rail belongs on the outside of the whole raised stone
+    # footprint, not at the seam between original cobalt and the old beige
+    # shoulder. Source stone on the far side is not an open-air edge.
+    paving=supports|pinholes
+    rim=set()
+    rim_edges=[]
+    for i,j in sorted(paving):
+        for a,b in dirs:
+            k,l=i+a,j+b
+            if not (i0<=k<i0+128 and j0<=l<j0+128):
+                continue
+            if (k,l) in paving or material[l,k] in (3,8) or share[l-j0,k-i0]>=.79:
+                continue
+            # Retain the ROM's stair/ledge passages and any existing wall
+            # across a courtyard boundary; this is a railing, not a new wall.
+            flag=tiles[l,k]
+            if flag in (1,2,3,0x10,0x11,0x12,0x13,0x18,0x19,0x1a,0x1b,0x22,0x42,0x43,0x46) or 0x28<=flag<=0x37:
+                continue
+            rim_edges.append((i,j,a,b))
+            for s in (0,1):
+                if a:
+                    rim.add((i*2+int(a>0),j*2+s))
+                else:
+                    rim.add((i*2+s,j*2+int(b>0)))
+    # Close re-entrant elbows between two confirmed segments, including
+    # seams between screen buffers. Leave a single-ended segment untouched.
+    rim0=rim.copy()
+    for i,j in list(rim0):
+        for x,z in ((1,1),(1,-1),(-1,1),(-1,-1)):
+            q=i+x,j+z
+            if q in rim0 and ((i+x,j) in rim0 or (i,j+z) in rim0):
+                continue
+            if q in rim0:
+                for a,b in ((i+x,j),(i,j+z)):
+                    if (a//2,b//2) in paving and (a//2,b//2) not in supports:
+                        continue
+                    if (a//2,b//2) in paving and any((a+u,b+v) in rim0 and (a+u,b+v) not in {(i,j),q} for u,v in dirs):
+                        rim.add((a,b))
+    assert len(supports)>600 and len(rim_edges)>300
     screens=sorted({(j//64)*8+i//64 for i,j in supports})
     assert screens==terrace['screens']
     return dict(owner=terrace['owner'],screens=screens,capHeight=bridge['capHeight'],
                 supports=sorted(j*512+i for i,j in supports),
                 pinholes=sorted(j*512+i for i,j in pinholes),
-                rails=sorted(z*1024+x for x,z in rails),
-                edgeCount=len(edges))
+                rails=sorted(z*1024+x for x,z in rim),
+                edgeCount=len(edges),rimEdgeCount=len(rim_edges))

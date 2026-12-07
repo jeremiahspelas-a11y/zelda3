@@ -206,6 +206,18 @@
           "checks": [
             "overworld/masonry-test.mjs"
           ]
+        },
+        {
+          "id": "rampart-blue-walk",
+          "state": "interpreted",
+          "wiki": "https://zeldawiki.wiki/wiki/Hyrule_Castle#A_Link_to_the_Past",
+          "sprite": "The rampart deck is the blue dry top. The pale outer rim becomes a low rounded stone railing.",
+          "rom": "The registered cobalt surface and supported shoulders share the same Castle area; exposed edges are distinguished from stairs, entrance slots and the separately mapped moat.",
+          "decision": "Use one level blue paving surface behind the rounded parapet. Fit the capsule collision to the visible perimeter without editing original collision bytes. Preserve the three high door approaches and the lower closed grille.",
+          "checks": [
+            "overworld/masonry-test.mjs",
+            "overworld/terrace-test.mjs"
+          ]
         }
       ]
     },
@@ -244,6 +256,17 @@
           "decision": "Use exact Kakariko kit and preserve unconfirmed openings.",
           "checks": [
             "overworld/east-routes-test.mjs"
+          ]
+        },
+        {
+          "id": "orangecap-path",
+          "state": "verified",
+          "wiki": "https://zeldawiki.wiki/wiki/Orangecap",
+          "sprite": "Four golden Orangecap plants flank the mint paving between the Rosehedges.",
+          "rom": "Each mixed Map16 stamp, 0x4fa or 0x4fb, contains two solid 0x02 plant cells beside a passable mint half.",
+          "decision": "Render only the original plant positions with amber blooms. Suppress their generic dark wall faces; retain the eight native blockers and every path tile.",
+          "checks": [
+            "overworld/orange-caps-test.mjs"
           ]
         }
       ],
