@@ -118,5 +118,7 @@ from map_editor_patch import install as install_editor
 s=install_editor(s,out)
 from overworld.castle_rooms_patch import apply as castle_rooms
 s=castle_rooms(s,out)
+from overworld.world_entry_patch import apply as world_entry
+s=world_entry(s,site)
 out.write_text(s)
 print('Patched',out)

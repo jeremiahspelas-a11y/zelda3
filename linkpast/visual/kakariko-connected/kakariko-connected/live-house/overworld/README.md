@@ -23,3 +23,12 @@ they already exist; provisional screens do not raise generic 3D obstacle
 blocks from collision alone. Original route collision and the currently
 known grades carry through the global coordinates. Unsurveyed elevations,
 dungeon routes, and the Dark World are not claimed complete in this mode.
+
+**Default play URL:** The site root and plain `/connected-village/` open
+that ROM-first world directly. The previous `?play=light-world` link does
+the same without a special start query. Verified by decoding all 64 Light
+World screens from the original ROM again and byte-comparing the atlas to
+the ground used by the released app. The loading screen hides the old camera
+until the new start position and shared atlas are ready. The overworld map
+remains available as an in-game tool; dedicated inspection links are not
+part of the default controls.

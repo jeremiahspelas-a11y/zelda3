@@ -34,6 +34,7 @@ node kakariko-connected/live-house/overworld/castle-exterior-test.mjs
 node kakariko-connected/live-house/overworld/castle-footprints-test.mjs
 node kakariko-connected/live-house/overworld/castle-rampart-width-test.mjs
 node kakariko-connected/live-house/overworld/stitched-atlas-test.mjs
+node kakariko-connected/live-house/play/world-launch-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
 node kakariko-connected/live-house/overworld/masonry-test.mjs

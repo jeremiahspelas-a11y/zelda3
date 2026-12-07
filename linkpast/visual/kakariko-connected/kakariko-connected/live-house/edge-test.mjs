@@ -5,13 +5,13 @@ const bushPlans=JSON.parse(html.match(/alignNativeBushes\(data.parts,(\[\[.*?\]\
 const builtCliff=built.find(p=>p[0]==='east bank vertical cliff'),builtLake=built.find(p=>p[0]==='east lake');
 const terrain=JSON.parse(fs.readFileSync('kakariko-reference/verify-data.json','utf8'));
 const ledge=JSON.parse(html.match(/const sourceLedges=(.*?);\n/)[1]);const overlay=new RegExp(html.match(/const terrainOverlay=\/(.*?)\//)[1]);
-class El{style={};listeners={};addEventListener(e,f){(this.listeners[e]??=[]).push(f);}fire(e,props){for(const f of this.listeners[e]??[])f({preventDefault(){},...props});}setPointerCapture(){};children=[];classList={remove(){},add(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
+class El{style={};listeners={};addEventListener(e,f){(this.listeners[e]??=[]).push(f);}fire(e,props){for(const f of this.listeners[e]??[])f({preventDefault(){},...props});}setPointerCapture(){};children=[];classList={remove(){},add(){},toggle(){}};append(...args){this.children.push(...args)};insertBefore(){};replaceChildren(){this.children=[]};setAttribute(){};showModal(){this.open=true};close(){this.open=false}}
 const els=new Map(); const $=id=>{if(!els.has(id))els.set(id,new El());return els.get(id)};
 let stepClock=1500;
 const saved=new Map();
 const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
 const wideBytes=fs.readFileSync(root+'world/light-field.bin');
-const c=vm.createContext({assert,wideBytes,gl:null,localStorage,bushPlans,builtCliff,builtLake,data:{...terrain,parts:built},URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
+const c=vm.createContext({assert,wideBytes,gl:null,Image:class{complete=false;},fetch:async()=>({ok:true,arrayBuffer:async()=>wideBytes.buffer.slice(wideBytes.byteOffset,wideBytes.byteOffset+wideBytes.length)}),localStorage,bushPlans,builtCliff,builtLake,data:{...terrain,parts:built},URLSearchParams,location:{search:""},sourceLedges:ledge,parts:terrain.parts.map(p=>[p[0],p[1],overlay.test(p[0])?[]:p[2],p[3]]),console,setInterval:()=>0,clearInterval:()=>{},performance:{now:()=>stepClock},tick:(ms)=>{stepClock+=ms;},document:{querySelector(){return null;},addEventListener(){},dispatchEvent(){},createElement:()=>new El(),body:new El(),getElementById:$},window:{addEventListener(){}},$});
 const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('function markerVertices'));
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
@@ -592,14 +592,31 @@ for(const [x,z] of [[82.75,-31],[108.75,-31],[108.75,-26.75]]){
 }
 if(Math.hypot(upstairs.x-108.75,upstairs.z+26.75)>1e-7)throw Error('Upper door seam did not reach East terrace');
 console.log('Upper Castle controller: west door, cross-chunk interior, east exterior, one floor and scene.');
+// Execute the actual default startup path against the ROM field fetch, not
+// an isolated manual spawn. Distinguish from the old default map overlook.
+window.defaultBoot=()=>{
+ conn.enableTestWorld(null);
+ const S=romWorldLaunch(new URLSearchParams(location.search));
+ conn.readyExplore(S.play);
+};
+window.getDefaultBoot=()=>({p:conn.wideWorld(),cameraMode,active:!conn.indoors()});
 window.wideRoutes=W;
 window.results=results;
 
 
 `;
 const follow=html.slice(html.indexOf('const FOLLOW_CLASSIC='),html.indexOf('function updateGroundCamera(){'));
-vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+follow+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:(bytes,vestibule)=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround,null,null,vestibule),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(fs.readFileSync('kakariko-connected/live-house/play/world-launch.js','utf8')+'\n'+fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+follow+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:(bytes,vestibule)=>wideLight=bytes?makeWideLight(WIDE_LIGHT,bytes,legacyGround,null,null,vestibule):null,testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
+c.window.defaultBoot();
+await new Promise(r=>setImmediate(r));
+const boot=c.window.getDefaultBoot();
+assert.equal(boot.cameraMode,'third');
+assert.equal(boot.p.area,44);
+assert.equal(boot.p.x,108);
+assert.equal(boot.p.z,49.5);
+assert(boot.active&&boot.p.terrain==='sprites');
+console.log('Plain/default entry: actual asynchronous startup reaches Link’s House on foot on the ROM atlas.');
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 
 for(const id of [34,40,41]){const mask=fs.readFileSync(root+'world/a'+id+'-material.png');assert.equal(mask.readUInt32BE(16),256);assert.equal(mask.readUInt32BE(20),256);}
