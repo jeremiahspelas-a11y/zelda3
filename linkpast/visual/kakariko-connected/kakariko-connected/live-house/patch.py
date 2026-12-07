@@ -156,7 +156,8 @@ from overworld.nearby_mesas_patch import apply as nearby_mesas
 from overworld.rounded_cliffs_patch import apply as rounded_cliffs
 from overworld.recessed_mounds_patch import apply as recessed_mounds
 from overworld.layered_cliffs_patch import apply as layered_cliffs
-s=layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s)))))))
+from overworld.ledge_rocks_patch import apply as fit_ledge_rocks
+s=fit_ledge_rocks(layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))))))
 actor.write_text(moving_sword_actor(actor.read_text()))
 out.write_text(s)
 print('Patched',out)
