@@ -52,9 +52,11 @@ function linkHomeFurniture(p){
  const cream=rgb(206,181,173),linen=rgb(189,156,148),copper=rgb(123,82,66);
  const sandstone=rgb(173,132,99),stone=rgb(156,107,66),ash=rgb(57,41,41),gold=rgb(214,173,49),iron=rgb(49,49,49);
  const shade=(c,t)=>c.map(x=>Math.min(1,x*t));
+ let finishKind='wood';
  function tri(a,b,c,col,m){
   const u=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]),q=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],d=Math.hypot(...q);
-  if(d>1e-9)for(const p of [a,b,c])v.push(...p,...col,m,...q.map(i=>i/d));
+  const mat=m===5?57:m===0&&finishKind==='bed'?63:m===0&&finishKind==='hearth'?62:m;
+  if(d>1e-9)for(const p of [a,b,c])v.push(...p,...col,mat,...q.map(i=>i/d));
  }
  const quad=(a,b,c,d,col,m)=>{tri(a,b,c,col,m);tri(a,c,d,col,m);};
  // Rounded joinery with a narrow bevel, actual side faces and end grain.
@@ -102,6 +104,7 @@ function linkHomeFurniture(p){
  for(const placement of sources){
   const {kind,shape:{l,n,r,f},sx,sz,sy}=placement;
   const start=v.length/10,x=(l+r)/2,z=(n+f)/2,width=r-l,depth=f-n;
+  finishKind=kind;
   if(kind==='table'||kind==='chest')linkHomeFinishFurniture(kind,{
    l,n,r,f,x,z,width,depth,y,block,quad,tri,lathe,tableLegs,shade,oak,dark,light,mapGold,cream,linen,copper,sandstone,stone,ash,gold,iron,sprite:placement.sprite
   });
@@ -200,6 +203,7 @@ function linkHomeFurniture(p){
    quad([e,ceilingFloor-.013,faceZ],[e,ceilingFloor-.013,rearZ],B,C,shade(brick,.91),0);
    quad(A,D,C,B,shade(brick,.94),0);
    block(L-.025,R+.025,inner-.02,inner+.077,lintel+.042,lintel+.108,sandstone,0,.019);
+   finishKind='iron';
    const z=inner-.184,fireStart=v.length/10;
    // Split logs laid flat on the slab. Three dimensional flame tongues
    // leave a visible air gap under the pot.
@@ -228,6 +232,7 @@ function linkHomeFurniture(p){
    });
    for(let i=0;i<3;i++){const q=loop(X,hook+.011+i*.022,bail,i%2*Math.PI/2);for(let j=1;j<q.length;j++)ironLine(q[j-1],q[j],.007,sandstone);}
    const hardwareEnd=v.length/10;
+   finishKind=kind;
    // Laid brick courses rise continuously from the rear wall to an open flue
    // above the roof. The chimney is visible from the rear and outside.
    const startY=lintel+.032,stemL=X-.237,stemR=X+.237,stemRear=rear+.049,stemFront=inner-.175;
@@ -271,6 +276,7 @@ function linkHomeFurniture(p){
   parts.push({kind,start,count:v.length/10-start});
  }
  // Trim and side grilles are upright wall fixtures, not floor decals.
+ finishKind='wood';
  const trimStart=v.length/10;
  const hearth=linkHomeHearth(p);
  block(L+.03,hearth.l,N+.019,N+.093,y+.085,y+.18,dark);

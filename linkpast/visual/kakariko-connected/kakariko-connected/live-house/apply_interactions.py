@@ -22,6 +22,7 @@ from overworld.link_home_hearth_patch import apply as link_home_hearth
 from overworld.link_home_roof_patch import apply as link_home_roof
 from overworld.link_home_roof_fit_patch import apply as link_home_roof_fit
 from overworld.cottage_door_rollout_patch import apply as cottage_door_rollout
+from overworld.link_home_final_patch import apply as link_home_final
 from overworld.link_home_floorboards import extract as link_home_floorboards
 from overworld.recessed_mounds_patch import apply as recessed_mounds
 from overworld.rounded_cliffs_patch import apply as round_cliffs
@@ -39,7 +40,7 @@ def apply(site,rom):
     actor=site/'young/actor.js'
     after=apply_culling(apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom)))
     after=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(round_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(move_sword(polish_motion(apply_shore(after,site/'world'))))))))))))))
-    after=cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(after))))))))
+    after=link_home_final(cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(after)))))))))
     link_home_floorboards(site/'world/r260-link-home.png',site/'world/link-home-floorboards.png')
     new_actor=move_sword_actor(polish_actor(apply_sword_actor(apply_actor(actor.read_text()))))
     if after!=html.read_text():html.write_text(after)

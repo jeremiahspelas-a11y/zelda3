@@ -22,13 +22,19 @@ function linkHomeRoofCut(room,actor,eye,inside,angle,mode,cutaway){
  if(inside&&mode!=='map'&&mode!=='fly'&&!cutaway)return null;
  return linkHomeCutaway(room,actor,eye,inside,angle,mode);
 }
+// Fireplace veneer and all combustibles reserve separate volumes. Measure the
+// reveal from the face of the masonry, not merely the flue's smaller bore.
+function linkHomeRoofChimneyClearance(room){
+ const h=linkHomeHearth(room);
+ return [h.l-.155,h.r+.155,h.rear-.12,h.inner+.40];
+}
 // The inside is offset from the actual curved hip, not a flat ceiling proxy.
 function buildLinkHomeRoof(room,front,roof,paint,face,block){
  const {x0:L,x1:R,back:N}=room,F=front,w=R-L,d=F-N;
  const rgb=(r,g,b)=>[r/255,g/255,b/255],wood=rgb(140,107,66),beam=rgb(102,73,44),peg=rgb(173,132,99);
  const tint=(c,t)=>c.map(x=>Math.min(1,x*t));
  const h=linkHomeHearth(room),flue=[h.x-.25,h.x+.25,h.rear+.049,h.inner-.175];
- const shaft=[h.l-.09,h.r+.09,h.rear-.045,h.inner+.12];
+ const shaft=linkHomeRoofChimneyClearance(room);
  const rows=9,inset=.13,rise=1.53;
  const contour=(i,offset=0)=>{
   const t=i/rows,g=.83*t+.17*t*t,a=w*.17*g,b=d*.26*g,y=roof+rise*Math.sin(t*Math.PI*.48)-offset;
@@ -74,6 +80,7 @@ function buildLinkHomeRoof(room,front,roof,paint,face,block){
  // are actual solid joinery, not painted looking-up detail.
  const e=roof-.158,cap=roof-.044,ww=.125;
  function fittedBlock(l,r,n,f,b,t,col){
+  if(r<=l||f<=n||t<=b)return;
   if(f<=shaft[2]||n>=shaft[3]||r<=shaft[0]||l>=shaft[1])block(l,r,b,t,n,f,col,61);
   else{
    if(l<shaft[0])block(l,shaft[0],b,t,n,f,col,61);
@@ -101,15 +108,28 @@ function buildLinkHomeRoof(room,front,roof,paint,face,block){
   face(A[0],A[1],A[2],A[3],peg,61);face(B[3],B[2],B[1],B[0],peg,61);
  }
  const z1=N+.23,z2=F-.23;
- for(const x of [L+1.18,L+2.40,R-2.40,R-1.18]){
-  fittedBlock(x-.071,x+.071,z1,z2,cap,cap+.112,beam);
+ const leftEdge=shaft[0]-.22,rightEdge=shaft[1]+.20;
+ // Carry the load beside the masonry, not across its face. The companion
+ // trimmers form doubled members, seated on the plates at both ends.
+ const tracks=[L+1.18,L+2.40,leftEdge-.15,leftEdge,rightEdge,rightEdge+.14];
+ function soffitHeight(x,z){
+  const g=i=>.83*i/9+.17*(i/9)**2;
+  const u=Math.max(0,Math.min(1,(x-L-.058)/(w*.17),(R-x-.058)/(w*.17),(z-N-.058)/(d*.26),(F-z-.058)/(d*.26)));
+  let j=0;while(j<8&&g(j+1)<u)j++;
+  const a=contour(j,inset)[0][1],b=contour(j+1,inset)[0][1];
+  return a+(b-a)*(u-g(j))/(g(j+1)-g(j));
+ }
+ for(const x of tracks){
+  fittedBlock(x-.062,x+.062,z1,z2,cap,cap+.112,beam);
   for(const side of [1,-1]){
    const north=side===1;
    for(let i=0;i<rows;i++){
     const a=contour(i,inset+.136),b=contour(i+1,inset+.136);
-    const get=q=>{const zz=q[north?0:3][2];return [x,q[0][1],zz+side*.012];};
-    const A=get(a),B=get(b);
-    timber(A,B,.086);
+    const get=q=>{
+     const zz=q[north?0:3][2]+side*.013;
+     return [x,Math.min(q[0][1],soffitHeight(x,zz)-.067),zz];
+    };
+    timber(get(a),get(b),.086);
    }
   }
  }
@@ -117,6 +137,8 @@ function buildLinkHomeRoof(room,front,roof,paint,face,block){
  for(let j=0;j<4;j++){
   for(let i=0;i<rows;i++)timber(contour(i,inset+.214)[j],contour(i+1,inset+.214)[j],.098);
  }
- for(const z of [under[0][2]+.075,under[3][2]-.075])
-  fittedBlock(under[0][0],under[1][0],z-.057,z+.057,under[0][1]-.142,under[0][1]-.082,beam);
+ const [north,south]=[under[0][2]+.075,under[3][2]-.075],midLo=under[0][0],midHi=under[1][0];
+ fittedBlock(midLo,leftEdge-.06,north-.057,north+.057,under[0][1]-.142,under[0][1]-.082,beam);
+ fittedBlock(rightEdge+.06,midHi,north-.057,north+.057,under[0][1]-.142,under[0][1]-.082,beam);
+ fittedBlock(midLo,midHi,south-.057,south+.057,under[0][1]-.142,under[0][1]-.082,beam);
 }
