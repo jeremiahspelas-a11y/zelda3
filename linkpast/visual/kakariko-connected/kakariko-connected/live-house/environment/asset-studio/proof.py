@@ -334,3 +334,29 @@ if plain.exists() and 'beforeRails' in compared:
   im.paste(draw(current,pitch,yaw,Sx=374,wood=True),(X,32))
  d.text((14,8),'Sprite: 3 upper + 4 lower',font=font,fill='#fff3d7')
  im.save(out/'watergate-stairs-rail.png',optimize=True)
+
+
+if plain.exists() and current.get('sourceTrace'):
+ source=Image.open(out/'watergate.png').convert('RGB');k=3;size=505
+ px,py=1872,3758;left,top=105,34
+ pic=source.resize((source.width*k,source.height*k),Image.Resampling.NEAREST)
+ reg=(16*k,left+(1919.5-px)*k,top+(3838.5-py)*k)
+ angle=math.radians(current['fit']['angle'])
+ model=draw(current,angle,0,Sx=size,wood=True,registration=reg)
+ board=Image.new('RGB',(size*3,size+72),'#17251f');d=ImageDraw.Draw(board)
+ board.paste(pic,(left,top))
+ board.paste(model,(size,0))
+ board.paste(Image.blend(model.crop((left,top,left+pic.width,top+pic.height)),pic,.35),
+             (2*size+left,top))
+ for i,title in enumerate(('Original: measured features','Rebuilt geometry: same view and scale','Sprite overlay: same origin')):
+  d.text((i*size+14,7),title,font=font,fill='#fff3d7')
+ trace=current['sourceTrace']
+ def p(x,y):return left+(x-px)*k,top+(y-py)*k
+ colors=['#ffcd76','#f69199','#85e0fc']
+ for row,x0,x1 in trace['mouth']:d.line((p(x0,row),p(x1,row)),fill=colors[1],width=1)
+ for side in trace['rims']:
+  for row in trace['railBands']:d.line((p(side[0],row),p(side[1],row)),fill=colors[0],width=2)
+ for x0,x1,y in trace['rosettes']:d.line((p(x0,y),p(x1,y)),fill=colors[2],width=2)
+ d.text((14,size+15),'Gold: 15 px coping bands    Pink: 16 px crown, 22 px mouth    Blue: 10 px reliefs',font=font,fill='#fff3d7')
+ d.text((14,size+41),'Depth and invisible rear geometry are inferred. The sprite is a reference, not a texture wrapped around the model.',font=font,fill='#bbd0bd')
+ board.save(out/'watergate-sprite-trace.png',optimize=True)

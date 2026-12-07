@@ -623,7 +623,8 @@ const sluicePalette=sourcePalette('Sluice',site+'asset-studio/watergate-sluice-s
  iron:[57,49,90],mid:[82,74,123],bright:[165,156,198],red:[74,33,33],dark:[24,24,41],
  water:[49,74,90],stone:[74,99,115],
 });
-const watergate=watergateModel(watergatePalette);watergate.n=meshNormals(watergate.p);
+const watergateTrace=JSON.parse(execFileSync('python',[src+'watergate-trace.py',site+'world/overworld-light.png'],{encoding:'utf8'}));
+const watergate=watergateModel(watergatePalette,{trace:watergateTrace});watergate.n=meshNormals(watergate.p);
 const formerWatergate=watergateModel(watergatePalette,{full:false});formerWatergate.n=meshNormals(formerWatergate.p);
 const unweathered=watergateModel(watergatePalette,{worn:false});unweathered.n=meshNormals(unweathered.p);
 const flatWatergate=watergateModel(watergatePalette,{ledge:false});flatWatergate.n=meshNormals(flatWatergate.p);
@@ -662,9 +663,9 @@ B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, 
  crop:palaceCrop,at:[26,32],angle:35,hinge:{degrees:84},onlyStudy:true,base:palace,trial:palace,
  note:'The native animation leaves a remnant at each side before the doorway clears. This study interprets it as two inward-opening green leaves, with the raised pale heraldic ribs and carved stone surround kept in 3D.'};
 B.watergate={name:'Watergate exterior',ref:'Light World area 59 · original Watergate entrance (78)',palette:Object.values(watergatePalette),
- crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',lengthProof:'watergate-length-check.png',weatherProof:'watergate-weather-check.png',roofProof:'watergate-roof-check.png',seamProof:'watergate-roof-seam.png',railProof:'watergate-stairs-rail.png',
+ crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',lengthProof:'watergate-length-check.png',weatherProof:'watergate-weather-check.png',roofProof:'watergate-roof-check.png',seamProof:'watergate-roof-seam.png',railProof:'watergate-stairs-rail.png',traceProof:'watergate-sprite-trace.png',
  evidence:'watergate-native-states.png',
- note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. The lower curved roof and raised medallion field are joined in one continuous shell that seats directly into the walls. Four approach steps and three at the doorway follow the sprite. One rounded stone rail climbs both sets of steps and wraps around the sides and rear. The entire structure and causeway sit on a single raised, weathered-stone platform. Operate the separate Interior sluice study to see what moves.'};
+ note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. The lower curved roof and raised medallion field are joined in one continuous shell that seats directly into the walls. Four approach steps and three at the doorway follow the sprite. The approach coping, flatter mouth and six roof reliefs are traced from the original sprite. The rear wrap is an interpretation, not visible in the original view. The entire structure and causeway sit on a single raised, weathered-stone platform. Operate the separate Interior sluice study to see what moves.'};
 B.sluice={name:'Interior sluice',ref:'Room 267 · native Water Gate Large object',palette:Object.values(sluicePalette),
  sourceImage:'watergate-sluice-sprite.png',crop:[0,0,96,48],at:[48,43],angle:55,hinge:{motion:'slide',distance:1.10},onlyStudy:true,base:sluice,trial:sluice,
  evidence:'watergate-native-states.png',

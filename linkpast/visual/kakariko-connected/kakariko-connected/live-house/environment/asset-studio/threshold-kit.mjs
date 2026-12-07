@@ -391,16 +391,31 @@ export const WATERGATE_SURVEY={
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
 export const WATERGATE_STAIRS={upper:[3834,3837,3841],lower:[3888,3892,3896,3900]};
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full,trace=null}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
  const z=(row,h)=>(row-F.origin[1]+F.ppu*h*Math.cos(A))/(F.ppu*Math.sin(A));
- const rise=rails?.20:0,deck=2.48+rise,hood=2.37+rise,clear=1.66+rise,spring=.99+rise,floor=.13+rise;
+ const rise=rails?.20:0,deck=2.48+rise,hood=2.37+rise,clear=1.66+rise,spring=trace?clear-(trace.mouth[3][0]-trace.mouth[0][0])/(F.ppu*Math.cos(A)):.99+rise,floor=.13+rise;
  const half=.6875,outer=1.069;
  const front=z(3824.5,clear),lipFront=z(3818.5,hood),frontDeck=z(3811.5,deck),back=z(3760.5,deck);
  const border=x(1950.5),rim=.875,bodyEdge=rails?border-.31:border;
- const throat=(a,r,h)=>[r*Math.cos(a),spring+h*Math.sin(a)];
+ const throat=(a,r,h)=>{
+  const x=Math.cos(a),sine=Math.sin(a);
+  if(!trace)return [r*x,spring+h*sine];
+  const run=trace.mouth.slice(0,4).map(([row,l,r])=>[row,(r-l)/2]);
+  const want=Math.abs(x)*run.at(-1)[1];
+  // The source starts with sixteen dark pixels across its crown,
+  // not a single-pixel elliptical peak. Match that flattened span.
+  let crown=1;
+  for(let i=1;i<run.length;i++)if(want>run[i-1][1]&&want<=run[i][1]){
+   crown=1-(run[i-1][0]-run[0][0]+(want-run[i-1][1])/(run[i][1]-run[i-1][1]))/3;break;
+  }
+  // The opening is traced; the successive outer stone bands blend
+  // that same profile outward into a rounded hood shell.
+  const w=Math.max(.37,1-(r-half)*1.3);
+  return [r*x,spring+h*(w*crown+(1-w)*sine)];
+ };
  // A genuine rounded stone shell, with quarter-circle rollovers
  // around both horizontal and vertical arrises, inside the same box.
  // Keep the older study byte-for-byte reproducible when worn is false.
@@ -452,7 +467,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    stone(side,.09+rise+row*.49,bodyEdge-half,.486,back+j*dz+.008,back+(j+1)*dz-.008,.02,(row+j)%5===0?green:mint,light);
   }
   // Trace the stone shoulders separately from the wider roof footprint.
-  box(sign<0?-outer:half,.128,outer-half,1.095+rise,frontDeck,front+.008,mint,6);
+  box(sign<0?-outer:half,.128,outer-half,trace?spring-.115:1.095+rise,frontDeck,front+.008,mint,6);
  }
  for(let k=0;k<48;k++){
   const a=k*Math.PI/48,b=(k+1)*Math.PI/48;
@@ -555,8 +570,9 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  box(-.033,centerTop+(joined?.038:.044),.066,joined?.034:.028,z(3775.5,centerTop+.071),z(3806.2,centerTop+.071),light);
  for(let index=1;index<=6;index++){
   const [X,Y,Z]=mark('medallion '+index,centerTop+.064);
+  const radiusScale=trace?(trace.rosettes[index-1][1]-trace.rosettes[index-1][0])/(16*.396):1;
   for(let k=0;k<32;k++){
-   const v=(i,r,y)=>[X+r*Math.cos(i*Math.PI/16),y,Z+r*Math.sin(i*Math.PI/16)];
+   const v=(i,r,y)=>[X+r*Math.cos(i*Math.PI/16)*radiusScale,y,Z+r*Math.sin(i*Math.PI/16)*Math.sqrt(radiusScale)];
    quad(v(k,.096,Y),v(k+1,.096,Y),v(k+1,.179,Y),v(k,.179,Y),light);
    quad(v(k,.179,Y),v(k+1,.179,Y),v(k+1,.198,Y-.015),v(k,.198,Y-.015),mint);
    tri([X,Y,Z],v(k+1,.047,Y),v(k,.047,Y),gleam);
@@ -574,12 +590,12 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // paving between the wider side strips of the approach.
  const threshold=z(rails?3834.25:3838.5,floor);
  const walkTop=rails?.155:.058;
- const upperRows=rails?WATERGATE_STAIRS.upper:Array.from({length:4},(_,j)=>3838.5+1.95*j);
+ const upperRows=rails?(trace?.upper??WATERGATE_STAIRS.upper):Array.from({length:4},(_,j)=>3838.5+1.95*j);
  const upper=upperRows.map((row,i)=>{
   const top=floor-(rails?.058:.023)*i;
   return {top,row,z0:z(row,top),z1:Math.max(z(rails?(i+1<upperRows.length?upperRows[i+1]+.13:3846.55):row+2.12,top),rails&&i===0?front+.07:-99)};
  });
- const lowerRows=rails?WATERGATE_STAIRS.lower:Array.from({length:4},(_,j)=>3887.8+j*3.89);
+ const lowerRows=rails?(trace?.lower??WATERGATE_STAIRS.lower):Array.from({length:4},(_,j)=>3887.8+j*3.89);
  const lower=lowerRows.map((row,i)=>{
   const top=(rails?.102:.052)-(rails?(.102+.086)/3:.046)*i;
   return {top,row,z0:z(row,top),z1:z(i===3?3903.5:rails?lowerRows[i+1]+.16:row+4.05,top)};
@@ -665,13 +681,17 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(let i=1;i<=12;i++){
    const t=i*Math.PI/24;east.push([edge-turn+turn*Math.cos(t),floor,rear+turn-turn*Math.sin(t)]);
   }
-  const route=[...east,...east.slice().reverse().map(([x,y,z])=>[-x,y,z])];
+  const widthNative=trace?(trace.rims[0][1]-trace.rims[0][0])/F.ppu:.268;
+  const widen=(Z)=>trace?Math.max(0,Math.min(1,(Z-front+.18)/.47)):0;
+  const tracedEast=east.map(([X,Y,Z])=>[X-(widthNative-.268)*.5*widen(Z),Y,Z]);
+  const route=[...tracedEast,...tracedEast.slice().reverse().map(([x,y,z])=>[-x,y,z])];
   const start=p.length;
   const sections=route.map(([x,y,z],i)=>{
    const a=route[Math.max(0,i-1)],b=route[Math.min(route.length-1,i+1)];
    const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+   const span=1+(widthNative/.268-1)*widen(z);
    return [[-.118,-.084],[.118,-.084],[.134,.025],[.131,.116],[.112,.164],[.073,.188],[-.073,.188],[-.112,.164],[-.131,.116],[-.134,.025]]
-    .map(([w,h])=>[x+dz/len*w,y+h,z-dx/len*w]);
+    .map(([w,h])=>[x+dz/len*w*span,y+h,z-dx/len*w*span]);
   });
   const tones=[green,green,mint,mint,light,light,light,mint,mint,green];
   for(let i=0;i<sections.length-1;i++)for(let j=0;j<10;j++){
@@ -679,7 +699,17 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   }
   for(const [s,end] of [[sections[0],false],[sections.at(-1),true]])
    for(let j=1;j<9;j++)tri(s[0],s[end?j+1:j],s[end?j:j+1],mint,13);
-  rail={start,end:p.length,route};
+  rail={start,end:p.length,route,widthNative};
+  if(trace){
+   // Raised, jointed coping was visible at these exact rows. Small
+   // rounded stones seat into the continuous rail rather than floating.
+   const capTop=walkTop+.195;
+   for(let k=0;k<trace.railBands.length;k++)for(const side of [-1,1]){
+    const [px0,px1]=trace.rims[side<0?0:1],endRow=trace.railBands[k]+5.7;
+    const Z=z(trace.railBands[k]+.55,capTop);
+    stone(x(px0)+.033,capTop-.033,(px1-px0)/F.ppu-.066,.036,Z,z(endRow,capTop),.022,k%2?light:mint,light);
+   }
+  }
  }
  // Presentation-only water and a low plinth. The source evidence keeps
  // the real shore mask separate from this isolated geometry study.
@@ -728,8 +758,9 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  }
  for(const {xyz:[X,mY,Z],name} of anchors){
   if(!name.startsWith('medallion'))continue;
+  const native=trace?.rosettes[Number(name.split(' ')[1])-1],scale=native?(native[1]-native[0])/(16*.396):1;
   for(let k=0;k<32;k++){
-   const pt=(i,r)=>[X+r*Math.cos(i*Math.PI/16),mY-(joined?.019:.013),Z+r*Math.sin(i*Math.PI/16)];
+   const pt=(i,r)=>[X+r*Math.cos(i*Math.PI/16)*scale,mY-(joined?.019:.013),Z+r*Math.sin(i*Math.PI/16)*Math.sqrt(scale)];
    quad(pt(k,.059),pt(k+1,.059),pt(k+1,.095),pt(k,.095),mortar);
   }
  }
@@ -757,5 +788,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower}:null,rail,platform,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers.at(-5)[0][0]-roofTiers.at(-4)[0][0],shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower}:null,rail,platform,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers.at(-5)[0][0]-roofTiers.at(-4)[0][0],shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }

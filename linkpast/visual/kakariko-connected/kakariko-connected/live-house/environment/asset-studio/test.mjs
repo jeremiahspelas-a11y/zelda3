@@ -228,8 +228,15 @@ for(const t of [wm.stairs.upper,wm.stairs.lower])for(let k=1;k<t.length;k++){
  assert(t[k].top<t[k-1].top&&t[k].z0>t[k-1].z0,'each tread rises toward the opening');
  assert(t[k].z0<t[k-1].z1,'adjacent stairs share geometry');
 }
+const src=wm.sourceTrace;
+assert.deepEqual(src.rims,[[1888,1903],[1937,1952]]);
+assert.deepEqual(src.railBands,[3842,3850,3858,3866,3874]);
+assert.equal(wm.rail.widthNative,15/16,'the actual coping matches the native width');
+assert.deepEqual(src.mouth.map(([y,l,r])=>r-l),[16,18,20,22,22,22,22,22,22,22]);
+assert(src.rosettes.length===6&&src.rosettes.every(([l,r])=>r-l===10));
+assert(fs.statSync(rel+'watergate-sprite-trace.png').size>20_000);
 const railEdges=new Map(),route=wm.rail.route;
-assert(route[0][0]>1.7&&route.at(-1)[0]<-1.7&&route[0][2]>4.4);
+assert(route[0][0]>1.4&&route.at(-1)[0]<-1.4&&route[0][2]>4.4);
 for(let i=1;i<route.length/2;i++)assert(route[i][2]<route[i-1][2],'the right rail climbs and turns without folding back');
 const mid=route.length/2;
 assert(route[mid-1][0]>1.3&&route[mid][0]<-1.3&&route[mid][2]===route[mid-1][2]&&route[mid][2]<-4.3,'continuous stone return behind the box');
@@ -446,6 +453,7 @@ for(const ready of [true,false]){
  assert.equal(get('roofProof').href,'./watergate-roof-check.png');
  assert.equal(get('seamProof').href,'./watergate-roof-seam.png');
  assert.equal(get('railProof').href,'./watergate-stairs-rail.png');
+ assert.equal(get('traceProof').href,'./watergate-sprite-trace.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();
