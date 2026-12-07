@@ -200,7 +200,7 @@ assert(wm.p.length>short.p.length&&wm.detailStart>short.detailStart,'extra appro
 assert(Math.abs(data.watergate.dim[0][1]-data.watergate.trialDim[0][1])<1e-8,'width is unchanged');
 assert(Math.abs(data.watergate.dim[0][0]-data.watergate.trialDim[0][0])<1e-8,'width is unchanged');
 assert.equal(wm.fit.approachEndRow,3903.5);
-assert(wm.fit.frontToBack/short.fit.frontToBack>1.25&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
+assert(wm.fit.frontToBack/short.fit.frontToBack>1.23&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
 assert(fs.statSync(rel+'watergate-detail-check.png').size>10_000);
 assert(fs.statSync(rel+'watergate-length-check.png').size>10_000);
 const galleryHTML=fs.readFileSync(rel+'gallery.html','utf8');
@@ -215,15 +215,34 @@ assert(wm.worn&&wm.surfaces.includes(13)&&!short.surfaces.includes(13));
 assert(wm.p.length/9<25_000&&fs.statSync(rel+'watergate-geometry.json').size<6_600_000,'rounded geometry stays within phone budget');
 assert(fs.statSync(rel+'watergate-weather-check.png').size>10_000);
 const priorRounded=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
- '29d3aa68f5c25b6fab64f292f2cbf92a8b80636d:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
-assert.deepEqual([wm.fit.deck,wm.fit.frontToBack,wm.fit.headroom], [priorRounded.fit.deck,priorRounded.fit.frontToBack,priorRounded.fit.headroom]);
-const flatArea=m=>m.p.reduce((arr,value,i)=>{if(i%3===0&&m.p[i+1]<2.00)arr.push(...m.p.slice(i,i+3));return arr;},[]);
-const priorLedge=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
- '0868bccaf0f5575a9e0606e31e203bc562c4f8dd:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
-assert.deepEqual(flatArea(wm),flatArea(priorLedge),'the full approach, walls and opening do not move');
+ '9a615763d768a2a5a35abd9dc4757139279ae6dc:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+assert.equal(wm.fit.deck,priorRounded.fit.deck);
+assert(Math.abs(wm.fit.headroom-priorRounded.fit.headroom)<1e-8);
+assert(wm.roof.centerHeight>priorRounded.roof.centerHeight+.30);
+assert(wm.platform.top>wm.platform.base+.30&&wm.platform.width===wm.fit.deck,'raised full-width masonry platform');
+assert(wm.platform.rear< -4.4&&wm.platform.front>3.7,'platform supports both the rear box and front approach');
+assert(wm.surfaces.slice(wm.platform.start/3,wm.platform.end/3).every(k=>k===13),'platform uses the rounded weathered stone surface, not dirt');
+assert.deepEqual(wm.stairs.upper.map(k=>k.row),[3834,3837,3841]);
+assert.deepEqual(wm.stairs.lower.map(k=>k.row),[3888,3892,3896,3900]);
+for(const t of [wm.stairs.upper,wm.stairs.lower])for(let k=1;k<t.length;k++){
+ assert(t[k].top<t[k-1].top&&t[k].z0>t[k-1].z0,'each tread rises toward the opening');
+ assert(t[k].z0<t[k-1].z1,'adjacent stairs share geometry');
+}
+const railEdges=new Map(),route=wm.rail.route;
+assert(route[0][0]>1.7&&route.at(-1)[0]<-1.7&&route[0][2]>4.4);
+for(let i=1;i<route.length/2;i++)assert(route[i][2]<route[i-1][2],'the right rail climbs and turns without folding back');
+const mid=route.length/2;
+assert(route[mid-1][0]>1.3&&route[mid][0]<-1.3&&route[mid][2]===route[mid-1][2]&&route[mid][2]<-4.3,'continuous stone return behind the box');
+for(let i=wm.rail.start;i<wm.rail.end;i+=9){
+ const t=[0,3,6].map(k=>wm.p.slice(i+k,i+k+3).join(','));
+ assert.equal(new Set(t).size,3);
+ for(let k=0;k<3;k++){const e=[t[k],t[(k+1)%3]].sort().join('|');railEdges.set(e,(railEdges.get(e)??0)+1);}
+}
+assert([...railEdges.values()].every(n=>n===2),'one closed rounded rail, not detached sections');
+assert(fs.statSync(rel+'watergate-stairs-rail.png').size>10_000);
 assert.equal(wm.roof.sections.length,9);
 assert(wm.roof.sections.every(n=>n===36)&&wm.roof.ledgeAcross>.4);
-assert(Math.abs(wm.roof.centerHeight-wm.roof.outerHeight-.218)<.0001,'center is higher than the curved perimeter');
+assert(Math.abs(wm.roof.centerHeight-wm.roof.outerHeight-.348)<.0001,'center is higher than the curved perimeter');
 const {seat,wallTop,shell}=wm.roof;
 assert(seat<wallTop&&wallTop-seat>.035,'the roof seats into the top stone course');
 const edges=new Map(),vertices=new Set();
@@ -261,7 +280,7 @@ assert(Math.abs(W.headroom-1.53)<1e-8,'arch retains real clear height, independe
 for(const marker of prevWater.fit.anchors){
  const actual=W.anchors.find(a=>a.name===marker.name);
  assert.deepEqual(actual.pixel,marker.pixel,'same original sprite landmark: '+marker.name);
- if(!/roof|deck|medallion/.test(marker.name))assert.deepEqual(actual.xyz,marker.xyz,'nonroof marker unchanged');
+ if(marker.name==='foot of south stairs')assert.deepEqual(actual.xyz,marker.xyz,'ground foot remains fixed');
 }
 const tilt=W.angle*Math.PI/180;
 for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
@@ -274,12 +293,12 @@ for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
 }
 assert(data.watergate.hasBefore&&fs.existsSync(rel+'watergate-proportion-check.png'));
 assert.notDeepEqual(G('watergate').base.p,wm.p);
-for(const x of [-.60,0,.60])for(const y of [.26,.64,.98]){
+for(const x of [-.60,0,.60])for(const y of [.46,.83,1.17]){
  for(let i=0;i<wm.p.length;i+=9){
-  const [ax,ay,,bx,by,,cx,cy]=wm.p.slice(i,i+9),d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+  const [ax,ay,az,bx,by,bz,cx,cy,cz]=wm.p.slice(i,i+9),d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
   if(Math.abs(d)<1e-9)continue;
   const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d;
-  assert(u<0||v<0||u+v>1,'unobstructed view all the way through the exterior vault');
+  assert(u<0||v<0||u+v>1||(i>=wm.rail.start&&i<wm.rail.end&&az*u+bz*v+cz*(1-u-v)<-4.25&&y<.52),'the vault stays open; only the low rear parapet crosses the view outside');
  }
 }
 assert.equal(sm2.parts.length,2);assert.equal(data.sluice.hinge.motion,'slide');
@@ -426,6 +445,7 @@ for(const ready of [true,false]){
  assert.equal(get('weatherProof').href,'./watergate-weather-check.png');
  assert.equal(get('roofProof').href,'./watergate-roof-check.png');
  assert.equal(get('seamProof').href,'./watergate-roof-seam.png');
+ assert.equal(get('railProof').href,'./watergate-stairs-rail.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();

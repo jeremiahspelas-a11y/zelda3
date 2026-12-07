@@ -316,3 +316,21 @@ if plain.exists() and 'looseRoof' in compared:
   picture=draw(mesh,.26,1.24,Sx=440,wood=True,registration=(62,113,325))
   sheet.paste(picture,(x,32))
  sheet.save(out/'watergate-roof-seam.png',optimize=True)
+
+
+if plain.exists() and 'beforeRails' in compared:
+ im=Image.new('RGB',(1050,505),'#17251f'); d=ImageDraw.Draw(im)
+ crop=Image.open(out/'watergate.png').convert('RGB')
+ b=crop.resize((288,456),Image.Resampling.NEAREST)
+ im.paste(b,(10,29))
+ # Count the original stone treads on either end of the causeway.
+ for rows in ([3834,3837,3841],[3888,3892,3896,3900]):
+  for i,py in enumerate(rows):
+   YY=29+3*(py-3758)+1
+   d.line(((200,YY), (238,YY)),fill='#ffd88f',width=2)
+   d.text((242,YY-8),str(i+1),font=font,fill='#ffe4a8')
+ for i,(name,pitch,yaw) in enumerate((('Front: both flights',.50,.57),('Rear: continuous return',.48,math.pi-.50))):
+  X=302+i*374; d.text((X+14,11),name,font=font,fill='#fff3d7')
+  im.paste(draw(current,pitch,yaw,Sx=374,wood=True),(X,32))
+ d.text((14,8),'Sprite: 3 upper + 4 lower',font=font,fill='#fff3d7')
+ im.save(out/'watergate-stairs-rail.png',optimize=True)
