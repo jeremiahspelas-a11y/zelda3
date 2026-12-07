@@ -8,7 +8,7 @@ const source=fs.readFileSync(rel+'viewer.mjs','utf8');
 const old=execFileSync('git',['-C','kakariko-reference/private-site','show',
  '6845c968f89be1d4d9d5d3dd79d999ded3b49ac3:dist/connected-village/index.html'],{maxBuffer:12*1024*1024});
 assert.deepEqual(old,fs.readFileSync(site+'index.html'),'The studio must not alter gameplay');
-assert.equal(Object.keys(data).length,8);
+assert.equal(Object.keys(data).length,9);
 assert(fs.statSync(rel+'studio.json').size<8000,'gallery metadata must stay small');
 const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
 const h=m=>m[1][1]-m[1][0],bush=data.bush;
@@ -161,6 +161,31 @@ for(const part of sm.parts)for(let deg=0;deg<=82;deg++){
 for(const angle of ['sprite','front','side','top','orbit','inside','backtop'])for(const pose of ['','-open']){
  assert(fs.existsSync(rel+'sanctuary-trial-wood'+pose+'-'+angle+'.png'));
 }
+const pm=G('palace').trial;
+assert.deepEqual([...new Set(pm.surfaces)].sort((a,b)=>a-b),[6,9,10,11]);
+assert.equal(pm.surfaces.length,pm.p.length/3);
+assert.deepEqual(pm.parts.map(p=>[p.x,p.sign]),[[-.828,-1],[.828,1]]);
+assert.equal(pm.parts[0].end,pm.parts[1].start);
+const palaceAnchors=JSON.parse(fs.readFileSync(rel+'palace-instances.json','utf8')).placements;
+assert.deepEqual(palaceAnchors.map(a=>[a.entrance,a.room]),[[3,96],[4,97],[5,98],[36,224]]);
+assert.deepEqual(palaceAnchors.map(a=>a.spriteAnchor),[[1840,1600],[2048,1808],[2256,1600],[2048,1648]]);
+assert(palaceAnchors.every(a=>a.facing==='south'));
+assert(fs.statSync(rel+'palace-native-opening.png').size>512);
+for(const part of pm.parts)for(let deg=0;deg<=84;deg++){
+ const theta=deg*part.sign*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+ for(let j=part.start;j<part.end;j+=3){
+  const [x,y,z]=pm.p.slice(j,j+3),X=part.x+(x-part.x)*c-(z-part.z)*s,Z=part.z+(x-part.x)*s+(z-part.z)*c;
+  assert(y>.029&&X*part.sign>.006,'Castle leaves clear the sill and one another');
+  if(Z<-.383||Z>.344)continue;
+  const n=pm.clearance.findIndex(p=>p[1]>=y);
+  assert(n>0,'going through the head of the stone arch is not allowed');
+  const [a,b]=pm.clearance.slice(n-1,n+1),inner=a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);
+  assert(Math.abs(X)+.003<inner,'Castle doors clear the actual curved stone arch at each step');
+ }
+}
+for(const angle of ['sprite','front','side','top','orbit','inside','backtop'])for(const pose of ['','-open']){
+ assert(fs.existsSync(rel+'palace-trial-wood'+pose+'-'+angle+'.png'));
+}
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -202,7 +227,7 @@ for(const ready of [true,false]){
   for(const [k,v] of Object.entries(exports))this.setExport(k,v);
  },{context}));
  await mod.evaluate();await new Promise(r=>setImmediate(r));
- assert.equal(buttons.length,8);
+ assert.equal(buttons.length,9);
  assert.equal(get('height').max,200);
  assert.equal(get('trial').attrs['aria-pressed'],'true');
  if(ready)assert.deepEqual(queried,['./studio.json','./bush-geometry.json'],'do not load the whole catalog');
@@ -274,5 +299,14 @@ for(const ready of [true,false]){
   for(const t of [1400,1820])frames.shift()(t);
   assert(parts.every((p,i)=>Math.abs(p.node.rotation.y-(i? -1:1)*82*Math.PI/180)<1e-9));
  }else assert.equal(get('proof').src,'./sanctuary-trial-wood-open-backtop.png');
+ await buttons.find(b=>b.dataset.asset==='palace').onclick();
+ get('backtop').onclick();get('swingDoor').onclick();
+ if(ready){
+  const {parts,material}=snapshots.at(-1);
+  assert.equal(material.type,'ShaderMaterial');
+  assert.equal(parts.length,2);
+  for(const t of [2200,2620])frames.shift()(t);
+  assert(parts.every((p,i)=>Math.abs(p.node.rotation.y-(i?-1:1)*84*Math.PI/180)<1e-9));
+ }else assert.equal(get('proof').src,'./palace-trial-wood-open-backtop.png');
 }
-console.log('Eight assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');
+console.log('Nine assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');

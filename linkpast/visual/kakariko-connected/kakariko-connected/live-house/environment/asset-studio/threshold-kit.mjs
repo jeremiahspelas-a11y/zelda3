@@ -1,7 +1,6 @@
 // Closed, real-depth components. The sprite fixes the front composition;
 // rear hardware and depth are reconstructed, not additional ROM art.
-export function sanctuaryModel(palette) {
- const {stone,rose,light,shade,seam,lead,glass,glassLight,oak,oakLight,oakDark,iron,gold}=palette;
+function thresholdMesh() {
  const p=[],c=[],surfaces=[],round=x=>Math.round(x*10000)/10000;
  function tri(a,b,d,color,kind=6){for(const point of [a,b,d]){p.push(...point.map(round));c.push(...color.map(x=>round(x/255)));surfaces.push(kind===0?9:kind);}}
  function quad(a,b,d,e,color,kind){tri(a,b,d,color,kind);tri(a,d,e,color,kind);}
@@ -30,6 +29,12 @@ export function sanctuaryModel(palette) {
    quad(a,b,d,e,color,kind);tri([x,y-half,z],b,a,color,kind);tri([x,y+half,z],e,d,color,kind);
   }
  }
+ return {p,c,surfaces,tri,quad,depth,box,bevelBox,cylinder};
+}
+
+export function sanctuaryModel(palette) {
+ const {stone,rose,light,shade,seam,lead,glass,glassLight,oak,oakLight,oakDark,iron,gold}=palette;
+ const {p,c,surfaces,depth,box,bevelBox,cylinder}=thresholdMesh();
  const ox=.31,half=.69,shoulder=1.23,innerH=.62,outerH=.91;
  const ellipse=(a,r,h)=>[r*Math.cos(a),shoulder+h*Math.sin(a)];
  // The two rose-stone jambs and full-depth, jointed arch. Each curve is
@@ -118,4 +123,113 @@ export function sanctuaryModel(palette) {
   parts.push({start,end:p.length,...h});
  }
  return {p,c,surfaces,parts};
+}
+
+// The Castle sprite is the same across the west, central, east and tower
+// thresholds. The ROM draws two side remnants before the passage clears.
+// A mirrored inward swing interprets those frames in real depth.
+export function palaceModel({ivory,limestone,olive,edge,forest,highlight}) {
+ const {p,c,surfaces,depth,box,bevelBox,cylinder,quad}=thresholdMesh();
+ const U=[ // inside of the arch: broaden at the carved shoulder, then return to the jamb
+  [.995,.015],[1.007,.50],[1.033,.85],[1.090,1.08],[1.105,1.29],[1.073,1.48],
+  [.992,1.65],[.884,1.788],[.745,1.876],[.583,1.928],[.405,1.937],[0,1.937],
+ ];
+ const L=[
+  [1.361,.015],[1.374,.50],[1.403,.85],[1.507,1.08],[1.547,1.29],[1.515,1.48],
+  [1.426,1.65],[1.302,1.788],[1.143,1.947],[.925,2.076],[.707,2.125],[0,2.125],
+ ];
+ const line=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const faces=0.29,back=-0.34;
+ // Forms the dressed sandstone surround: wrapped geometry, not a facade
+ // texture. The center channel follows the bulge then tapers into the jamb.
+ for(const sign of [-1,1])for(let k=0;k<U.length-1;k++){
+  const q=(i,f)=>{const [x,y]=line(U[i],L[i],f);return [sign*x,y]};
+  const strip=(f,g,z0,z1,col,kind)=>depth([q(k,f),q(k,g),q(k+1,g),q(k+1,f)],z0,z1,col,kind);
+  strip(0,1,back,faces,limestone,6);
+  strip(.03,.115,-.357,.322,edge,6);
+  strip(.115,.24,-.365,.328,ivory,6);
+  strip(.25,.50,-.368,.330,olive,6);
+  strip(.52,.78,-.364,.326,ivory,6);
+  strip(.81,.94,-.357,.318,limestone,6);
+  // Padded collars repeat on the two dressed jambs, below the carved arch.
+  if(k===0||k===2||k===4||k===6)
+   strip(.29,.44,-.381,.343,limestone,6);
+ }
+ bevelBox(-1.015,-.042,2.03,.068,-.37,.332,.012,olive,limestone,6);
+ // Native lintel shows four evenly spaced vertical bosses.
+ bevelBox(-1.47,2.10,2.94,.109,-.35,.314,.022,olive,limestone,6);
+ for(const x of [-.53,-.18,.18,.53]){
+  for(const z of [-.352,.307])
+   bevelBox(x-.088,2.177,.176,.172,z-.018,z+.032,.012,limestone,ivory,6);
+ }
+ const hinges=[{x:-.828,z:-.155,sign:-1},{x:.828,z:-.155,sign:1}];
+ for(const h of hinges)for(const y of [.33,1.37]){
+  box(h.x-.019,y-.087,.038,.174,h.z-.042,h.z+.051,edge,0);
+  const footing=(y>.8?1.12:1.028)*h.sign;
+  bevelBox(Math.min(footing,h.x),y-.023,Math.abs(footing-h.x),.046,h.z+.049,h.z+.075,.008,olive,edge,0);
+  cylinder(h.x,y,h.z,.021,.074,edge);
+ }
+ const parts=[];
+ for(const h of hinges){
+  const start=p.length,side=h.sign;
+  // Inner tile rows outline a rounded shoulder above a straight gold stile.
+  const leaf=[[.014,.053],[.939,.053],[.949,.45],[.958,.78],
+    [.999,1.024],[1.002,1.212],[.974,1.368],[.908,1.516],
+    [.809,1.650],[.680,1.755],[.541,1.810],[.400,1.766],
+    [.303,1.659],[.186,1.612],[.014,1.606]];
+  const reflect=shape=>shape.map(([x,y])=>[x*side,y]);
+  depth(reflect(leaf),-.046,.046,edge,0);
+  const inset=leaf.map(([x,y])=>[.47+(x-.47)*.933,.91+(y-.91)*.94]);
+  depth(reflect(inset),-.052,.052,forest,10);
+  const draw=(shape,a,b,rgb,kind=11)=>{
+   for(const s of [-1,1])depth(reflect(shape),Math.min(s*a,s*b),Math.max(s*a,s*b),rgb,kind);
+  };
+  // Framed bottom inset and center stile match the dark-and-olive source rails.
+  const rectangular=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  draw(rectangular(.043,.10,.898,.427),.047,.063,edge,9);
+  for(const [x,X] of [[.079,.382],[.482,.851]])
+   draw(rectangular(x,.146,X,.363),.059,.068,forest,10);
+  draw(rectangular(.392,.14,.452,.388),.061,.073,olive,11);
+  draw(rectangular(.018,.081,.088,1.613),.051,.075,olive,11);
+  draw(rectangular(.048,.427,.931,.486),.054,.073,limestone,11);
+  // The mirrored bright diagonal is a raised heraldic rib, not stained glass
+  // or a pasted sprite. A dark undercut and pale lip carry around the edges.
+  // Concave outline split strip-by-strip, so no fan triangle crosses the notch.
+  const ridgeT=[[.088,.652],[.261,.671],[.418,.794],[.572,.968],[.748,1.144],[.866,1.194]];
+  const ridgeB=[[.088,.553],[.184,.548],[.334,.601],[.489,.746],[.793,1.018],[.902,1.102]];
+  for(let j=0;j<ridgeT.length-1;j++){
+   const a=ridgeT[j],b=ridgeT[j+1],c0=ridgeB[j+1],d=ridgeB[j];
+   draw([a,b,c0,d],.052,.080,ivory);
+   const E=line(a,d,.22),F=line(b,c0,.22);
+   draw([a,b,F,E],.079,.084,highlight);
+  }
+  // Smaller dark-outlined blade above the main pale rib, matching the
+  // alternating olive and green islands inside the original emblem.
+  const upper=[[.129,.987],[.253,1.091],[.392,1.249],[.512,1.382],[.650,1.485],[.749,1.492]];
+  const lower=[[.113,.879],[.205,.970],[.340,1.110],[.458,1.257],[.604,1.390],[.744,1.439]];
+  for(let j=0;j<upper.length-1;j++){
+   const a=upper[j],b=upper[j+1],c0=lower[j+1],e=lower[j];
+   draw([a,b,c0,e],.051,.064,edge,9);
+   draw([line(a,e,.08),line(b,c0,.08),line(b,c0,.31),line(a,e,.31)],.063,.069,limestone,11);
+  }
+  // Loft the raised border from the same outline, keeping geometry for
+  // the rear view as well as the front. Move the whole leaf and rib together.
+  for(let j=3;j<leaf.length-1;j++){
+   const a=leaf[j],b=leaf[j+1],e=line(a,[.47,.91],.12),f=line(b,[.47,.91],.12);
+   draw([a,b,f,e],.043,.076,j%3?ivory:limestone);
+  }
+  // Pull rings seat toward the center. The pins and dark hinge keepers
+  // are deliberately modest; the relief remains the focal point.
+  for(const z of [-.083,.083]){
+   const x=.134*side;
+   bevelBox(x-.034,.464,.068,.097,z-.014,z+.014,.008,edge,olive,0);
+   for(let j=0;j<14;j++){
+    const at=(k,r)=>[x+r*Math.cos(k*Math.PI/7),.485+r*Math.sin(k*Math.PI/7)];
+    depth([at(j,.038),at(j+1,.038),at(j+1,.025),at(j,.025)],z-.020,z+.020,olive,0);
+   }
+  }
+  for(let j=start+2;j<p.length;j+=3)p[j]=Math.round((p[j]+h.z)*10000)/10000;
+  parts.push({start,end:p.length,...h});
+ }
+ return {p,c,surfaces,parts,clearance:U};
 }

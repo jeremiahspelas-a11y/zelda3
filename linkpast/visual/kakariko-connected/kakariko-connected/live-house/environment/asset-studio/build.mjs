@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {sanctuaryModel} from './threshold-kit.mjs';
+import {sanctuaryModel,palaceModel} from './threshold-kit.mjs';
 const r='kakariko-connected/live-house/environment/',src=r+'asset-studio/';
 const site='kakariko-reference/private-site/dist/connected-village/';
 const app=fs.readFileSync(site+'index.html','utf8');
@@ -592,6 +592,17 @@ const sanctuaryPalette=Object.fromEntries(Object.entries({
  assert(sampled,'Sanctuary color must come from the source: '+key);return [key,sampled];
 }));
 const sanctuary=sanctuaryModel(sanctuaryPalette);sanctuary.n=meshNormals(sanctuary.p);
+const palaceCrop=[1814,1568,1866,1600];
+const palacePixels=JSON.parse(execFileSync('python',['-c',
+ 'from PIL import Image; import sys,json; print(json.dumps(list(Image.open(sys.argv[1]).convert("RGB").crop(tuple(map(int,sys.argv[2:]))).getdata())))',
+ site+'world/overworld-light.png',...palaceCrop],{encoding:'utf8'}));
+const palacePalette=Object.fromEntries(Object.entries({
+ ivory:[231,214,198],limestone:[165,156,123],olive:[123,115,90],edge:[57,49,41],forest:[49,115,49],highlight:[255,255,247]
+}).map(([key,rgb])=>{
+ const sampled=palacePixels.find(p=>p.every((v,i)=>v===rgb[i]));
+ assert(sampled,'Palace color must come from the source: '+key);return [key,sampled];
+}));
+const palace=palaceModel(palacePalette);palace.n=meshNormals(palace.p);
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
 const tree=emit((v,put)=>kits.radialOakStudy(wide.radialOak,0,0,0,()=>0,put,'even',place.seed));
 const treeTrial=structuredClone(tree);
@@ -619,6 +630,9 @@ const B={
 B.sanctuary={name:'Sanctuary doors',ref:'Original Sanctuary façade · area 19, entrance 2',palette:Object.values(sanctuaryPalette),
  crop:sanctuaryCrop,at:[28.5,69],angle:44,hinge:{degrees:82},onlyStudy:true,base:sanctuary,trial:sanctuary,
  note:'Rose masonry, a gilded crest, five blue fanlight panes and paired inset timber doors use the original sprite colors. Both leaves swing on separate mirrored hinges. Their thickness, hinges and back detail are 3D reconstructions.'};
+B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, East and Tower entrances',palette:Object.values(palacePalette),
+ crop:palaceCrop,at:[26,32],angle:35,hinge:{degrees:84},onlyStudy:true,base:palace,trial:palace,
+ note:'The native animation leaves a remnant at each side before the doorway clears. This study interprets it as two inward-opening green leaves, with the raised pale heraldic ribs and carved stone surround kept in 3D.'};
 for(const k of ['small','large','pile']){
  const [x,z,w]=props.sources[k];
  const shared=fromModel(props.models[k]);

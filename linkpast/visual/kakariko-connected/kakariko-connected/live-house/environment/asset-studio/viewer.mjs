@@ -127,7 +127,7 @@ const woodMaterial=new T.ShaderMaterial({
   float g=wood(q);
   float dressed=step(5.5,part)*(1.-step(8.5,part)),glazed=step(6.5,part)*(1.-step(7.5,part));
   if(dressed>.5)g=.28*sin(p.x*91.+p.y*59.+sin(p.y*15.))+.21*sin(p.z*44.-p.x*36.+p.y*48.);
-  float hardware=max(1.-step(.5,part),step(8.5,part));
+  float hardware=max(1.-step(.5,part),step(8.5,part)*(1.-step(9.5,part))+step(10.5,part));
   float dark=1.-smoothstep(.026,.12,max(base.r,max(base.g,base.b)));
   base*=1.+g*mix(.26,.085,dressed)*(1.-hardware)*(1.-dark*.60);
   vec3 K=normalize(k), F=normalize(f), H=normalize(K+normalize(view));
@@ -135,6 +135,12 @@ const woodMaterial=new T.ShaderMaterial({
   float micro=sat(dot(N,H)+g*.044*(1.-hardware));
   float gloss=pow(micro,mix(23.,52.,hardware)+g*5.)*mix(.060,.20,max(hardware,dark*.42));
   if(part>4.5)gloss=pow(micro,mix(mix(23.,15.,dressed),62.,max(hardware,glazed))+g*5.)*mix(mix(.060,.028,dressed),.24,max(hardware,glazed));
+  if(part>9.5&&part<10.5){
+   // Painted green field: opaque pigment, tighter satin reflection, no wood striping.
+   float fleck=sin(p.x*114.+p.y*51.)*sin(p.y*139.-p.x*24.);
+   base=paint*(1.+.065*fleck);
+   gloss=pow(sat(dot(N,H)),36.)*.084;
+  }
   vec3 lit=base*(.53+diffuse)+vec3(1.,.89,.71)*gloss;
   gl_FragColor=vec4(lit,1.);
   #include <tonemapping_fragment>
@@ -143,8 +149,8 @@ const woodMaterial=new T.ShaderMaterial({
 });
 let cel=true,realistic=true;
 const hasCel=()=>active==='door'&&version==='trial';
-const sanctuaryFinish=()=>active==='sanctuary'&&version==='trial';
-const rearViews=()=>['door','sanctuary'].includes(active);
+const thresholdFinish=()=>['sanctuary','palace'].includes(active)&&version==='trial';
+const rearViews=()=>['door','sanctuary','palace'].includes(active);
 function setFinish(enabled,redraw=true){
  cel=enabled;
  $('doorFinish').textContent=cel?(realistic?'Realistic finish: on':'Cel finish: on'):'Original lighting';
@@ -206,7 +212,7 @@ function draw(){
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
   const pose=cams.includes(mode)?mode:'sprite';
-  $('proof').src='./'+active+'-'+version+(hasCel()&&cel?(realistic?'-wood':'-cel'):sanctuaryFinish()?'-wood':'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
+  $('proof').src='./'+active+'-'+version+(hasCel()&&cel?(realistic?'-wood':'-cel'):thresholdFinish()?'-wood':'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
  r.setSize(w,h,false);
@@ -222,7 +228,7 @@ function draw(){
    loadWood();
    woodMaterial.uniforms.slab.value.set(data.door.hinge.leafFace-data.door.hinge.z,data.door.hinge.leafBack-data.door.hinge.z);
   }
-  const finish=hasCel()&&cel?(realistic?(woodAtlas.image?woodMaterial:material):celMaterial):sanctuaryFinish()?woodMaterial:material;
+  const finish=hasCel()&&cel?(realistic?(woodAtlas.image?woodMaterial:material):celMaterial):thresholdFinish()?woodMaterial:material;
   if(mesh.material!==finish)mesh.traverse(o=>{if(o.isMesh)o.material=finish;});
   if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;
   for(const part of mesh.userData.parts??[])part.node.rotation.y=-doorAngle*part.sign;
@@ -279,7 +285,7 @@ async function show(id,v,keep=false){
       return j<m.frameWoodEnd?1:j>=m.movingStart&&j<m.panelFaceEnd?3:j>=m.movingStart&&j<m.panelWoodEnd?2:0;
      }),1));
     }
-    if(id==='sanctuary'){
+    if(Array.isArray(m.surfaces)){
      g.setAttribute('finishPosition',new T.Float32BufferAttribute(m.p.slice(start,end),3));
      g.setAttribute('trimWrap',new T.Float32BufferAttribute(new Float32Array(end-start),3));
      g.setAttribute('region',new T.Float32BufferAttribute(m.surfaces.slice(start/3,end/3),1));

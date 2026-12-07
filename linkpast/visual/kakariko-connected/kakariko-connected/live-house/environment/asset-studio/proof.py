@@ -1,6 +1,6 @@
 """Render review images from the same private triangle buffers as the viewer."""
 from pathlib import Path
-import math,json,sys
+import math,json,os,sys
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 
@@ -38,7 +38,7 @@ def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  offset=.014*np.sin(Y*5+X*4)+.009*np.sin(Y*12-X*9)+.055*np.exp(-7*np.hypot(kx*3.2,ky))*np.sin(np.arctan2(ky,kx)*2)
  b=(X+offset)*35+.24*np.sin(Y*23+X*18)
  grain=.46*np.sin(b*.77+.51*np.sin(X*22+Y*3))+.30*np.sin(6.283185*b)+.13*np.sin(6.283185*(b*2.7+.1*np.sin(Y*80)))
- metal=(region==0)|(region==9)
+ metal=(region==0)|(region==9)|(region==11)
  dressed=(region>=6)&(region<9);glazed=region==7
  grain[dressed]=(.28*np.sin(x*91+y*59+np.sin(y*15))+.21*np.sin(z*44-x*36+y*48))[dressed]
  dark=1-smooth(.026,.12,base.max(axis=1))
@@ -53,6 +53,9 @@ def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  gloss=micro**(23+29*metal+grain*5)*(.060+.14*np.maximum(metal,dark*.42))
  newer=region>=5
  gloss[newer]=(micro**(np.where(metal|glazed,62,np.where(dressed,15,23))+grain*5)*np.where(metal|glazed,.24,np.where(dressed,.028,.060)))[newer]
+ painted=region==10
+ base[painted]=(paint*(1+.065*np.sin(x*114+y*51)*np.sin(y*139-x*24))[:,None])[painted]
+ gloss[painted]=(sat(face@H)**36*.084)[painted]
  lit=base*(.53+diffuse)[:,None]+np.array([1.,.89,.71])*gloss[:,None]
  return np.where(lit<=.0031308,lit*12.92,1.055*np.maximum(lit,0)**(1/2.4)-.055)*255
 
@@ -132,17 +135,18 @@ board=Image.new('RGB',(792,936),'#17251f');d=ImageDraw.Draw(board)
 font=ImageFont.truetype('DejaVuSans.ttf',18)
 for x,t in [(15,'Sprite only'),(214,'Existing model'),(414,'New studio study'),(612,'Study from side')]:d.text((x,12),t,fill='#fff3d7',font=font)
 for count,(id,obj) in enumerate(study.items()):
+ if os.getenv('STUDIO_PROOF_ONLY') and id!=os.environ['STUDIO_PROOF_ONLY']:continue
  obj.update(json.loads((out/f'{id}-geometry.json').read_text()))
  sprite=source_image.crop(obj['crop'])
  sprite.save(out/f'{id}.png',optimize=True)
  boxes={'sprite':(math.radians(obj['angle']),0),'front':(.04,0),'side':(.06,math.pi/2),'top':(1.566,0),'orbit':(.49,.62)}
- if id in ('door','sanctuary'):boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
+ if id in ('door','sanctuary','palace'):boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
  for version in ('base','trial'):
   if version not in obj:continue
   for tag,view in boxes.items():
    render=draw(obj[version],*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
-   if id=='sanctuary' and version=='trial':
+   if id in ('sanctuary','palace') and version=='trial':
     m=obj[version]
     draw(m,*view,Sx=560,wood=True).save(out/f'{id}-trial-wood-{tag}.png',optimize=True)
     p=np.asarray(m['p']).reshape(-1,3).copy();n=np.asarray(m['n']).reshape(-1,3).copy()
@@ -188,7 +192,7 @@ for count,(id,obj) in enumerate(study.items()):
    f=Image.open(out/f'{id}-{v}-{p}.png')
    board.paste(f.resize((181,181),Image.Resampling.LANCZOS),(x,y))
   d.text((18,y+186),obj['name'],fill='#e4eedf',font=font)
-board.save(out/'boards.png',optimize=True)
+if not os.getenv('STUDIO_PROOF_ONLY'):board.save(out/'boards.png',optimize=True)
 
 # Isolate the door in one review sheet: compare the source, the matching
 # tilt, the turned frame, and the side in a phone-readable 2x2 layout.
@@ -210,7 +214,7 @@ if (out/'door-trial-side.png').exists():
 
 # Curated door-family reference cards, from the same private overworld.
 for name,box in {
- 'palace':(1805,1563,1858,1608),
+ 'palace':(1814,1568,1866,1600),
  'watergate':(1884,3758,1939,3833),
  'hera':(2269,88,2323,143),
  'eastern':(3902,1548,3957,1609),

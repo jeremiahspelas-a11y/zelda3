@@ -22,7 +22,8 @@ hidden barriers and story changes need a separate audit.
 The Sanctuary study uses five source-blue glass panes, pink dressed masonry,
 and two separately pivoted oak leaves with symmetric hinges. Source colors,
 full sweep clearance, touch-view fallback renders and the original cottage
-finish are checked. The actual village game and its collision remain untouched.
+finish are checked. The Castle exterior has one identical closed stamp across all four Palace exits.
+`palace-evidence.py --source <checkout> --rom <local verified ROM> --atlas <private overworld image> --out <private output>` checks all four stamps and rooms, then decodes the two original Castle opening updates into a proof sheet. It also emits the four measured anchors as data for later integration, not current collision. The center clears first in the original two-step animation; inward swing is the 3D interpretation and is checked against the curved opening from 0 to 84 degrees. The green is treated as opaque painted pigment and the light diagonals are raised geometry. The actual village game and its collision remain untouched.
 
 ## Upgrade gate
 Pick the exact source stamp. Mark the ground contact on the sprite and orient the current model to match. Compare the original projection, side view and top view. Height and placement are separate. Keep consistent palette, pivots and shared asset names. Check the walking/collision impact only in a private test branch after visual approval. Do not replace working world models from the studio.
