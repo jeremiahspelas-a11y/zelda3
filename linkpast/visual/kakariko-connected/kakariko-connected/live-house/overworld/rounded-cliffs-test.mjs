@@ -1,7 +1,13 @@
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const site=process.argv[2],src=fs.readFileSync(site+'/index.html','utf8');
+if(src.includes('const LAYERED_CLIFF_COURSES=')){
+ execFileSync(process.execPath,[fileURLToPath(new URL('./layered-cliffs-test.mjs',import.meta.url)),site],{stdio:'inherit'});
+ process.exit(0);
+}
 const bytes=new Uint8Array(fs.readFileSync(site+'/world/light-field.bin'));
 const {w,hill,geo,build}=vm.runInNewContext(src.slice(src.indexOf('const WIDE_LIGHT='),src.indexOf('const conn=(()=>{'))+
   '\n({w:makeWideLight(WIDE_LIGHT,bytes),hill:LINK_HILL_CLIFF,geo:CLIFF_FACE_COURSES,build:makeLinkSouthMesa})',{bytes});

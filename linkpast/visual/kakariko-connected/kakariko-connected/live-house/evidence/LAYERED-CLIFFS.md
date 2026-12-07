@@ -1,0 +1,6 @@
+# 3D cliff layers and rolled crests
+The six modeled cliff formations now have separately clipped toe and crest contours. Each successive rock course sits farther inward; none flares back out. Smaller shadow seams separate the upper edges of the rock courses. Across the final three bands the crest rolls toward horizontal instead of ending in a right angle. Link’s shorter starting hill uses the same system with a shallower inset. Inward angles and the original run-in preserve the two surveyed notches and house floor.
+
+The ROM sprite remains a placement and palette reference. The entire modeled cap now uses procedural grass/earth materials and the cliff profile is geometry. Neither uses the map as a decal in normal play. Unmodeled territory and explicit original-map review remain as before. The lower shoreline and upper land terminate separately against the new wall; they are not stacked, and the pool around the island stays at its native level.
+
+The verification tests use the emitted terrain and confirm strictly inset courses, closed contours without self-intersections, upward-facing curved shoulders, independent top materials, and a full round trip between Link's house yard and the road.
