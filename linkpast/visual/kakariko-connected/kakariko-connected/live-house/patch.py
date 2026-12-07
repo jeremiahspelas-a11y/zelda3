@@ -158,13 +158,14 @@ from overworld.recessed_mounds_patch import apply as recessed_mounds
 from overworld.layered_cliffs_patch import apply as layered_cliffs
 from overworld.yard_strata_patch import apply as yard_strata
 from overworld.yard_fidelity_patch import apply as yard_fidelity
+from overworld.link_house_door_patch import apply as link_house_door
 from overworld.ledge_rocks_patch import apply as fit_ledge_rocks
 from overworld.link_hill_contact_patch import apply as hill_contact
 from overworld.yard_geometry_only_patch import apply as yard_geometry_only
 from overworld.yard_approach_patch import apply as yard_approach
 from overworld.yard_one_way_drop_patch import apply as yard_one_way_drop
 s=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))))))))))
-s=yard_fidelity(yard_strata(s))
+s=link_house_door(yard_fidelity(yard_strata(s)))
 actor.write_text(moving_sword_actor(actor.read_text()))
 out.write_text(s)
 print('Patched',out)
