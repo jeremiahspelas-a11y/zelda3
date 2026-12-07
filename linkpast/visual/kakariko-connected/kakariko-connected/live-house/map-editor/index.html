@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light World Map Editor</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+<header><p class="eyebrow">PRIVATE KAKARIKO WORKBENCH</p><h1>Light World Map Editor</h1>
+<p>Try new layouts on the original map. Drafts don’t change the playable world.</p></header>
+<section class="location" aria-label="Map navigation">
+ <label for="screen">Map screen</label><select id="screen" disabled><option>Loading screens…</option></select>
+ <div class="directions" aria-label="Adjacent screens"><button id="west" title="West" aria-label="West">←</button><button id="north" title="North" aria-label="North">↑</button><button id="south" title="South" aria-label="South">↓</button><button id="east" title="East" aria-label="East">→</button></div>
+ <a id="play" href="../?play=light-world&amp;screen=27">Inspect this screen in the game</a>
+</section>
+<div class="palette" aria-label="Modular asset palette">
+ <label for="asset">Modular piece</label><select id="asset" disabled><option>Loading kit…</option></select>
+ <p class="kit"><a id="studio" href="../asset-studio/gallery.html">Inspect selected piece in 3D</a></p>
+</div>
+<div class="bench">
+<section class="map" aria-label="Editable map">
+ <div class="layers" aria-label="Map layers">
+  <label><input type="checkbox" id="sprites" checked> Sprites</label><label><input type="checkbox" id="collision"> Collision</label>
+  <label><input type="checkbox" id="grid"> Grid</label>
+ </div>
+ <canvas id="map" width="512" height="512" aria-label="Top-down screen. Tap to select or use the world coordinates below." aria-describedby="modeHint"></canvas>
+ <p id="modeHint" class="hint">Choose a piece, tap open ground, then tap <strong>Place here</strong>.</p>
+ <p id="validation" class="notice" aria-live="polite">Loading original atlas and collision data…</p>
+ <div class="buttons"><button id="place" class="primary" disabled>Place here</button><button id="cancel" hidden>Cancel move</button></div>
+ <p class="legend"><span class="dot gold"></span> Draft footprint <span class="dot pink"></span> Collision overlay <span class="dot white"></span> Ground pivot</p>
+</section>
+<section class="controls" aria-label="Placement controls">
+ <h2>Ground pivot</h2>
+ <div class="coords">
+  <label for="x">World X<input id="x" type="number" step=".5" inputmode="decimal"></label>
+  <label for="z">World Z<input id="z" type="number" step=".5" inputmode="decimal"></label>
+  <label for="rotation">Facing<select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+ </div>
+ <p class="hint">Pivots snap to half-unit cell centers. Height follows terrain at build time.</p>
+ <section class="drafts" aria-label="Draft pieces">
+ <h2>Draft pieces <output id="count">0</output></h2>
+ <label for="pieces">Pieces on this screen</label>
+ <select id="pieces"><option value="">No piece selected</option></select>
+ <div class="buttons"><button id="move" disabled>Move selected</button><button id="remove" disabled>Delete selected</button></div>
+ </section>
+</section></div>
+<section class="handoff" aria-label="Draft handoff">
+ <h2>Save or hand off a draft</h2><p class="hint">Drafts save in this browser. Export the JSON to pass it back for review and a separate build.</p>
+ <div class="buttons"><button id="export" disabled>Export draft</button><label class="import" for="import">Open draft</label><input id="import" type="file" accept=".json,application/json"></div>
+ <p id="status" class="notice" role="status"></p><p id="loaded" hidden></p>
+ <details id="confirmBox" hidden open><summary>Replace the draft in this browser?</summary><p>You can export your current draft first.</p><div class="buttons"><button id="confirm">Replace draft</button><button id="keep">Keep current</button></div></details>
+ <p class="hint">Collision is a check of the original footprint. Playable routes, terrain height, and door fit still need review.</p>
+</section>
+</main>
+<script type="module" src="./editor.mjs"></script>
+</body>
+</html>

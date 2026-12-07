@@ -35,6 +35,7 @@ node kakariko-connected/live-house/overworld/east-expansion-test.mjs
 node kakariko-connected/live-house/overworld/east-routes-test.mjs
 node kakariko-connected/live-house/underlay/test.mjs
 node kakariko-connected/live-house/underlay/terrain-test.mjs
+node kakariko-connected/live-house/map-editor/test.mjs
 node --test kakariko-connected/live-house/rom_music/test.mjs
 node kakariko-connected/live-house/combat/test.mjs
 node young-link-import/web/equipment-test.mjs

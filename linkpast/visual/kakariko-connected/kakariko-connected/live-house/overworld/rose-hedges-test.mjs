@@ -71,8 +71,20 @@ for(const id of [27,28,36])field.mesh(field.segments[id],(q,n,c,k)=>{
  if(k===8||k===0)faces.push(q);
  assert(q.flat().every(Number.isFinite));
 });
+const spray=vm.runInNewContext(source+
+ '\n[...makeRoseHedges(meta.roseHedges,-32,-128,()=>0).blooms.values()];',{meta,bytes});
+const flowers=spray.flat();
+assert(flowers.length>=650&&flowers.length<1000,'visible cover without repeating a row');
+assert(new Set(spray.map(row=>row.length)).size>=8,'density changes in loose clumps');
+const axial=new Set(flowers.map(p=>Math.round(((p.x+32)*2%1)*100)));
+const along=new Set(flowers.map(p=>Math.round(((p.z+128)*2%1)*100)));
+assert(axial.size>80&&along.size>80,'no shared lattice rows');
+for(let i=0;i<flowers.length;i++)for(let j=0;j<i;j++){
+ const a=flowers[i],b=flowers[j];
+ assert(Math.hypot(a.x-b.x,a.z-b.z)+1e-8>=(a.sep+b.sep)*.5,'bloom fit is shared across cell boundaries');
+}
 assert.equal(wallArtifacts,0,'none of the 188 source cells emits an old generic collider wall');
 assert.equal(flowerPalette.size,3);
 for(const tone of ['189,90,90','222,132,148','255,214,214'])assert(flowerPalette.has(tone));
 assert(faces.length>10000&&faces.length<50000,'leaf and rose detail budget: '+faces.length);
-console.log({roseCells:keys.length,matchedPink:keys.filter(i=>bytes[P*5+i]===6).length,leafAndRosePatches:faces.length,openOriginalGap:true,oldOutlineWalls:wallArtifacts});
+console.log({roseCells:keys.length,matchedPink:keys.filter(i=>bytes[P*5+i]===6).length,leafAndRosePatches:faces.length,flowers:flowers.length,openOriginalGap:true,oldOutlineWalls:wallArtifacts});

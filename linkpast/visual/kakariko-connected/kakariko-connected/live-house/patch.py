@@ -114,5 +114,7 @@ from environment.approved_asset_patch import apply as shared_assets
 s=shared_assets(s)
 from play.follow_camera_patch import apply as close_camera
 s=close_camera(s)
+from map_editor_patch import install as install_editor
+s=install_editor(s,out)
 out.write_text(s)
 print('Patched',out)

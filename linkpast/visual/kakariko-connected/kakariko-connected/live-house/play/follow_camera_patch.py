@@ -12,7 +12,7 @@ function activeFollow(){return followPreset(conn.indoors(),classicFollow);}
 function updateGroundCamera(){""")
     start=s.index("   const boom=3.25;let radius=boom;")
     end=s.index("\n }else if(cameraMode==='fps')eye=",start)
-    s=s[:start]+"   eye=followEye(walker,y,b.back,activeFollow(),release,conn.outdoorCam);"+s[end:]
+    s=s[:start]+"   eye=followEye(walker,y,b.back,activeFollow(),release,conn.outdoorCam,b.right);"+s[end:]
     one("pitch=mode==='third'?-.31:0;updateGroundCamera();", "pitch=mode==='third'?activeFollow().pitch:0;updateGroundCamera();")
     one("yaw=linkYaw-Math.PI;pitch=-.31;updateGroundCamera();", "yaw=linkYaw-Math.PI;pitch=activeFollow().pitch;updateGroundCamera();")
     one("pitch=s?.type==='room'?-.46:-.31;", "pitch=s?.type==='room'?-.46:activeFollow().pitch;")

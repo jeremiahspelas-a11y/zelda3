@@ -12,8 +12,11 @@ assert.equal(followPreset(true),classic,'rooms preserve their existing boom and 
 const eye=style=>followEye(w,w.y,axis(style.pitch),style,0,()=>false);
 const a=eye(tight),b=eye(classic);
 assert(b.z-a.z>.40&&b.z-a.z<.65,'new eye is modestly closer');
-assert(b.y-a.y>.45&&b.y-a.y<.60,'new eye is lower, not merely angled upward');
+assert(b.y-a.y>.59&&b.y-a.y<.72,'new eye is lower, not merely angled upward');
 assert(tight.pitch>classic.pitch&&tight.pitch<0);
+assert(Math.abs(a.x-w.x-.18)<1e-8&&b.x===w.x);
+const side=followEye(w,w.y,axis(tight.pitch),tight,0,(x)=>x>w.x+.10);
+assert(side.x<a.x&&side.z<a.z,'wall shoulder probe pulls toward Link, not through the wall');
 // Use the actual perspective projection on a tall phone viewport. The
 // top and feet should stay in-frame with useful space in front of Link.
 function portrait(style,y) {
@@ -23,7 +26,7 @@ function portrait(style,y) {
  return screen;
 }
 const size=style=>portrait(style,.945)-portrait(style,0);
-assert(size(tight)>size(classic)*1.18&&size(tight)<size(classic)*1.29);
+assert(size(tight)>size(classic)*1.18&&size(tight)<size(classic)*1.32);
 assert(portrait(tight,.945)<.50&&portrait(tight,0)>-.65);
 const inspect=(release)=>followEye(w,w.y,axis(tight.pitch),tight,release,(_x,z)=>z>w.z+1.20);
 assert(inspect(0).z<w.z+1.20,'camera stops before a wall');

@@ -107,6 +107,34 @@ function makeRoseHedges(keys,X,Z,ground){
  const rose=[ [189,90,90], [222,132,148], [255,214,214] ].map(rgb=>rgb.map(c=>c/255));
  const greens=[[.18,.30,.155],[.239,.37,.171],[.292,.446,.205],[.355,.468,.233]];
  const random=(id,s)=>{const n=Math.imul((id+Math.imul(s+1,0x9e3779b9))^0x45d9f3b,0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
+ // Thin jittered samples with a world-space density field and continuous
+ // minimum separation. Pink gathers in loose sprays, not per-tile rows.
+ const blooms=new Map(), flowerBins=new Map(),bin=.14;
+ const fullness=(x,z)=>
+  (Math.sin(x*3.3+z*1.61+.64*Math.cos(z*2.7))+
+   .55*Math.cos(z*4.8-x*2.55)+.35*Math.sin(x*9.2+z*1.4))/1.9;
+ for(const id of [...owned].sort((a,b)=>a-b)){
+  const x0=X+unit*(id%N),z0=Z+unit*Math.floor(id/N),layout=[];
+  for(let k=0;k<15;k++){
+   const x=x0+unit*random(id,k*9+95),z=z0+unit*random(id,k*9+96);
+   const patch=fullness(x,z),probability=.44+.20*patch;
+   if(random(id,k*9+99)>probability)continue;
+   const y=top(x,z),d=rim(x,z);
+   if(y===null||d<.137)continue;
+   const R=Math.min(.143,d-edge-.014)*(.65+.28*random(id,k*9+98)+.07*patch);
+   if(R<.04)continue;
+   const i=Math.floor(x/bin),j=Math.floor(z/bin),sep=.095-.023*patch;
+   let near=false;
+   for(let a=-1;a<=1&&!near;a++)for(let b=-1;b<=1&&!near;b++)
+    near=(flowerBins.get((i+a)+','+(j+b))??[]).some(q=>Math.hypot(q.x-x,q.z-z)<(sep+q.sep)*.5);
+   if(near)continue;
+   const f={x,y,z,R,k,sep,a:6.2831853*random(id,k*9+97)};
+   const key=i+','+j;
+   if(!flowerBins.has(key))flowerBins.set(key,[]);
+   flowerBins.get(key).push(f);layout.push(f);
+  }
+  blooms.set(id,layout);
+ }
  function draw(s,emit){
   const tri=(a,b,c,col,mat)=>emit([a,b,c,c],norm(cross(a,b,c)),col,mat);
   const quad=(a,b,c,d,col,mat)=>emit([a,b,c,d],norm(cross(a,b,c)),col,mat);
@@ -126,15 +154,7 @@ function makeRoseHedges(keys,X,Z,ground){
     const c=greens[1+k%3];
     tri(A,B,E,c,8);tri(B,C,E,c,8);tri(C,D,E,c.map(t=>t*.87),8);tri(D,A,E,c.map(t=>t*.87),8);
    }
-   for(let k=0;k<6;k++){
-    // Stagger the pink bloom centers. A deep cluster of smaller outer
-    // flowers plus layered petal shells prevents the old peg silhouette.
-    const x=x0+(k%2?.365:.13)+.078*(random(id,k*7+95)-.5);
-    const z=z0+.083+.164*Math.floor(k/2)+.075*(random(id,k*7+96)-.5);
-    const y=top(x,z),d=rim(x,z);
-    if(y===null||d<.14)continue;
-    const R=Math.min(.125,d-edge-.014)*(.76+.24*random(id,k*7+98)),a=6.2831853*random(id,k*7+97);
-    if(R<.039)continue;
+   for(const {x,y,z,R,k,a} of blooms.get(id)){
     const pitch=Math.max(-.45,Math.min(.45,((top(x+.045,z)??y)-(top(x-.045,z)??y))*5));
     const roll=Math.max(-.45,Math.min(.45,((top(x,z+.045)??y)-(top(x,z-.045)??y))*5));
     const p=(a,r,h)=>[x+Math.cos(a)*r,y+h+Math.cos(a)*r*pitch+Math.sin(a)*r*roll,z+Math.sin(a)*r];
@@ -152,5 +172,5 @@ function makeRoseHedges(keys,X,Z,ground){
    }
   }
  }
- return {has, owned, top, hit, draw};
+ return {has, owned, top, hit, draw, blooms};
 }
