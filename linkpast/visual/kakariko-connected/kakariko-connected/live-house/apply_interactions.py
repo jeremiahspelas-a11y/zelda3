@@ -8,6 +8,7 @@ from prop_interaction_patch import apply as apply_props,apply_actor
 from rom_drop_patch import apply as apply_drops
 from play.world_culling_patch import apply as apply_culling
 from combat.moving_sword_patch import apply as move_sword,actor as move_sword_actor
+from overworld.yard_one_way_drop_patch import apply as yard_one_way_drop
 from overworld.yard_approach_patch import apply as yard_approach
 from overworld.yard_geometry_only_patch import apply as yard_geometry_only
 from overworld.link_hill_contact_patch import apply as hill_contact
@@ -28,7 +29,7 @@ def apply(site,rom):
     html=site/'index.html'
     actor=site/'young/actor.js'
     after=apply_culling(apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom)))
-    after=yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(round_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(move_sword(polish_motion(apply_shore(after,site/'world')))))))))))))
+    after=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(round_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(move_sword(polish_motion(apply_shore(after,site/'world'))))))))))))))
     new_actor=move_sword_actor(polish_actor(apply_sword_actor(apply_actor(actor.read_text()))))
     if after!=html.read_text():html.write_text(after)
     if new_actor!=actor.read_text():actor.write_text(new_actor)

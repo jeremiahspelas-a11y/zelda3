@@ -34,11 +34,11 @@ const blocked=straight(before,before.spawn,0,.042);
 assert.equal(blocked.reason,'Native wall, bank or blocked edge');
 assert(blocked.z>53.2&&blocked.z<53.55,'Reproduce the early stop from the real spawn');
 const touch=straight(after,after.spawn,0,.042);
-assert.equal(touch.reason,'Hill edge');
+assert(['Hill edge','Hold toward the edge to drop'].includes(touch.reason));
 assert(touch.z>55.54&&touch.z<55.64,'Only the visible cliff and player radius should stop the approach');
 for(const x of [106.35,106.75,107.4,108.35]){
  const z=51.15,q=straight(after,{x,z,y:after.w.height(x,z)},0,.045);
- assert.equal(q.reason,'Hill edge');assert(q.z>55.52&&q.z<55.66);
+ assert(['Hill edge','Hold toward the edge to drop'].includes(q.reason));assert(q.z>55.52&&q.z<55.66);
 }
 const toe=straight(after,{x:108,z:56.85,y:after.w.height(108,56.85)},0,-.042);
 assert.equal(toe.reason,'Hill edge');assert(toe.z>56.14&&toe.z<56.25);

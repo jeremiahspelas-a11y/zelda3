@@ -31,7 +31,7 @@ for(const {w,rocks} of alternate){
  }
  const p={x:107.1,z:54.65,y:w.height(107.1,54.65)};
  const edge=w.step(p,0,2.2),expected=native.w.step(p,0,2.2);
- assert.equal(edge.reason,'Hill edge');assert(Math.abs(edge.z-expected.z)<1e-7);
+ assert(['Hill edge','Hold toward the edge to drop'].includes(edge.reason));assert(Math.abs(edge.z-expected.z)<1e-7);
  for(const [i,rec] of rocks.entries()){
   const p=w.propPoint(rec),q=native.w.propPoint(native.rocks[i]);
   assert.equal(p.x,q.x);assert.equal(p.z,q.z);

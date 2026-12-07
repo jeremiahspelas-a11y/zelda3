@@ -26,7 +26,7 @@ function rim(shape,x){return Math.max(...shape.flatMap(([u,v],i)=>{
 const top=rim(model.upper,x),bottom=rim(model.lower,x);
 const fromAbove=w.step(start(x,54.65),0,2.2);
 const fromBelow=w.step(start(x,56.9),0,-2.0);
-assert.equal(fromAbove.reason,'Hill edge');
+assert(['Hill edge','Hold toward the edge to drop'].includes(fromAbove.reason));
 assert.equal(fromBelow.reason,'Hill edge');
 assert(top-fromAbove.z>=.135&&top-fromAbove.z<=.23,JSON.stringify({top,fromAbove}));
 assert(fromBelow.z-bottom>=.135&&fromBelow.z-bottom<=.23,JSON.stringify({bottom,fromBelow}));
