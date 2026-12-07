@@ -97,7 +97,7 @@ try{
  }
  events.length=strikeProfiles.length=0;
  assert(actor.action('slashRight'));assert(!actor.action('slashLeft'),'cannot interrupt the active blade arc');
- assert.equal(actor.actionPace,0);advance(.37);assert(actor.swordCanLink,'recovery provides a legitimate link window');
+ assert(actor.actionPace>0&&actor.actionPace<1);advance(.37);assert(actor.swordCanLink,'recovery provides a legitimate link window');
  assert(actor.action('slashLeft'));advance(.7);
  assert.deepEqual(strikeProfiles.map(p=>p.key),['slashRight','slashLeft']);
  assert(actor.chargeSword());assert.match(advance(.15).clip,/power_kiru_start$/);
