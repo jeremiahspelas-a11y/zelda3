@@ -2,8 +2,8 @@
 // not the inflated footprint of the projected top or painted wall.
 const LINK_HOME_FURNISHINGS=[
  ['bed', [308,347,351,396]], ['pot',[295,349,310,357]], ['pot',[295,365,310,373]], ['pot',[295,381,310,389]],
- ['table',[410,381,455,413]], ['stool',[424,366,440,377]], ['stool',[424,414,440,427]],
- ['table',[312,430,340,450]], ['chest',[448,432,465,444]],
+ ['table',[410,381,455,413],'DD-Table / Rock [4-way]'], ['stool',[424,366,440,377]], ['stool',[424,414,440,427]],
+ ['table',[312,430,340,450],'123-Table'], ['chest',[448,432,465,444],'F99-Chest'],
  ['shelf',[363,320,407,331]], ['hearth',[426,320,453,345]]
 ];
 // Inner edge of the sprite skirting, not the outside of the full crop.
@@ -18,7 +18,7 @@ function linkHomePlan(p){
  const unitX=(R-L)/(u1-u0),unitZ=(F-N)/(v1-v0);
  const sx=224/(u1-u0),sz=176/(v1-v0),sy=Math.sqrt(sx*sz);
  const old=(u,v)=>[L+(u-272)/224*(R-L),N+(v-320)/176*(F-N)];
- const sources=LINK_HOME_FURNISHINGS.map(([kind,[u,v,U,V]])=>{
+ const sources=LINK_HOME_FURNISHINGS.map(([kind,[u,v,U,V],sprite])=>{
   const wall=kind==='shelf'||kind==='hearth',l=L+(u-u0)*unitX,r=L+(U-u0)*unitX;
   const n=wall?N:N+(v-v0)*unitZ,f=n+(V-v)*unitZ;
   const [a,b]=old(u,v),[c,d]=old(U,V);
@@ -26,7 +26,7 @@ function linkHomePlan(p){
   // use the geometric mean, as a single sprite cannot define real height.
   const vertical=kind==='hearth'?Math.min(sy,1.80/1.75):kind==='shelf'?Math.min(sy,1.80/1.46):sy;
   const contactEnd=kind==='hearth'?N+.17:wall?Math.max(f,n+.322*sz):f;
-  return {kind,l,n,r,f,contactEnd,shape:{l:a,n:b,r:c,f:d},sx,sz,sy:vertical};
+  return {kind,sprite,l,n,r,f,contactEnd,shape:{l:a,n:b,r:c,f:d},sx,sz,sy:vertical};
  });
  const plan={L,R,N,F,sources,unitX,unitZ};linkHomePlans.set(p,plan);return plan;
 }
@@ -102,7 +102,10 @@ function linkHomeFurniture(p){
  for(const placement of sources){
   const {kind,shape:{l,n,r,f},sx,sz,sy}=placement;
   const start=v.length/10,x=(l+r)/2,z=(n+f)/2,width=r-l,depth=f-n;
-  if(kind==='table'||kind==='stool'){
+  if(kind==='table'||kind==='chest')linkHomeFinishFurniture(kind,{
+   l,n,r,f,x,z,width,depth,y,block,quad,tri,lathe,tableLegs,shade,oak,dark,light,mapGold,cream,linen,copper,sandstone,stone,ash,gold,iron,sprite:placement.sprite
+  });
+  if(kind==='stool'){
    const stool=kind==='stool',h=stool?.36:.67;
    tableLegs(l,r,n,f,y+h,stool?.07:.095);
    block(l+.055,r-.055,n+.047,f-.047,y+h-.14,y+h-.04,dark);
@@ -140,19 +143,6 @@ function linkHomeFurniture(p){
    lathe(x,z,y,[[0,rho*.56],[.03,rho*.70],[.12,rho],[.18,rho*.82],[.22,rho*.61],[.25,rho*.71],[.25,rho*.48],[.20,rho*.45],[.19,0]],rgb(123,74,74));
    lathe(x,z,y,[[.207,rho*.67],[.217,rho*.75],[.231,rho*.75]],rgb(214,173,49));
   }
-  if(kind==='chest'){
-   block(l,r,n,f,y,y+.31,dark);
-   block(l+.015,r-.015,n+.013,f+.009,y+.055,y+.285,rgb(132,66,66));
-   for(let i=0;i<7;i++){
-    const a=n+i*depth/7,b=n+(i+1)*depth/7;
-    const mid=(i+.50)/7,h=.34+.12*Math.sin(mid*Math.PI);
-    block(l-.01,r+.01,a,b+.002,y+.285,y+h,shade(copper,.91+(i%2)*.15));
-    for(const x of [l+.052,r-.052])block(x-.020,x+.020,a,b+.002,y+h-.008,y+h+.008,iron,0,.005);
-   }
-   for(const x of [l+.052,r-.052])block(x-.020,x+.020,f-.015,f+.015,y+.025,y+.40,iron,0,.008);
-   block((l+r)*.5-.041,(l+r)*.5+.041,f-.01,f+.026,y+.22,y+.315,gold,0,.008);
-   block((l+r)*.5-.010,(l+r)*.5+.010,f+.026,f+.030,y+.239,y+.27,ash,0,.003);
-  }
   if(kind==='shelf'){
    const back=N+.045,face=N+.295;
    block(l,r,back,back+.05,y+.74,y+1.46,dark);
@@ -182,13 +172,33 @@ function linkHomeFurniture(p){
    block(L-.047,R+.047,rear,inner+.065,lintel-.065,lintel+.045,stone,0,.026);
    // Firebox reads clearly on the room side: rose-masonry pilasters and
    // a coursed veneer continue up the chimney breast above the mantle.
-   for(let j=0;j<8;j++){
-    const b=lintel+.048+j*.133,t=b+.129;
-    const a=L+(j>3?.035:0),e=R-(j>3?.035:0),mid=a+(e-a)*(j%2?.37:.62);
-    block(a,e,inner-.024,inner+.044,b-.007,t+.006,shade(ash,1.12),0,.007);
-    for(const [p,q] of [[a,mid-.004],[mid+.004,e]])
-     block(p,q,inner+.039,inner+.083,b,t,shade(brick,.93+((j+p*3)%3)*.14),0,.014);
+   const sill=lintel+.048;
+   // Follow the actual curve of the roof soffit at the breast, then return
+   // the top masonry into the exterior stack. The backing is real volume.
+   function chimneyRoofY(x,z){
+    const d=p.front-p.back,w=p.x1-p.x0;
+    const u=Math.max(0,Math.min(1,(x-p.x0)/(w*.17),(p.x1-x)/(w*.17),(z-p.back)/(d*.26),(p.front-z)/(d*.26)));
+    const g=i=>.83*i/9+.17*(i/9)**2;
+    let i=0;while(i<8&&g(i+1)<u)i++;
+    const r=j=>1.53*Math.sin(j/9*Math.PI*.48);
+    return p.y+2.03-.13+r(i)+(r(i+1)-r(i))*(u-g(i))/(g(i+1)-g(i));
    }
+   const faceZ=inner+.083,rearZ=inner-.024,a=L+.035,e=R-.035;
+   const ceilingFloor=Math.min(chimneyRoofY(a,rearZ),chimneyRoofY(e,rearZ))-.012;
+   const courses=Math.ceil((ceilingFloor-sill)/.133);
+   for(let j=0;j<courses;j++){
+    const b=sill+(ceilingFloor-sill)*j/courses,t=sill+(ceilingFloor-sill)*(j+1)/courses-.004;
+    const l=L+(j>3?.035:0),r=R-(j>3?.035:0),mid=l+(r-l)*(j%2?.37:.62);
+    block(l,r,rearZ,inner+.044,b-.007,t+.006,shade(ash,1.12),0,.007);
+    for(const [p,q] of [[l,mid-.004],[mid+.004,r]])
+     block(p,q,inner+.039,faceZ,b,t,shade(brick,.93+((j+p*3)%3)*.14),0,.014);
+   }
+   const cap=(x,z)=>[x,chimneyRoofY(x,z)-.009,z];
+   const A=cap(a,rearZ),B=cap(e,rearZ),C=cap(e,faceZ),D=cap(a,faceZ);
+   quad([a,ceilingFloor-.013,faceZ],[e,ceilingFloor-.013,faceZ],C,D,brick,0);
+   quad([a,ceilingFloor-.013,rearZ],[a,ceilingFloor-.013,faceZ],D,A,shade(brick,.91),0);
+   quad([e,ceilingFloor-.013,faceZ],[e,ceilingFloor-.013,rearZ],B,C,shade(brick,.91),0);
+   quad(A,D,C,B,shade(brick,.94),0);
    block(L-.025,R+.025,inner-.02,inner+.077,lintel+.042,lintel+.108,sandstone,0,.019);
    const z=inner-.184,fireStart=v.length/10;
    // Split logs laid flat on the slab. Three dimensional flame tongues

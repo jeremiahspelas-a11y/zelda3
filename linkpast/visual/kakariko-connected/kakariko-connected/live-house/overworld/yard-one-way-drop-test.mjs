@@ -8,7 +8,11 @@ function runtime(html){
  const props=html.slice(html.indexOf('const ROM_PROP='),html.indexOf('\n}',html.indexOf('function romPropForArea'))+2);
  const field=slice('const WIDE_LIGHT=','const conn=(()=>{');
  const actorWalk=slice(' function walk(p,dx,dz){',' // Flight state lives on the same player.');
- const actualRoute=slice(' function wideBridge(x,z){','// Keep the scouting camera separate from Link');
+ const actualRoute=html.includes(' let roofCutaway=false,roofPitch=null;')?
+   slice(' function wideBridge(x,z){',' let roofCutaway=false,roofPitch=null;')+
+   'let cottageShells=null;const linkHomeDoor=typeof cottageDoorRegistry==="function"?cottageDoorRegistry(makeLinkHomeDoor()):makeLinkHomeDoor();'+
+   slice(' function exteriorCottages(){','// Keep the scouting camera separate from Link'):
+   slice(' function wideBridge(x,z){','// Keep the scouting camera separate from Link');
  const propsGuard=slice(' function cannotStepProp(p,dx,dz){',' function renderProps(gl');
  let now=0;
  const context={bytes,URLSearchParams,location:{search:''},Math,performance:{now:()=>now},clock:dt=>{now+=dt;}};

@@ -3,7 +3,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 
 def apply(s):
-    art=(HERE/'link_home_furnishings.js').read_text()
+    art=(HERE/'link_home_furniture_finish.js').read_text()+'\n'+(HERE/'link_home_furnishings.js').read_text()
     collision='''
 function linkHomeFloorBlocked(room,x,z,r){
  return linkHomePlan(room).sources.some(p=>
@@ -11,7 +11,8 @@ function linkHomeFloorBlocked(room,x,z,r){
 }
 '''
     if 'const LINK_HOME_FURNISHINGS=' in s:
-        a=s.index('// Hand-traced from the lit native room.')
+        begin="// Link's House (room 260): DD-Table" if 'function linkHomeFinishFurniture(' in s else '// Hand-traced from the lit native room.'
+        a=s.index(begin)
         b=s.index('function makeCottageShells(',a)
         return s[:a]+art+collision+s[b:]
     def one(a,b):

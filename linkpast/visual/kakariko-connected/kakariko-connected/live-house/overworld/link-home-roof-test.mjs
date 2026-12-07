@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const [site,dump]=process.argv.slice(2);
 const html=fs.readFileSync(site+'/index.html','utf8');
 const bytes=new Uint8Array(fs.readFileSync(site+'/world/light-field.bin'));
-const closure=html.slice(html.indexOf(' let roofCutaway=false,roofPitch=null;'),html.indexOf(' const linkHomeDoor=makeLinkHomeDoor();'));
+const closure=html.slice(html.indexOf(' let roofCutaway=false,roofPitch=null;'),html.indexOf(' const linkHomeDoor='));
 const code=html.slice(html.indexOf('const WIDE_LIGHT='),html.indexOf('const conn=(()=>{'));
 const game=vm.runInNewContext(code+
  'const w=makeWideLight(WIDE_LIGHT,bytes),room=makeCottageShells(SPRITE_BUILDINGS,COTTAGE_ROM,w.height).limits.find(p=>p.model.id==="link-home");'+
