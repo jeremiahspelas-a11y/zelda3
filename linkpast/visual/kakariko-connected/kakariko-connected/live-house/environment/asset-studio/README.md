@@ -37,3 +37,5 @@ Area 59 / entrance 78 leads to room 267. The event rewrites the exterior terrain
 
 ## Upgrade gate
 Pick the exact source stamp. Mark the ground contact on the sprite and orient the current model to match. Compare the original projection, side view and top view. Height and placement are separate. Keep consistent palette, pivots and shared asset names. Check the walking/collision impact only in a private test branch after visual approval. Do not replace working world models from the studio.
+
+The southern flight uses four equal stone risers from ground to platform. The first tread up from the ground is separate from the patterned approach landing; the highest tread meets the landing flush. Each rounded nosing is registered to the bright tread and green face measured in the sprite, with a darker vertical face below. The comparison includes a low camera angle so all four rises can be counted independently of the upper doorway treads.

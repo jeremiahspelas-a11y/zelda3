@@ -226,8 +226,20 @@ assert.deepEqual(wm.stairs.upper.map(k=>k.row),[3834,3837,3841]);
 assert.deepEqual(wm.stairs.lower.map(k=>k.row),[3888,3892,3896,3900]);
 for(const t of [wm.stairs.upper,wm.stairs.lower])for(let k=1;k<t.length;k++){
  assert(t[k].top<t[k-1].top&&t[k].z0>t[k-1].z0,'each tread rises toward the opening');
- assert(t[k].z0<t[k-1].z1,'adjacent stairs share geometry');
+ assert(t[k].z0<=t[k-1].z1,'adjacent stairs meet without an open gap');
 }
+const flight=wm.stairs.lower;
+assert.equal(flight.length,4);
+const sourceAngle=wm.fit.angle*Math.PI/180;
+for(const [i,t] of flight.entries()){
+ assert.equal(t.face,t.row+2);assert.equal(t.seam,t.row+3);
+ assert.equal(t.x1-t.x0,26/16);
+ assert(Math.abs(t.top-t.bottom-.06025)<1e-8,'four equal physical rises');
+ assert(Math.abs(wm.fit.origin[1]+wm.fit.ppu*(t.z1*Math.sin(sourceAngle)-t.top*Math.cos(sourceAngle))-t.face-.85)<1e-8,'nosing registers to the exact source band');
+ if(i){assert.equal(t.z0,flight[i-1].z1);assert(Math.abs(t.top-flight[i-1].bottom)<1e-8);}
+}
+assert(Math.abs(flight[0].top-wm.platform.top-.002)<1e-8,'top tread leads directly onto the platform');
+assert(Math.abs(flight.at(-1).bottom+.086)<1e-8,'fourth riser reaches the ground');
 const src=wm.sourceTrace;
 assert.deepEqual(src.rims,[[1888,1903],[1937,1952]]);
 assert.deepEqual(src.railBands,[3842,3850,3858,3866,3874]);

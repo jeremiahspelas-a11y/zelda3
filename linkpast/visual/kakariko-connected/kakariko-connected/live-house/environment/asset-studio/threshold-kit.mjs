@@ -596,17 +596,29 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   return {top,row,z0:z(row,top),z1:Math.max(z(rails?(i+1<upperRows.length?upperRows[i+1]+.13:3846.55):row+2.12,top),rails&&i===0?front+.07:-99)};
  });
  const lowerRows=rails?(trace?.lower??WATERGATE_STAIRS.lower):Array.from({length:4},(_,j)=>3887.8+j*3.89);
- const lower=lowerRows.map((row,i)=>{
+ let lower=lowerRows.map((row,i)=>{
   const top=(rails?.102:.052)-(rails?(.102+.086)/3:.046)*i;
   return {top,row,z0:z(row,top),z1:z(i===3?3903.5:rails?lowerRows[i+1]+.16:row+4.05,top)};
  });
+ const lowerGround=-.086;
+ if(rails&&trace?.lowerBands){
+  const step=(walkTop-lowerGround)/trace.lowerBands.length;
+  lower=trace.lowerBands.map((b,i)=>{
+   const top=walkTop-step*i, bottom=top-step;
+   // Place the rounded nosing on the green band traced from the source.
+   // Each next tread starts exactly against the previous riser.
+   return {...b,top,bottom,z1:z(b.face+.85,top),x0:x(b.left),x1:x(b.right)};
+  });
+  lower.forEach((t,i)=>t.z0=i?lower[i-1].z1:z(t.row-.72,walkTop));
+ }
  box(-half,-.08,2*half,.08+floor,back-.026,threshold-.38,shadow);
  stone(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
  for(const [j,{top,z0,z1}] of upper.entries()){
   stone(-half,-.079,2*half,.079+top,z0,z1,.009,j%2?mint:green,light);
  }
  const walkEnd=full?3887.8:3877.5,footRow=full?3903.5:3877.5;
- const end=z(walkEnd,walkTop),foot=full?z(footRow,-.086):end,pavers=full?5:4;
+ const stairProfile=rails&&trace?.lowerBands;
+ const end=z(walkEnd,walkTop),foot=full?z(footRow,lowerGround):end,pavers=full?5:4;
  box(-border+rim,-.15,2*(border-rim),walkTop+.15,z(3845.4,walkTop),end,green);
  for(let i=0;i<pavers;i++){
   const Z=z(i===4?3880.35:3846.8+i*7.8,walkTop);
@@ -630,8 +642,35 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // Build the missing stretch as courses and treads, never by scaling
  // the existing mint arch or the paving motifs.
  if(full){
-  const stoneGround=-.086;
-  for(const [i,{top:y,z0:Z0,z1:Z1}] of lower.entries()){
+  const stoneGround=lowerGround;
+  if(stairProfile){
+   // The four treads and risers are one continuous stone surface. The
+   // rounded nose and darker riser are geometry, not floating stripes.
+   const {x0:L,x1:R}=lower[0];
+   const strip=(a,b,col)=>quad([L,a[0],a[1]],[R,a[0],a[1]],[R,b[0],b[1]],[L,b[0],b[1]],col,13);
+   const base=-.153;
+   const baseAt=([,Z])=>[base,Z];
+   const band=(a,b,col)=>{
+    strip(a,b,col);
+    if(a[1]!==b[1]){
+     const [a0,b0]=[baseAt(a),baseAt(b)];
+     for(const X of [L,R]){
+      const face=[a,a0,b0,b].map(([y,Z])=>[X,y,Z]);
+      quad(...(X===L?face:face.reverse()),green,13);
+     }
+    }
+   };
+   const start=lower[0].z0;
+   strip([base,start],[lower[0].top,start],green);
+   for(const {top:y,bottom,z0:Z0,z1:Z1} of lower){
+    const a=[y,Z0],b=[y,Z1-.045],c=[y-.007,Z1-.021],d=[y-.022,Z1];
+    band(a,b,light);band(b,c,light);band(c,d,mint);
+    strip(d,[bottom,Z1],mixWater(green,shadow,.56));
+   }
+   const last=lower.at(-1).z1;
+   strip([lowerGround,last],[base,last],green);
+   strip([base,last],[base,start],green);
+  }else for(const [i,{top:y,z0:Z0,z1:Z1}] of lower.entries()){
    stone(-.834,-.153,1.668,y+.153,Z0,Z1,.012,i%2?mint:light,green);
    box(-.817,y-.044,1.634,.015,Z1+.001,Z1+.004,mixWater(mint,shadow,.47));
   }
@@ -673,8 +712,8 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    box(sx<0?-border:border-rim,-.15,rim,.15+walkTop,upper.at(-1).z1,end,green);
   }
   box(-border,-.15,2*border,.15+floor,rear-.16,back+.025,green);
-  const east=[[edge,-.086,foot-.012]];
-  for(let i=lower.length-1;i>=0;i--)east.push([edge,lower[i].top,lower[i].z0]);
+  const east=[[edge,lowerGround,foot-.012]];
+  for(let i=lower.length-1;i>=0;i--)east.push([edge,lower[i].top,stairProfile?(lower[i].z0+lower[i].z1)/2:lower[i].z0]);
   east.push([edge,walkTop,end-.028],[edge,walkTop,upper.at(-1).z1+.074]);
   for(let i=upper.length-1;i>=0;i--)east.push([edge,upper[i].top,upper[i].z0]);
   east.push([edge,floor,rear+turn]);

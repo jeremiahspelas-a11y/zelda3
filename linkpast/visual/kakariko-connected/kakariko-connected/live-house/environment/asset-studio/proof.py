@@ -318,21 +318,32 @@ if plain.exists() and 'looseRoof' in compared:
  sheet.save(out/'watergate-roof-seam.png',optimize=True)
 
 
-if plain.exists() and 'beforeRails' in compared:
- im=Image.new('RGB',(1050,505),'#17251f'); d=ImageDraw.Draw(im)
+if plain.exists() and current.get('sourceTrace',{}).get('lowerBands'):
+ im=Image.new('RGB',(1050,408),'#17251f');d=ImageDraw.Draw(im)
  crop=Image.open(out/'watergate.png').convert('RGB')
- b=crop.resize((288,456),Image.Resampling.NEAREST)
- im.paste(b,(10,29))
- # Count the original stone treads on either end of the causeway.
- for rows in ([3834,3837,3841],[3888,3892,3896,3900]):
-  for i,py in enumerate(rows):
-   YY=29+3*(py-3758)+1
-   d.line(((200,YY), (238,YY)),fill='#ffd88f',width=2)
-   d.text((242,YY-8),str(i+1),font=font,fill='#ffe4a8')
- for i,(name,pitch,yaw) in enumerate((('Front: both flights',.50,.57),('Rear: continuous return',.48,math.pi-.50))):
-  X=302+i*374; d.text((X+14,11),name,font=font,fill='#fff3d7')
-  im.paste(draw(current,pitch,yaw,Sx=374,wood=True),(X,32))
- d.text((14,8),'Sprite: 3 upper + 4 lower',font=font,fill='#fff3d7')
+ # Zoom in enough to see each riser. Left and middle use the sprite camera;
+ # right is lower and off-center to make their physical rise legible.
+ cut=(14,115,82,150); scale=4; x0,y0=32,76
+ im.paste(crop.crop(cut).resize((272,140),Image.Resampling.NEAREST),(x0,y0))
+ fit=current['fit'];native=fit['origin'];angle=math.radians(fit['angle'])
+ reg=(fit['ppu']*scale, x0+(native[0]-1872-cut[0])*scale, y0+(native[1]-3758-cut[1])*scale)
+ near=draw(current,angle,0,Sx=350,wood=True,registration=reg)
+ im.paste(near,(350,0))
+ yaw,pitch,S=.20,.49,126
+ target=np.mean([x['z1'] for x in current['stairs']['lower']])
+ oblique=draw(current,pitch,yaw,Sx=350,wood=True,registration=(
+    S,175+target*math.sin(yaw)*S,192-target*math.cos(yaw)*math.sin(pitch)*S))
+ im.paste(oblique,(700,0))
+ for i,title in enumerate(('Original sprite: lower approach','3D: same angle and scale','3D: lower side angle')):
+  d.rectangle((i*350,0,i*350+349,40),'#17251f')
+  d.text((i*350+14,12),title,font=font,fill='#fff3d7')
+ for i,b in enumerate(current['sourceTrace']['lowerBands']):
+  y=y0+(b['row']+1-3758-cut[1])*scale
+  d.line(((x0+192,y),(x0+208,y)),fill='#ffd88f',width=2)
+  d.text((x0+211,y-7),str(4-i),font=font,fill='#ffe4a8')
+  d.line(((350+x0+192,y),(350+x0+208,y)),fill='#ffd88f',width=2)
+  d.text((350+x0+211,y-7),str(4-i),font=font,fill='#ffe4a8')
+ d.text((16,366),'Four rises from the ground to the stone platform. The patterned landing is not an extra step.',font=font,fill='#fff3d7')
  im.save(out/'watergate-stairs-rail.png',optimize=True)
 
 

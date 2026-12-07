@@ -30,6 +30,16 @@ assert rail_bands==[3842,3850,3858,3866,3874]
 lower=[y for y in range(3888,3904) if im.getpixel((1919,y))==light and im.getpixel((1919,y-1))!=light]
 upper=[y for y in range(3834,3846) if im.getpixel((1919,y)) in (green,mint) and im.getpixel((1919,y-1))==shadow]
 assert upper==[3834,3837,3841] and lower==[3888,3892,3896,3900]
+# Trace each bright tread, its green face and its dark bottom seam.
+# The fourth light tread is not the approach landing.
+lower_bands=[]
+for row in lower:
+    left,right=run(1919,row,light)
+    assert run(1919,row+1,light)==[left,right]
+    assert run(1919,row+2,green)==[left,right]
+    for px in range(left,right):assert_px(px,row+3,shadow)
+    lower_bands.append(dict(row=row,left=left,right=right,face=row+2,seam=row+3))
+assert len(lower_bands)==4 and all((b['left'],b['right'])==(1907,1933) for b in lower_bands)
 # Six medallions are plan details. Their projected widths are traced at
 # the center rows, separating their surrounding relief from the rails.
 rosettes=[]
@@ -38,4 +48,4 @@ for row in (3779,3787,3795):
         points=[x for x in range(lo,hi) if im.getpixel((x,row))==light]
         assert len(points)>=6
         rosettes.append([min(points),max(points)+1,row+.5])
-print(json.dumps(dict(mouth=mouth,rims=rims,railBands=rail_bands,upper=upper,lower=lower,rosettes=rosettes)))
+print(json.dumps(dict(mouth=mouth,rims=rims,railBands=rail_bands,upper=upper,lower=lower,lowerBands=lower_bands,rosettes=rosettes)))
