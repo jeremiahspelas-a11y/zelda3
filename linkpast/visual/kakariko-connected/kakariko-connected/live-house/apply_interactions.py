@@ -25,6 +25,7 @@ from overworld.cottage_door_rollout_patch import apply as cottage_door_rollout
 from overworld.link_home_final_patch import apply as link_home_final
 from overworld.link_home_walkthrough_patch import apply as link_home_walkthrough
 from overworld.link_home_opening_patch import apply as link_home_opening, apply_actor as opening_actor
+from overworld.link_home_entry_patch import apply as inside_start
 from overworld.link_home_opening_rom import extract as extract_opening
 from overworld.link_home_floorboards import extract as link_home_floorboards
 from overworld.recessed_mounds_patch import apply as recessed_mounds
@@ -46,7 +47,7 @@ def apply(site,rom):
     after=link_home_walkthrough(link_home_final(cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(after))))))))))
     link_home_floorboards(site/'world/r260-link-home.png',site/'world/link-home-floorboards.png')
     new_actor=move_sword_actor(polish_actor(apply_sword_actor(apply_actor(actor.read_text()))))
-    after=link_home_opening(after)
+    after=inside_start(link_home_opening(after))
     extract_opening(rom,site/'world/link-home-prologue.json')
     new_actor=opening_actor(new_actor)
     if after!=html.read_text():html.write_text(after)

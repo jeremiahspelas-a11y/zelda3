@@ -15,13 +15,13 @@ body.link-opening-rain:after{content:'';position:fixed;z-index:11;inset:0;pointe
 @media(prefers-reduced-motion:reduce){body.link-opening-rain:after{animation:none}}
 </style>"""
 UI="""
- let homeOpening=null,openingPose=null,openingRoom=null,openingLayout=null,openingCard=null,lastOpeningStage=-1,openingRain=false,openingBuffer=null;
+ let homeOpening=null,openingPose=null,openingRoom=null,openingLayout=null,openingCard=null,lastOpeningCard='',openingRain=false,openingBuffer=null;
  function prepareLinkOpening(w,home){
   fetch('./world/link-home-prologue.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(copy=>{
    if(!Array.isArray(copy)||copy[0]?.rom!==31||copy[1]?.rom!==13)throw Error('Unexpected prologue dialogue');
    const layout=linkOpeningLayout(home,linkHomePlan(home));
    if(!layout||!set(null,layout.floor,.40))throw Error('No clear dismount path');
-   openingRoom=home;openingLayout=layout;homeOpening=makeLinkOpening(layout,copy);openingRain=true;
+   openingRoom=home;openingLayout=layout;homeOpening=makeLinkOpening(layout,copy);openingRain=true;warmLinkHome();
    document.body.classList.add('link-opening-active');
    const panel=document.createElement('section');panel.id='link-opening';panel.setAttribute('aria-label','Beginning of the journey');
    const box=document.createElement('div');box.setAttribute('aria-live','polite');
@@ -43,14 +43,17 @@ UI="""
    document.body.classList.toggle('link-opening-rain',!homeOpening?.active&&!shellInside()&&!indoors());
   }
   if(!homeOpening||!homeOpening.active){openingPose=null;return false;}
-  const {pose,stage,card,label}=homeOpening.sample(t);openingPose=pose;
+  const {pose,stage,page,card,label,elapsed}=homeOpening.sample(t);openingPose=pose;
+  if(stage===2&&elapsed>=3200&&elapsed<4270&&!linkHomeDoor.target())linkHomeDoor.toggle(t);
+  if((stage===2&&elapsed>=4270||stage===3)&&linkHomeDoor.target())linkHomeDoor.toggle(t);
   document.body.style.setProperty('--opening-light',stage===5?'.74':(.49+.25*pose.prop).toFixed(3));
   if(stage===5){
    openingPose=null;document.body.classList.remove('link-opening-active');openingCard.panel.hidden=true;
    clearCameraInput();updateGroundCamera();dirty=true;refresh();return true;
   }
-  if(stage!==lastOpeningStage){
-   lastOpeningStage=stage;openingCard.speaker.textContent=card.speaker;openingCard.line.textContent=card.text;
+  const key=stage+':'+page;
+  if(key!==lastOpeningCard){
+   lastOpeningCard=key;openingCard.speaker.textContent=card.speaker;openingCard.line.textContent=card.text;
   }
   const ready=!!ocarinaActor||ocarinaState==='failed';
   const next=ready?label:'Loading Link…';

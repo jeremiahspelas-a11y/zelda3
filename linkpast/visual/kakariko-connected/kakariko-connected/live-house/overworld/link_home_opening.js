@@ -15,13 +15,16 @@ function linkOpeningLayout(room,plan){
  return null;
 }
 function makeLinkOpening(layout,copy){
- let stage=0,at=0;
+ let stage=0,at=0,page=0;
+ const pages=copy[0].pages?.length?copy[0].pages:[copy[0].text];
+ const embarkMs=(64+224)*1000/60; // Original Uncle_LeaveHouse_Delay, in NTSC frames.
  const {x,z,bedY,floor}=layout;
  return {
   get stage(){return stage;},
   get active(){return stage<5;},
   get cue(){return stage===0?0:3;},
   next(now){
+   if(stage===0&&page+1<pages.length){page++;return true;}
    if(stage===0||stage===1||stage===3){stage++;at=now;return true;}
    return false;
   },
@@ -34,11 +37,11 @@ function makeLinkOpening(layout,copy){
    const breath=(Math.sin(now*.003)+1)*.008;
    const pose={x:x+(floor.x-x)*side,y:bedY+.102+.03*prop-(bedY+.132-floor.y)*up,
       z:z+(floor.z-z)*side,tilt:(-Math.PI*.50+.16*prop)*(1-up),rise:rising,breath,prop};
-   if(stage===2&&elapsed>=720){stage=3;at=now;}
+   if(stage===2&&elapsed>=embarkMs){stage=3;at=now;}
    if(stage===4&&elapsed>=890){stage=5;at=now;}
-   const cards=[copy[0],copy[1],{speaker:'',text:'Footsteps fade toward the door.'},{speaker:'',text:'The room is quiet again.'},{speaker:'',text:''}];
+   const cards=[{...copy[0],text:pages[page]},copy[1],{speaker:'',text:'His uncle leaves.'},{speaker:'',text:''},{speaker:'',text:''}];
    const labels=['Continue','Continue','','Get out of bed',''];
-   return {stage,pose,card:cards[stage]??null,label:labels[stage]??''};
+   return {stage,page,pose,card:cards[stage]??null,label:labels[stage]??'',elapsed};
   }
  };
 }

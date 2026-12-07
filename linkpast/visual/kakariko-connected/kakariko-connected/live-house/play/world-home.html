@@ -3,8 +3,9 @@
 <title>A Link to the Past · Light World</title>
 <script>
 const game=new URL('./connected-village/',location.href);
+game.search=location.search;
 location.replace(game.href);
 </script>
 <body style="background:#17221d;color:#f7e8c8;font:1rem system-ui;display:grid;min-height:92vh;place-content:center">
-<p><a href="./connected-village/" style="color:#ffdf88">Play the Light World</a></p>
+<p><a href="./connected-village/" style="color:#ffdf88">Start at Link’s house</a></p>
 </body></html>

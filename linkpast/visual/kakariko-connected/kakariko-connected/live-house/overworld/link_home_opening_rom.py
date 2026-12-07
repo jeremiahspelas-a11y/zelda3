@@ -19,10 +19,13 @@ def extract(rom, output, repo=None):
     finally:
         sys.path.pop(0)
     def decode(i,speaker):
-        s=messages[i][0].replace('[...]','…').replace('[Name]','Link')
-        s=re.sub(r'\[(?:2|3|Scroll|Waitkey)\]', ' ', s)
-        s=re.sub(r'\[[^\]]*\]', '', s)
-        return {'rom':i,'speaker':speaker,'text':' '.join(s.split())}
+        def clean(s):
+            s=s.replace('[...]','…').replace('[Name]','Link')
+            s=re.sub(r'\[(?:2|3|Scroll)\]', ' ', s)
+            s=re.sub(r'\[[^\]]*\]', '', s)
+            return ' '.join(s.split())
+        pages=[p for part in messages[i][0].split('[Waitkey]') if (p:=clean(part))]
+        return {'rom':i,'speaker':speaker,'text':' '.join(pages),'pages':pages}
     data=[decode(0x1f,'Zelda'),decode(0x0d,'Link’s uncle')]
     assert 'My name is Zelda' in data[0]['text'] and 'leave the house' in data[1]['text']
     output.parent.mkdir(exist_ok=True)

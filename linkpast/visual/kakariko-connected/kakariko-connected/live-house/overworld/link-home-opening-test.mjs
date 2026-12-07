@@ -16,12 +16,18 @@ assert(g.kit.inside(layout.floor)?.model.id==='link-home');
 assert(!g.blocked(room,layout.floor.x,layout.floor.z,.145));
 assert(layout.bedY>room.y+.33&&layout.bedY<room.y+.47);
 const run=g.makeLinkOpening(layout,copy);
-const first=run.sample(1000),awake=run.next(1001)&&run.sample(1601);
+const first=run.sample(1000);
 assert.equal(first.stage,0);assert.equal(first.pose.tilt,-Math.PI/2);
+assert(copy[0].pages.length>=4,'Native dialogue waits are preserved');
+for(const [i,page] of copy[0].pages.entries()){
+ const view=run.sample(1001+i);
+ assert.equal(view.card.text,page);assert.equal(view.stage,0);assert.equal(run.cue,0);assert(run.next(1002+i));
+}
+const awake=run.sample(1801);
 assert.equal(awake.stage,1);assert.equal(run.cue,3);
-assert(run.next(1650));assert.equal(run.next(1700),false,'No skipped departure beat on double tap');
-assert.equal(run.sample(2400).stage,3);assert(run.next(2410));
-const middle=run.sample(2780),final=run.sample(3400);
+assert(run.next(1850));assert.equal(run.next(1900),false,'No skipped departure beat on double tap');
+assert.equal(run.sample(6640).stage,2);assert.equal(run.sample(6650).stage,3);assert(run.next(6660));
+const middle=run.sample(7050),final=run.sample(7600);
 assert(middle.pose.rise>0&&middle.pose.rise<1);assert.equal(final.stage,5);
 assert.equal(run.active,false);assert.equal(Math.abs(final.pose.tilt),0);
 for(const k of ['x','y','z'])assert(Math.abs(final.pose[k]-layout.floor[k])<1e-8);
