@@ -242,7 +242,7 @@ for(const [i,t] of flight.entries()){
 assert(Math.abs(flight[0].top-wm.platform.top-.002)<1e-8,'top tread leads directly onto the platform');
 const stair=wm.stairs.masonry;
 assert(Math.abs(flight.at(-1).bottom-stair.ground)<1e-8,'fourth riser reaches the apron');
-assert.equal(stair.cheeks.length,2);
+assert.equal(stair.pillars.length,2);
 assert.equal(stair.footing.y1,stair.ground);
 assert.equal(stair.apron.y1,stair.ground);
 assert(stair.footing.z0<wm.platform.front-.24&&stair.footing.z1>flight.at(-1).z1,'foundation is keyed beneath landing and extends under the bottom stair');
@@ -272,11 +272,25 @@ for(const [i,c] of stair.courses.entries()){
  }
  assert(c.tread.z1-c.core.z1<=.01800001,'small rounded nosing, not a cantilevered slab');
 }
-for(const {side,inner,outer,near,far,...part} of stair.cheeks){
- const x=side*(inner+outer)/2,z=(near+far)/2;
+const priorMasonry=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
+ 'ed7f79c15ad1dabb141362d722be5fd5b8ae416a:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+assert.deepEqual(flight,priorMasonry.stairs.lower,'all four confirmed steps are unchanged');
+for(const [i,c] of stair.courses.entries())for(const k of ['core','bedding','tread']){
+ const old=priorMasonry.stairs.masonry.courses[i][k], now=c[k];
+ assert.deepEqual(wm.p.slice(now.start,now.end),priorMasonry.p.slice(old.start,old.end),'stone courses and tread geometry unchanged');
+}
+const levelRoute=wm.rail.route.filter(([x,y,z])=>x>0&&z>=wm.platform.front-.20);
+assert(levelRoute.length>=2&&levelRoute.every(([,y])=>y===flight[0].top),'front coping is level into the walkway');
+for(const {side,inner,outer,front,back,seat,...part} of stair.pillars){
+ const x=side*(inner+outer)/2,z=(front+back)/2;
  const [a,b]=verticalRange(part,x,z);
  const [footBottom,footTop]=verticalRange(stair.footing,x,z);
- assert(footBottom<a&&a<footTop&&b>footTop,'each side wall bears on the same foundation');
+ const [railBottom,railTop]=verticalRange(wm.rail,x,z);
+ assert(footBottom<a&&a<footTop&&b>footTop,'each pillar bears on the same foundation');
+ assert(railBottom<b&&Math.abs(b-seat)<1e-8&&railTop>b,'upright pillar seat intersects the underside of the straight rail');
+ assert(inner>flight[0].x1&&front>flight.at(-1).z1&&back>flight[1].z1,'posts flank the front without narrowing the steps');
+ const freeZ=(back+wm.platform.front)/2;
+ assert.deepEqual(verticalRange(part,x,freeZ),[Infinity,-Infinity],'no ramp or wall between the pillar and platform');
 }
 const src=wm.sourceTrace;
 assert.deepEqual(src.rims,[[1888,1903],[1937,1952]]);

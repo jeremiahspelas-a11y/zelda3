@@ -676,7 +676,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    // A low stone runout gives the bottom riser a visible ground contact.
    const apron=wrap(L-.080,lowerGround-.056,R+.080,lowerGround,
                     lower.at(-1).z1-.031,foot+.265,mixWater(mint,green,.60),.012);
-   masonry={courses,footing,apron,nosing,ground:lowerGround,cheeks:[]};
+   masonry={courses,footing,apron,nosing,ground:lowerGround,pillars:[]};
   }else for(const [i,{top:y,z0:Z0,z1:Z1}] of lower.entries()){
    stone(-.834,-.153,1.668,y+.153,Z0,Z1,.012,i%2?mint:light,green);
    box(-.817,y-.044,1.634,.015,Z1+.001,Z1+.004,mixWater(mint,shadow,.47));
@@ -699,9 +699,9 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  }
  let rail=null,platform=null;
  if(rails){
-  // One swept, capped stone strip starts at the bottom stair, follows
-  // each flight, and turns around the back of the box at terrace height.
-  // No vertical jumps or separate hovering coping blocks.
+  // One continuous coping runs at landing height from the two front
+  // pillars along the causeway, then turns around the rear terrace.
+  // For the untraced comparison model retain the original stair slope.
   const edge=border-.145,rear=back-.329,turn=.36;
   // All of the causeway, box, and rails bear on one raised dressed
   // stone platform. The water meets its foot, not a floating tray edge.
@@ -719,8 +719,8 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    box(sx<0?-border:border-rim,-.15,rim,.15+walkTop,upper.at(-1).z1,end,green);
   }
   box(-border,-.15,2*border,.15+floor,rear-.16,back+.025,green);
-  const east=[[edge,lowerGround,foot-.012]];
-  for(let i=lower.length-1;i>=0;i--)east.push([edge,lower[i].top,stairProfile?(lower[i].z0+lower[i].z1)/2:lower[i].z0]);
+  const east=[[edge,masonry?walkTop:lowerGround,foot-.012]];
+  if(!masonry)for(let i=lower.length-1;i>=0;i--)east.push([edge,lower[i].top,lower[i].z0]);
   east.push([edge,walkTop,end-.028],[edge,walkTop,upper.at(-1).z1+.074]);
   for(let i=upper.length-1;i>=0;i--)east.push([edge,upper[i].top,upper[i].z0]);
   east.push([edge,floor,rear+turn]);
@@ -747,26 +747,23 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    for(let j=1;j<9;j++)tri(s[0],s[end?j+1:j],s[end?j:j+1],mint,13);
   rail={start,end:p.length,route,widthNative};
   if(masonry){
-   // Close the space beside the steps with solid stone cheek walls.
-   // Their tops tuck inside the coping; their feet sit below grade.
-   const points=tracedEast.slice(0,1+lower.length+1);
+   // Two compact vertical terminal piers replace the former wedge walls.
+   // The single level rail itself forms their shared cap and spans the
+   // short opening between each pier and the end of the raised walkway.
+   const front=tracedEast[0][2]-.004,back=front-.42;
+   const inner=lower[0].x1+.090,outer=border-.041;
    for(const side of [-1,1]){
-    const begin=p.length;
-    const inner=lower[0].x1-.011,outer=border-.053;
-    const rings=points.map(([,Y,Z])=>[
-     [side*inner,masonry.footing.y0+.015,Z],[side*outer,masonry.footing.y0+.015,Z],
-     [side*outer,Y-.035,Z],[side*inner,Y-.035,Z]]);
-    for(let i=1;i<rings.length;i++){
-     const a=rings[i-1],b=rings[i];
-     for(let j=0;j<4;j++){
-      const k=(j+1)%4;
-      const q=[a[j],a[k],b[k],b[j]];quad(...(side>0?q:q.reverse()),j===2?mint:green,13);
-     }
-    }
-    for(const [i,r] of [[0,rings[0]],[1,rings.at(-1)]]){
-     quad(...((side===1)===Boolean(i)?r:r.slice().reverse()),green,13);
-    }
-    masonry.cheeks.push({start:begin,end:p.length,side,inner,outer,near:points[0][2],far:points.at(-1)[2]});
+    const start=p.length;
+    const layer=(narrow,lo,hi,round,col,edge)=>{
+     const x0=side===1?inner+narrow:-outer+narrow;
+     stone(x0,lo,outer-inner-2*narrow,hi-lo,back+narrow,front-narrow,round,col,edge);
+    };
+    const grade=masonry.ground,plinth=grade+.103,seat=walkTop+.039;
+    layer(0,masonry.footing.y0+.025,plinth,.037,green,mint);
+    layer(.031,plinth-.019,walkTop-.106,.027,mint,green);
+    // The narrower neck seats into the common rail, not just alongside it.
+    layer(.006,walkTop-.117,seat,.024,light,mint);
+    masonry.pillars.push({start,end:p.length,side,inner,outer,front,back,seat});
    }
   }
   if(trace){

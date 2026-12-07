@@ -329,12 +329,12 @@ if plain.exists() and current.get('sourceTrace',{}).get('lowerBands'):
  reg=(fit['ppu']*scale, x0+(native[0]-1872-cut[0])*scale, y0+(native[1]-3758-cut[1])*scale)
  near=draw(current,angle,0,Sx=350,wood=True,registration=reg)
  im.paste(near,(350,0))
- yaw,pitch,S=.16,.32,126
+ yaw,pitch,S=.39,.36,105
  target=np.mean([x['z1'] for x in current['stairs']['lower']])
  oblique=draw(current,pitch,yaw,Sx=350,wood=True,registration=(
-    S,175+target*math.sin(yaw)*S,192-target*math.cos(yaw)*math.sin(pitch)*S))
+    S,175+target*math.sin(yaw)*S,190-target*math.cos(yaw)*math.sin(pitch)*S))
  im.paste(oblique,(700,0))
- for i,title in enumerate(('Original sprite: lower approach','3D: same angle and scale','3D: lower side angle')):
+ for i,title in enumerate(('Original sprite: lower approach','3D: same angle and scale','3D: pillars and level rails')):
   d.rectangle((i*350,0,i*350+349,40),'#17251f')
   d.text((i*350+14,12),title,font=font,fill='#fff3d7')
  for i,b in enumerate(current['sourceTrace']['lowerBands']):
