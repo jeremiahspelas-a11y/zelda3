@@ -307,3 +307,12 @@ if plain.exists():
   picture=draw(mesh,.52,.72,Sx=440,wood=True,registration=(60,151,353))
   board.paste(picture,(x,32))
  board.save(out/'watergate-roof-check.png',optimize=True)
+
+
+if plain.exists() and 'looseRoof' in compared:
+ sheet=Image.new('RGB',(880,474),'#17251f'); d=ImageDraw.Draw(sheet)
+ for i,(name,mesh) in enumerate((('Before: open joint',compared['looseRoof']),('After: roof seats into the wall',current))):
+  x=i*440;d.text((x+14,12),name,font=font,fill='#fff3d7')
+  picture=draw(mesh,.26,1.24,Sx=440,wood=True,registration=(62,113,325))
+  sheet.paste(picture,(x,32))
+ sheet.save(out/'watergate-roof-seam.png',optimize=True)

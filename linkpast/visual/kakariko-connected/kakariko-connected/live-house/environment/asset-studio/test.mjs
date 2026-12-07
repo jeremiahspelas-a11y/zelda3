@@ -217,13 +217,42 @@ assert(fs.statSync(rel+'watergate-weather-check.png').size>10_000);
 const priorRounded=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
  '29d3aa68f5c25b6fab64f292f2cbf92a8b80636d:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
 assert.deepEqual([wm.fit.deck,wm.fit.frontToBack,wm.fit.headroom], [priorRounded.fit.deck,priorRounded.fit.frontToBack,priorRounded.fit.headroom]);
-const flatArea=m=>m.p.reduce((arr,value,i)=>{if(i%3===0&&m.p[i+1]<2.23)arr.push(...m.p.slice(i,i+3));return arr;},[]);
+const flatArea=m=>m.p.reduce((arr,value,i)=>{if(i%3===0&&m.p[i+1]<2.00)arr.push(...m.p.slice(i,i+3));return arr;},[]);
 const priorLedge=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
  '0868bccaf0f5575a9e0606e31e203bc562c4f8dd:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
 assert.deepEqual(flatArea(wm),flatArea(priorLedge),'the full approach, walls and opening do not move');
-assert.equal(wm.roof.sections.length,7);
+assert.equal(wm.roof.sections.length,9);
 assert(wm.roof.sections.every(n=>n===36)&&wm.roof.ledgeAcross>.4);
 assert(Math.abs(wm.roof.centerHeight-wm.roof.outerHeight-.218)<.0001,'center is higher than the curved perimeter');
+const {seat,wallTop,shell}=wm.roof;
+assert(seat<wallTop&&wallTop-seat>.035,'the roof seats into the top stone course');
+const edges=new Map(),vertices=new Set();
+for(let i=shell.start;i<shell.end;i+=9){
+ const t=[0,3,6].map(k=>wm.p.slice(i+k,i+k+3).join(','));
+ assert.equal(new Set(t).size,3,'no degenerate roof-shell faces');
+ for(let k=0;k<3;k++){
+  vertices.add(t[k]);
+  const key=[t[k],t[(k+1)%3]].sort().join('|');
+  edges.set(key,(edges.get(key)??0)+1);
+ }
+}
+assert([...edges.values()].every(hits=>hits===2),'closed roof shell: no boundary edges or detached trim');
+assert.equal(vertices.size-edges.size+(shell.end-shell.start)/9,2,'one closed shell');
+// The former air gap above the sidewalls is now blocked by both faces of
+// the actual stone shell, independently of the camera and material.
+for(const z of [-3.6,-2.7,-1.8,-.95]){
+ const xhits=[];
+ for(let i=shell.start;i<shell.end;i+=9){
+  const [ax,ay,az,bx,by,bz,cx,cy,cz]=wm.p.slice(i,i+9),y=wallTop+.11;
+  const det=(bz-cz)*(ay-cy)+(cy-by)*(az-cz);
+  if(Math.abs(det)<1e-8)continue;
+  const u=((bz-cz)*(y-cy)+(cy-by)*(z-cz))/det;
+  const v=((cz-az)*(y-cy)+(ay-cy)*(z-cz))/det;
+  if(u>=0&&v>=0&&u+v<=1)xhits.push(ax*u+bx*v+cx*(1-u-v));
+ }
+ assert(xhits.some(x=>x>1.7)&&xhits.some(x=>x< -1.7),'no open roof-to-wall seam along either side');
+}
+assert(fs.statSync(rel+'watergate-roof-seam.png').size>10_000);
 assert(fs.statSync(rel+'watergate-roof-check.png').size>10_000);
 const W=wm.fit;
 assert.equal(W.anchors.length,18);
@@ -396,6 +425,7 @@ for(const ready of [true,false]){
  assert.equal(get('lengthProof').href,'./watergate-length-check.png');
  assert.equal(get('weatherProof').href,'./watergate-weather-check.png');
  assert.equal(get('roofProof').href,'./watergate-roof-check.png');
+ assert.equal(get('seamProof').href,'./watergate-roof-seam.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();

@@ -390,7 +390,7 @@ export const WATERGATE_SURVEY={
   ['left approach',1888.5,3858.5],['right approach',1950.5,3858.5],
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -486,22 +486,30 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   }
   for(let k=0;k<poly.length;k++){const j=(k+1)%poly.length;quad(v(k,y0),v(j,y0),v(j,y1),v(k,y1),col);}
  };
- let roofTiers=null;
+ let roofTiers=null,roofShell=null;
+ const wallTop=.09+3*.49+.486, roofSeat=wallTop-.041;
  if(!ledge)level(cap,deck-.166,deck,mint);
  else{
   // Each rounded loop is sampled along the same four arcs. The outer coping
   // remains a low, shallow shelf while a soft inside shoulder lifts up to
   // the central medallion field. No part of the crown hangs above the walls.
-  function curved(width,y,rearRow,noseRow,rr,rf){
-   const rear=z(rearRow,y),front=z(noseRow,y);
+  function curved(width,y,rearRow,noseRow,rr,rf,world=false){
+   const rear=world?rearRow:z(rearRow,y),front=world?noseRow:z(noseRow,y);
    const qs=[[width-rf,front-rf,rf,0],[-width+rf,front-rf,rf,1],[-width+rr,rear+rr,rr,2],[width-rr,rear+rr,rr,3]];
    return qs.flatMap(([X,Z,r,f])=>Array.from({length:9},(_,j)=>{
     const a=f*Math.PI/2+j*Math.PI/16;return [X+r*Math.cos(a),y,Z+r*Math.sin(a)];
    }));
   }
   const stoneLedge=mint.map((c,i)=>c*.86+green[i]*.14);
-  const colors=[green,mint,light,stoneLedge,green,mint,light];
+  let colors=[green,mint,light,stoneLedge,green,mint,light];
+  if(joined)colors=[stoneLedge,green,...colors];
   roofTiers=[
+   // The bottom loop seats 4 cm into the actual side courses. The
+   // next loop carries the same stone outward into the weathered cap.
+   ...(joined?[
+    curved(border-.099,roofSeat,back+.029,frontDeck+.014,.338,.186,true),
+    curved(border-.055,wallTop+.055,back+.017,frontDeck+.020,.38,.20,true),
+   ]:[]),
    curved(border-.031,deck-.165,3761.7,3812.1,.42,.26),
    curved(border,ledgeTop-.037,3760.45,3811.9,.43,.28),
    curved(border-.019,ledgeTop,3760.9,3811.45,.43,.27),
@@ -510,6 +518,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    curved(1.378,centerTop-.028,3767.05,3809.14,.285,.172),
    curved(1.344,centerTop,3767.62,3808.85,.274,.164),
   ];
+  const shellStart=p.length;
   for(let i=0;i<roofTiers.length-1;i++){
    const A=roofTiers[i],B=roofTiers[i+1];
    for(let k=0;k<A.length;k++){
@@ -522,6 +531,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    tri(T[0],T[k+1],T[k],mint,13);
    tri(bottom[0],bottom[k],bottom[k+1],green,13);
   }
+  roofShell={start:shellStart,end:p.length};
  }
  const panelLeft=x(1906.5),panelRight=x(1932.5);
  stone(panelLeft,centerTop,panelRight-panelLeft,.044,z(3774.5,centerTop+.044),roofEnd,.013,green,mint);
@@ -537,10 +547,10 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   // Narrow stone joints across the flat part of the ledge, not raised blocks.
   for(const sign of [-1,1])for(const row of [3769,3776,3783,3790,3797,3804]){
    const xx=sign<0?-border+.047:1.562;
-   box(xx,ledgeTop+.0005,border-1.617,.004,z(row,ledgeTop),z(row,ledgeTop)+.019,green,13);
+   box(xx,ledgeTop+(joined?-.002:.0005),border-1.617,joined?.0065:.004,z(row,ledgeTop),z(row,ledgeTop)+.019,green,13);
   }
  }
- box(-.033,centerTop+.044,.066,.028,z(3775.5,centerTop+.071),z(3806.2,centerTop+.071),light);
+ box(-.033,centerTop+(joined?.038:.044),.066,joined?.034:.028,z(3775.5,centerTop+.071),z(3806.2,centerTop+.071),light);
  for(let index=1;index<=6;index++){
   const [X,Y,Z]=mark('medallion '+index,centerTop+.064);
   for(let k=0;k<32;k++){
@@ -548,6 +558,14 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    quad(v(k,.096,Y),v(k+1,.096,Y),v(k+1,.179,Y),v(k,.179,Y),light);
    quad(v(k,.179,Y),v(k+1,.179,Y),v(k+1,.198,Y-.015),v(k,.198,Y-.015),mint);
    tri([X,Y,Z],v(k+1,.047,Y),v(k,.047,Y),gleam);
+   if(joined){
+    // The relief edges have real sidewalls sunk into the tablet, not
+    // a hovering ring above a separately modeled tablet.
+    const seat=centerTop+.041;
+    quad(v(k,.198,Y-.015),v(k+1,.198,Y-.015),v(k+1,.198,seat),v(k,.198,seat),green);
+    quad(v(k,.096,Y),v(k,.096,seat),v(k+1,.096,seat),v(k+1,.096,Y),green);
+    quad(v(k,.047,Y),v(k+1,.047,Y),v(k+1,.047,seat),v(k,.047,seat),mint);
+   }
   }
  }
  // Four source treads around the mouth, then the narrow patterned
@@ -646,16 +664,16 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  }
  // Six reliefs share a shallow, registered cartouche. Outline the bed,
  // score the row joints, and line just the inner edge of each medallion.
- const L=panelLeft+.006,R=panelRight-.006,Y=centerTop+.045;
- for(const X of [L,R-.043])box(X,Y,.043,.004,fieldZ0+.014,fieldZ1-.018,shadow);
+ const L=panelLeft+.006,R=panelRight-.006,Y=centerTop+(joined?.041:.045);
+ for(const X of [L,R-.043])box(X,Y,.043,joined?.008:.004,fieldZ0+.014,fieldZ1-.018,shadow);
  for(const py of [3775,3784,3792,3806.2]){
   const Z=z(py,centerTop+.055);
-  box(L,Y,R-L,.004,Z,Z+.032,py===3775||py>3800?shadow:mortar);
+  box(L,Y,R-L,joined?.008:.004,Z,Z+.032,py===3775||py>3800?shadow:mortar);
  }
  for(const {xyz:[X,mY,Z],name} of anchors){
   if(!name.startsWith('medallion'))continue;
   for(let k=0;k<32;k++){
-   const pt=(i,r)=>[X+r*Math.cos(i*Math.PI/16),mY-.013,Z+r*Math.sin(i*Math.PI/16)];
+   const pt=(i,r)=>[X+r*Math.cos(i*Math.PI/16),mY-(joined?.019:.013),Z+r*Math.sin(i*Math.PI/16)];
    quad(pt(k,.059),pt(k+1,.059),pt(k+1,.095),pt(k,.095),mortar);
   }
  }
@@ -684,5 +702,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[2][0][0]-roofTiers[3][0][0]}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers.at(-5)[0][0]-roofTiers.at(-4)[0][0],shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }
