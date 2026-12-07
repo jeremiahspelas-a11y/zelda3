@@ -32,13 +32,16 @@ assert.equal(game.cut(room,before,rayOutside,false,1,'third',false),'south');
 assert.equal(game.cut(room,after,B.eye,true,1,'third',false),null,'Full roof in ordinary walk mode');
 assert.equal(game.cut(room,after,B.eye,true,1,'third',true),'south','Cutaway stays available');
 assert.equal(game.fit(room,after,rayOutside,-.082,0,false).eye,rayOutside,'Cutaway keeps the normal camera');
-let inRoom=true,button={setAttribute(k,v){this[k]=v;}};
+let inRoom=true;
+const buttons=[];
+const modeContext={cameraMode:'third',walker:after,findLinkHome:()=>room};
 const ctx=vm.createContext({
- document:{createElement:()=>button},$:()=>({append(){}}),shellInside:()=>inRoom?{model:{id:'link-home'}}:null,
+ ...modeContext,document:{createElement:()=>({setAttribute(k,v){this[k]=v;}})},$:()=>({append(b){buttons.push(b);}}),shellInside:()=>inRoom?{model:{id:'link-home'}}:null,
  refresh(){},updateGroundCamera(){}
 });
 const test=vm.runInContext('let dirty=false;'+closure+
  '({click:()=>roofButton.onclick(),refreshLinkRoof,read:()=>roofCutaway})',ctx);
+const [button]=buttons;
 test.refreshLinkRoof();assert.equal(button.textContent,'Cutaway');assert.equal(test.read(),false);
 test.click();test.refreshLinkRoof();assert.equal(button.textContent,'Show roof');assert.equal(test.read(),true);
 inRoom=false;test.refreshLinkRoof();assert.equal(button.hidden,true);assert.equal(test.read(),false);
