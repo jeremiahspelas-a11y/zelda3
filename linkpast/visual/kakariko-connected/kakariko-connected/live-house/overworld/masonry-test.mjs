@@ -8,9 +8,9 @@ assert(html.indexOf("if(kind>44.5&&kind<45.5)")<html.indexOf("else if(kind>33.5)
 const b=fs.readFileSync(d+'world/light-field.bin');
 const prior=execFileSync('git',['-C','kakariko-reference/private-site','show','420f9ab75660f240f1afa91dba490663a6231edd:dist/connected-village/world/light-field.bin'],{maxBuffer:8*1024*1024});
 assert.deepEqual(b,prior,'wall art must leave all terrain, props, water, and original collision bytes unchanged');
-const {f,drawCastleMasonry,makeCastleRamparts}=vm.runInNewContext(
+const {f,drawCastleMasonry,makeCastleRamparts,makeCastleFront}=vm.runInNewContext(
  ['underlay/sanctuary.js','overworld/field.js','overworld/masonry.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
- '\n({f:makeWideLight(meta,b),drawCastleMasonry,makeCastleRamparts})',{meta,b});
+ '\n({f:makeWideLight(meta,b),drawCastleMasonry,makeCastleRamparts,makeCastleFront})',{meta,b});
 const m=meta.masonry,atlas=JSON.parse(fs.readFileSync(d+'world/overworld-light.json','utf8'));
 assert.deepEqual(m.screens,atlas.screens.filter(a=>a.owner===m.owner).map(s=>s.id));
 assert(m.gate.x0<96&&m.gate.x1>96);
@@ -21,7 +21,7 @@ const pos={x:m.gate.x,z:14.75,y:f.height(m.gate.x,14.75)};
 assert(f.canStand(pos.x,pos.z,.32));
 let q=pos;for(let i=0;i<260;i++){q=f.step(q,0,-.05);if(q.reason)break;}
 assert(q.reason&&q.z<10&&q.z>8,'static native grille must not become a shortcut');
-assert(f.height(m.lower.x,m.lower.z)<.4);
+assert(f.height(m.lower.x,m.lower.z)<meta.terrace.height-.90,'central approach remains below upper ramparts');
 const ramp=meta.ramparts,supports=new Set(ramp.supports),micro=new Set(ramp.rails),pinholes=new Set(ramp.pinholes);
 const stock=vm.runInNewContext(['underlay/sanctuary.js','overworld/field.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
  '\nmakeWideLight(meta,b)',{meta:{...meta,ramparts:null},b});
@@ -66,7 +66,7 @@ for(let j=192;j<320;j++)for(let i=192;i<320;i++){
 }
 const bridgeRailCells=meta.bridge?meta.bridge.rails.reduce((a,[x,y])=>a+(y-x)*2,0)*(meta.bridge.run[1]-meta.bridge.run[0])*2:0;
 const replaced=[...paving].filter(k=>stock.castleStoneAt(k%512,k>>9)).length;
-assert(caps===3089-bridgeRailCells-replaced&&faces>145&&seams>=5,JSON.stringify({caps,replaced,bridgeRailCells,faces,seams}));
+assert(caps===3089-bridgeRailCells-replaced-12&&faces>145&&seams>=5,JSON.stringify({caps,replaced,bridgeRailCells,faces,seams}));
 assert(ramp.edgeCount===420&&ramp.rimEdgeCount===361&&supports.size===1871&&pinholes.size===60&&micro.size===710&&railCaps===micro.size);
 assert.equal(pavingFaces,meta.terrace.cells+paving.size);
 assert(bevelFaces>1000,'rail must include actual softened edge geometry');
@@ -103,4 +103,47 @@ assert(edge.reason&&edge.x>76.25&&edge.x<76.8,'only the actual outer parapet sto
 assert(kit.hitRail(edge.x-.08,edge.z,.16),'capsule clips the actual lip from outside its center point');
 for(const c of m.corbels)assert(f.castleWallTop(...c)>meta.terrace.height,'central support architecture stays tall');
 for(const l of meta.terrace.landings)assert(f.canStand(...l.foot,.18)&&f.height(...l.foot)===meta.terrace.height,'upper portal approach remains open');
-console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,outerRampartEdges:ramp.rimEdgeCount,roundedRailCapPieces:railCaps,pavingFaces,gateStopsAt:q.z});
+const frontPlan=m.lower,front=makeCastleFront(frontPlan),base=f.height(96,-12.985);
+assert.deepEqual([frontPlan.id,frontPlan.room,frontPlan.plane,frontPlan.floor,...frontPlan.spawn],[4,97,1,0,248,448]);
+assert.equal(frontPlan.treads,4);
+let carved=0;
+for(let j=220;j<238;j++)for(let i=246;i<267;i++)if(front.carve(i,j)){
+ const [x,z]=xy(j*512+i);
+ assert.equal(f.at(x,z),2,'wall source remains in native reference');
+ assert(!f.staticSolid(x,z)&&!f.castleStoneAt(i,j),'render and movement share the cut');
+ carved++;
+}
+assert.equal(carved,12);
+for(let i=0;i<4;i++){
+ const z=-13.125-i*.25;
+ assert.equal(f.at(96,z),0x22);
+ assert(Math.abs(f.height(96,z)-base-(i+1)*frontPlan.rise)<1e-7);
+}
+for(const dz of [-2.20,2.20]){
+ const x=96+dz;
+ assert(f.staticSolid(x,-15.60),'flanking wall and paired supports are not carved');
+}
+assert(!f.canStand(96,-16.25),'unbuilt room is not torn open');
+const foot={x:96,z:-12.10,y:f.height(96,-12.10)};
+const landing=f.step(foot,0,-3.55);
+assert(!landing.reason&&landing.z<-15.60&&landing.z>-15.80,'Link climbs the approach and walks beneath the open arch');
+const rearStop=f.step(landing,0,-2);
+assert(rearStop.reason&&rearStop.z>-16&&rearStop.z<-15.60,'real entrance recess ends safely, not a made-up room');
+const treads=[];
+const roundHits=new Map(m.corbels.map(([x])=>[x,0]));
+for(const s of f.segments){
+ drawCastleMasonry(s,m,f,(q,n,c,k)=>{
+   if(k===46&&n[1]===1&&q[0][0]===94.5&&q[2][0]===97.5)treads.push(q[0][1]);
+   if(k===46&&Math.abs(n[0])>.25&&Math.abs(n[2])>.25){
+    const cx=q.reduce((a,v)=>a+v[0],0)/4,cz=q.reduce((a,v)=>a+v[2],0)/4;
+    for(const [x,z] of frontPlan.pillars)if(Math.abs(cx-x)<.8&&Math.abs(cz-z)<.6)roundHits.set(x,roundHits.get(x)+1);
+   }
+ });
+}
+assert.equal(new Set(treads).size,4,'all four tread tops are emitted at distinct heights');
+assert([...roundHits.values()].every(c=>c>=60),'four rounded columns at the exact source emblem locations');
+for(const [x,z] of frontPlan.pillars){
+ assert(front.hitColumn(x,z+.45)&&f.staticSolid(x,z+.45),'exposed curved front of pillar is solid');
+ assert(!front.hitColumn(x,z+.63),'column collider follows the exposed curve');
+}
+console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,outerRampartEdges:ramp.rimEdgeCount,roundedRailCapPieces:railCaps,pavingFaces,centralCarvedCells:carved,landingAt:landing.z,gateStopsAt:q.z});

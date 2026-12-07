@@ -32,6 +32,7 @@ def apply(s,out):
      drawBridgeKit(extra.stone,wideLight.height,put,s);
      drawRuinPillars(extra.pillars,wideLight.height,put);
     }
+    if(s.id===WIDE_LIGHT.eastPocket?.screen)environmentKit(s,WIDE_LIGHT.eastPocket.fence,v,put,null,wideLight.height).fence();
     if(WIDE_LIGHT.moatFence.chunks[s.id])environmentKit(s,WIDE_LIGHT.moatFence.chunks[s.id],v,put,null,wideLight.height).fence();
     if(WIDE_LIGHT.bridge.screens.includes(s.id))drawBridgeKit(WIDE_LIGHT.bridge,wideLight.height,put,s);
     if(WIDE_LIGHT.masonry.screens.includes(s.id))drawCastleMasonry(s,WIDE_LIGHT.masonry,wideLight,put);
@@ -55,7 +56,7 @@ def apply(s,out):
      const bush=villageBushKit(data.parts);
      WIDE_LIGHT.eastGarden.bushes.forEach(([u,w],i)=>{
       const x=u/16-32,z=w/16-128;
-      bush.place(i,x,wideLight.height(x,z),z,v);
+      if(!wideLight.cellarBushRemoved(x,z))bush.place(i,x,wideLight.height(x,z),z,v);
      });
     }
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")

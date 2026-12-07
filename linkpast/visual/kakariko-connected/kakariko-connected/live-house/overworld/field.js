@@ -15,6 +15,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
  const moatFenceCells=new Set(meta.moatFence?.cells??[]);
  const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
+ const castleFront=typeof makeCastleFront==='function'?makeCastleFront(meta.masonry?.lower):null;
  const ramparts=typeof makeCastleRamparts==='function'?makeCastleRamparts(meta.ramparts,terraceHeight):null;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
@@ -69,29 +70,43 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   if(!Number.isFinite(lattice[k]))lattice[k]=corner(X+i*.5,Z+j*.5);
   return lattice[k];
  }
- function height(x,z){
+ function baseHeight(x,z){
   const [i,j]=grid(x,z);if(cell(i,j)===255)return null;
   if(deckAt(i,j))return terraceHeight;
   const u=(x-X)*2-i,v=(z-Z)*2-j,h=vertex(i,j),q=vertex(i+1,j+1);
   const y=v>=u?h*(1-v)+vertex(i,j+1)*(v-u)+q*u:h*(1-u)+vertex(i+1,j)*(u-v)+q*v;
   return shallow(cell(i,j))?waterAt(i,j)-.10:y;
  }
+ const eastPocket=typeof makeEastPocket==='function'?makeEastPocket(meta.eastPocket,baseHeight):null;
+ const [cellarBush,clearedCellar]=[meta.eastPocket?.accessBush,new Set()];
+ const cellarBushNear=(x,z)=>cellarBush&&!clearedCellar.size&&Math.hypot(x-cellarBush.x,z-cellarBush.z)<1.22;
+ function clearCellarBush(x,z){
+  if(!cellarBushNear(x,z))return false;
+  for(const k of cellarBush.cells)clearedCellar.add(k);
+  return true;
+ }
+ const cellarBushRemoved=(x,z)=>!!clearedCellar.size&&Math.abs(x-cellarBush.x)<.01&&Math.abs(z-cellarBush.z)<.01;
+ function height(x,z){return eastPocket?.floor(x,z)??castleFront?.height(x,z,baseHeight)??baseHeight(x,z);}
+ const eastPocketEntrance=(x,z)=>eastPocket?.entrance(x,z)??null;
+ const castleFrontEntrance=(x,z)=>!!castleFront?.allows(x,z)&&z<=-14.24&&Math.abs(x-(meta.masonry?.lower?.x??96))<1.24;
  const roses=typeof makeRoseHedges==='function'&&meta.roseHedges?makeRoseHedges(meta.roseHedges,X,Z,height):null;
- const orangeCaps=typeof makeOrangeCaps==='function'&&meta.orangeCaps?makeOrangeCaps(meta.orangeCaps,X,Z,height):null;
+ const orangeCaps=typeof makeOrangeCaps==='function'&&meta.orangeCaps?makeOrangeCaps(meta.orangeCaps,X,Z,height,meta.orangeCapProfile):null;
  const hedgeTop=(x,z)=>roses?.top(x,z)??null;
  const roseHit=(x,z,r=0)=>roses?.hit(x,z,r)??false;
  const oak=oakMode==='radial'&&meta.radialOak?makeCastleOakCollision(meta.radialOak,height):null;
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
   const [i,j]=grid(x,z),k=cell(i,j);
+  if(castleFront?.hitColumn?.(x,z))return true;
   if(ramparts?.isPaving?.(i,j))return ramparts.hitRail(x,z);
   if(ramparts?.isSupport(i,j))return true;
   if(roses?.has(i,j))return roseHit(x,z);
+  if(clearedCellar.has(j*N+i)||castleFront?.allows(x,z))return false;
   return solid(k)&&!(k!==255&&oak?.legacyCells.has(j*N+i));
  }
  const staticBlocked=(x,z)=>deep(at(x,z))||staticSolid(x,z);
  function canStand(x,z,r=.16){
-  return !ramparts?.hitRail?.(x,z,r)&&!roseHit(x,z,r)&&!oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
+  return !castleFront?.hitColumn?.(x,z,r)&&!ramparts?.hitRail?.(x,z,r)&&!roseHit(x,z,r)&&!oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
  }
  function step(p,dx,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));let q=p;
@@ -150,6 +165,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  }
  function castleStoneAt(i,j){
   if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
+  if(castleFront?.carve(i,j))return false;
   if(ramparts?.isShoulder(i,j))return true;
   if(feature(i,j)===3)return true;
   if(!meta.masonry||feature(i,j)!==0||![1,2,3].includes(cell(i,j)))return false;
@@ -199,6 +215,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
+   if(eastPocket?.owns(i,j))continue;
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
@@ -207,7 +224,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
    const hedge=roses?.has(i,j)||f0===6;
    const botanized=hedge||orangeCaps?.has(i,j);
    const key=j*N+i,stoneRail=stoneRails.has(key),underStone=stoneChannel.has(key),stoneWalk=stoneDeck.has(key);
-   const fence=moatFenceCells.has(key)||routeFences.has(key);
+   const fence=moatFenceCells.has(key)||routeFences.has(key)||eastPocket?.fenceOwns(i,j);
    const styled=routeWet.has(key);
    const tileCorners=[[i,j],[i,j+1],[i+1,j+1],[i+1,j]];
    if(styled&&(wet||eastWater||underStone)){
@@ -250,7 +267,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
@@ -258,11 +275,13 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   }
   roses?.draw(s,detail);
   orangeCaps?.draw(s,detail);
+  eastPocket?.emit(s,detail);
   ramparts?.draw(s,detail);
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
+  if(eastPocket?.owns(i,j))return eastPocket.top(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

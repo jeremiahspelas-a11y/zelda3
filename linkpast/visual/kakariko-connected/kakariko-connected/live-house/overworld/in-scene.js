@@ -66,6 +66,14 @@
    if(start==='castle-foliage'){
     for(const z of [-14.375,-14,-13.5])if(w.canStand(83.5,z,.29)&&set(null,{x:83.5,z,y:w.height(83.5,z)},0))return;
    }
+   if(start==='castle-east-pocket'||start==='east-cellar'){
+    const candidates=start==='east-cellar'?[[109,-16.63],[109.18,-17.02]]:[[109.2,-13.35],[109.25,-13.55],[107.8,-13.8]];
+    for(const [x,z] of candidates)if(w.canStand(x,z,.23)&&set(null,{x,z,y:w.height(x,z)},0))return;
+   }
+   if(start==='castle-front-entry'){
+    for(const z of [-12.10,-11.65,-10.5])
+     if(w.canStand(96,z,.23)&&set(null,{x:96,z,y:w.height(96,z)},0))return;
+   }
    if(start==='east-parterre'){
     for(const [x,z] of [[105.0,-1.25],[105.0,-.75],[104.95,-1.75]])
      if(w.canStand(x,z,.29)&&set(null,{x,z,y:w.height(x,z)},0))return;

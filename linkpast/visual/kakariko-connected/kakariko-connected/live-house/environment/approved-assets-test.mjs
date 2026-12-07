@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {approvedBushMesh} from './approved-bush.mjs';
 
@@ -47,6 +48,26 @@ assert(fitted[0].p.some(v=>v[0]<19&&v[1]<1.3),'root ends follow local ground');
 const faces=[];
 geometry(profile,0,0,0,()=>0,(q,n,c,m)=>faces.push([q,n,c,m]),3);
 const vertices=m=>new Set(faces.filter(f=>f[3]===m).flatMap(f=>f[0].map(String)));
+// Hash the pre-existing shell, excluding the new underside wood tubes:
+ // exact positions, winding, normals and order must match the approved art.
+for(const [game,limit,sha] of [
+ [true,672,'2930639d3e10ccd429499b1167fe8908c1215bee65aaf7e47e1bca169a1fdee9'],
+ [false,7416,'1b3a49fcf2e29d7914c04a0e606570a693d656303088816ab9f3204366831d75']
+]){
+ const out=[];
+ geometry(profile,0,0,0,()=>0,(q,n,c,m)=>out.push([q,n,c,m]),3,game);
+ const shell=out.slice(0,limit).map(([q,n,c,m])=>[q,n,m]);
+ const hash=createHash('sha256').update(JSON.stringify(shell,(_,v)=>typeof v==='number'?Math.round(v*1e6):v)).digest('hex');
+ assert.equal(hash,sha,'original oak shell and eight roots have identical geometry');
+ const branches=out.slice(limit);
+ assert(branches.length>90&&branches.every(([q,n,c,m])=>m===5),'real wood faces added inside silhouette');
+ assert(branches.flatMap(f=>f[0]).every(p=>p[1]>1.72&&p[1]<2.75&&Math.hypot(p[0],p[2])<2));
+ assert(branches.every(([q,n])=>{
+  const u=q[1].map((p,i)=>p-q[0][i]),v=q[2].map((p,i)=>p-q[0][i]);
+  const a=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  return a.reduce((t,c,i)=>t+c*n[0][i],0)>0;
+ }),'underside branch winding faces outward');
+}
 const bark=vertices(5),cap=vertices(8);
 assert([...bark].filter(v=>cap.has(v)).length>=72,'new crown remains welded to the existing trunk loop');
 assert(app.includes('appendApprovedOak(APPROVED_OAK_PROFILE,t,wideLight.height,v,fit)'));

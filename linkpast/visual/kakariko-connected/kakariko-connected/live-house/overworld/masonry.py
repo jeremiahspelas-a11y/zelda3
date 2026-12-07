@@ -21,6 +21,22 @@ def compile_masonry(art,tiles,material,atlas,source):
     doors=yaml.safe_load((source/'assets/overworld/overworld-27.yaml').read_text())['Entrances']
     main,=[d for d in doors if d['entrance_id']==4]
     assert [main['x'],main['y']]==[31,15]
+    central=yaml.safe_load((source/'assets/dungeon'/'dungeon-97.yaml').read_text())['Entrances']
+    room,=[d for d in central if d['entrance_index']==4]
+    assert (room['name'],room['floor'],room['plane'],room['player_xy'])==('Hyrule Castle Central',0,1,[248,448])
+    # The mint approach ends at four one-quarter-unit pale tread bands.
+    # Their north edge meets the dry, separate cobalt entry mat below the roof.
+    central_x=u+512
+    assert np.all(art[v+272:v+288,central_x]==(33,107,123))
+    for row in range(v+288,v+304,4):
+        assert tuple(art[row,central_x])==(231,214,198)
+    assert tuple(art[v+304,central_x])==(123,189,148)
+    ki=(central_x-24)//8;ji=(v+272)//8
+    assert (tiles[ji-2:ji,ki:ki+6]==2).all()  # existing generic arch-wall proxy
+    assert (tiles[ji:ji+2,ki:ki+6]==0).all()  # landing mat
+    assert (tiles[ji+2:ji+4,ki:ki+6]==0x22).all()
+    assert (material[ji-2:ji,ki:ki+6]==3).all()
+    foot=(v+304)/16-128;landing=(v+288)/16-128;back=(v+256)/16-128
     # The original lower threshold is NOT the raised teal walkway.
     lowerX=96;lowerZ=-14.95
     assert material[int((lowerZ+128)*2),int((lowerX+32)*2)]!=8
@@ -33,7 +49,10 @@ def compile_masonry(art,tiles,material,atlas,source):
         assert all(tiles[j0,i0] in (1,2) for j0 in range((v+224)//8,(v+288)//8))
         corbels.append([64+x/16,-32+279/16])
     return dict(corbels=corbels,owner=27,screens=region,gate=dict(x0=x0,x1=x1,x=(x0+x1)/2,z=z),
-                lower=dict(id=4,x=lowerX,z=lowerZ))
+                lower=dict(id=4,room=97,plane=room['plane'],floor=room['floor'],spawn=room['player_xy'],
+                           x=lowerX,z=lowerZ,bounds=[ki*.5-32,(ki+6)*.5-32],
+                           foot=foot,landing=landing,back=back,cut=ji*.5-128,treads=4,rise=.135,
+                           pillars=[[x,z+.53] for x,z in corbels]))
 
 def compile_castle_ramparts(art,tiles,material,atlas,terrace,bridge):
     """Register protective rails on the outer cobalt walk; retain the main keep."""

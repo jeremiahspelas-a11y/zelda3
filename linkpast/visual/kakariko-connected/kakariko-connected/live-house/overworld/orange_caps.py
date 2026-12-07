@@ -23,3 +23,24 @@ def compile_orange_caps(read, tiles, material):
             groups.append(cells)
     assert len(groups) == 4
     return groups
+
+
+def compile_orange_shape(art, groups):
+    """Trace the visible gold mass relative to its blocking half-tile."""
+    colors = {(206, 132, 57), (239, 173, 74), (255, 214, 214)}
+    profiles = []
+    for a, _ in groups:
+        x, z = a % 512 * 8 + 4, a // 512 * 8
+        # The east and west graphics are mirrored beside the pavement.
+        direction = -1 if x < 2192 else 1
+        rows = []
+        for j in (1, 2, 4, 6, 8, 10, 12, 13, 14, 15, 16):
+            stops = sorted(direction*(i-x+.5) for i in range(x-12,x+12)
+                           if tuple(art[z+j,i]) in colors)
+            assert stops, (x,z,j)
+            rows.append([j,(stops[0]+stops[-1])/2,
+                          (stops[-1]-stops[0]+1)/2])
+        profiles.append(rows)
+    assert all(r == profiles[0] for r in profiles)
+    assert [6,4,7] in profiles[0]  # 14 px wide, centered 4 px outward.
+    return profiles[0]

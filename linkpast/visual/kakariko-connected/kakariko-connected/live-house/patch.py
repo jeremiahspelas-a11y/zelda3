@@ -116,5 +116,7 @@ from play.follow_camera_patch import apply as close_camera
 s=close_camera(s)
 from map_editor_patch import install as install_editor
 s=install_editor(s,out)
+from overworld.castle_rooms_patch import apply as castle_rooms
+s=castle_rooms(s,out)
 out.write_text(s)
 print('Patched',out)

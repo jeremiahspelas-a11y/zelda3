@@ -30,17 +30,26 @@ function drawCastleMasonry(s,plan,field,put){
   }
  }
  // Paired round stone corbels at the green emblems, found in the registered sprite.
- for(const [x,z] of plan.corbels){
+ for(const [x,z] of plan.lower?.pillars??plan.corbels){
   if(field.idAt(x,z)!==s.id)continue;
-  const y=field.height(x,z)??0,rings=[[0,.65],[.21,.65],[.36,.50],[1.16,.49],[1.34,.60],[1.50,.69],[2.04,.62],[2.20,.47],[2.34,.48],[2.43,.35]];
-  const at=(k,[h,r])=>[x+r*Math.cos(k),y+h,z+Math.min(.49,r*.74)*Math.sin(k)];
-  for(let i=0;i<rings.length-1;i++)for(let k=0;k<12;k++){
-   const a=k*Math.PI/6,b=(k+1)*Math.PI/6,mid=(a+b)*.5;
-   const c=i===0||i===4||i===7?trim:i===2?shadow.map(v=>v*1.47):stone;
-   put([at(a,rings[i]),at(a,rings[i+1]),at(b,rings[i+1]),at(b,rings[i])],[Math.cos(mid),0,Math.sin(mid)],c,45);
+  const y=field.height(x,z)??0;
+  const rings=[[0,.67],[.19,.74],[.23,.74],[.32,.64],[.40,.61],[1.12,.59],[1.21,.65],
+   [1.34,.73],[1.43,.79],[1.78,.78],[1.95,.73],[2.08,.65],[2.16,.58],[2.26,.49],[2.34,.43]];
+  const at=(k,[h,r])=>[x+r*Math.cos(k),y+h,z+Math.min(.56,r*.72)*Math.sin(k)];
+  for(let i=0;i<rings.length-1;i++)for(let k=0;k<20;k++){
+   const a=k*Math.PI/10,b=(k+1)*Math.PI/10,mid=(a+b)*.5;
+   const inset=i===4&&k>=1&&k<=8&&k%3!==0&&Math.sin(mid)>.57;
+   const c=inset?[.30,.43,.24]:i===0||i===2||i===8||i===11?trim:i===3?shadow.map(v=>v*1.47):stone;
+   put([at(a,rings[i]),at(a,rings[i+1]),at(b,rings[i+1]),at(b,rings[i])],[Math.cos(mid),0,Math.sin(mid)],c,inset?5:46);
   }
-  const v=.081,col=[.32,.51,.21];
-  box(x-v,y+2.16,z+.335,v*2,.175,.053,col,45);
+  const accent=[.35,.51,.28];
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6,b=(j+1)*Math.PI/6,v=.14,u=.072;
+   const mark=t=>[x+v*Math.cos(t),y+2.17+.16*Math.sin(t),z+.305];
+   const edge=t=>[x+u*Math.cos(t),y+2.17+.086*Math.sin(t),z+.377];
+   put([mark(a),mark(b),edge(b),edge(a)],[0,0,1],accent,46);
+   put([[x,y+2.17,z+.389],edge(a),edge(b),edge(b)],[0,0,1],[.25,.39,.20],5);
+  }
  }
  if(s.id===35){
   const {x,z,x0,x1}=plan.gate,y=field.height(x,z+.05)??0;
@@ -63,16 +72,66 @@ function drawCastleMasonry(s,plan,field,put){
    const u=x-1.28+j*.64;
    box(u-.085,y+3.19,front+.225,.17,.22,.10,[.34,.51,.26],45);
   }
- }else if(s.id===27){
-  const {x,z}=plan.lower,y=field.height(x,z+.05)??0,r=1.15;
-  shoulders(x,y,z,r,1.62);
-  arch(x,y,z+.218,r,1.62,.24,trim);
-  box(x-1.69,y+2.30,z-.77,3.38,.24,1.04,trim);
+ }else if(s.id===27&&plan.lower.bounds){
+  const front=makeCastleFront(plan.lower),{x,foot,landing,back,bounds:[L,R],treads,rise}=plan.lower;
+  const base=field.height(x,foot+.015)??0, mat=rise*treads, y=base+mat;
+  const run=(foot-landing)/treads;
+  for(let i=0;i<treads;i++){
+   const a=foot-(i+1)*run;
+   box(L,base-.05,a,R-L,.05+rise*(i+1),run,stone,46);
+  }
+  // Upper inset floor, with an actual opening in front of it rather than a
+  // tinted panel; the back is only the unbuilt exterior threshold, not a room.
+  box(L,base-.025,back,R-L,mat+.025,landing-back,[33/255,107/255,123/255],47);
+  const mouth=plan.lower.cut+.025, radius=(R-L)/2, spring=1.16;
+  const crown=a=>spring+.37*Math.sin(a);
   for(const k of [-1,1]){
-   box(x+k*.30-.25,y+.05,z-.08,.50,1.86,.035,[.26,.18,.12],5);
-   box(x+k*.12-.034,y+.82,z-.038,.068,.11,.037,[.61,.52,.28],5);
+   const a=k<0?L-.77:R;
+   box(a,base-.025,mouth-.38,.77,y+spring-base+.025,Math.max(.46,landing-mouth+.38),stone);
+   box(a-.022,base-.027,landing+.032,.814,.20,.94,trim);
+   box(a,base+.19,landing+.03,.77,.21,.92,stone);
+   box(a-.021,base+.39,landing+.022,.812,.12,.95,trim);
+   // Deep, shadowed side walls are visible through the recess.
+   box(k<0?L-.014:R,y,back,.014,spring+.39,mouth-back,shadow);
+  }
+  const frame=(a,r,h,Z)=>[x+Math.cos(a)*r,y+crown(a)+h,Z];
+  const rear=back+.013,T=y+spring+.53;
+  // Keep the support above the lintel closed without closing the arch below.
+  for(let j=0;j<18;j++){
+   const a=j*Math.PI/18,b=(j+1)*Math.PI/18;
+   const outer=a=>frame(a,radius+.17,.14,mouth),inner=a=>frame(a,radius,0,mouth);
+   put([inner(a),outer(a),outer(b),inner(b)],[0,0,1],trim.map(c=>c*(j%3===2?.94:1)),46);
+   put([frame(a,radius,0,rear),inner(a),inner(b),frame(b,radius,0,rear)],[0,-1,0],shadow,46);
+   const tip=o=>[o[0],T,o[2]],A=outer(a),B=outer(b);
+   put([A,tip(A),tip(B),B],[0,0,1],stone,45);
+  }
+  box(L-.17,T-.025,back-.005,R-L+.34,.17,mouth-back+.025,trim);
+  box(L,y-.005,rear,R-L,spring+.34,.022,[.11,.087,.065],45);
+  // Compact carved crest above the architectural opening, not a solid door.
+  for(const k of [-1,1]){
+   put([[x,y+1.62,mouth+.016],[x+k*.29,y+1.78,mouth+.016],[x+k*.50,y+1.7,mouth+.016],[x+k*.24,y+1.57,mouth+.016]],
+       [0,0,1],[.30,.43,.25],46);
   }
  }
+}
+
+function makeCastleFront(plan){
+ if(!plan?.bounds)return null;
+ const {x,foot,landing,back,cut,bounds:[L,R],treads,rise}=plan;
+ const allows=(u,v)=>u>=L&&u<R&&v>=back&&v<foot;
+ const hitColumn=(u,v,r=0)=>(plan.pillars??[]).some(([x,z])=>
+   ((u-x)/(.74+r))**2+((v-z)/(.53+r))**2<=1);
+ const carve=(i,j)=>{
+  const u=i*.5-31.75,v=j*.5-127.75;
+  return u>=L&&u<R&&v>=back&&v<cut;
+ };
+ const height=(u,v,ground)=>{
+  if(!allows(u,v))return null;
+  const run=(foot-landing)/treads;
+  const steps=Math.min(treads,Math.ceil((foot-v)/run-1e-8));
+  return (ground(x,foot+.015)??0)+rise*steps;
+ };
+ return {allows,carve,height,hitColumn};
 }
 
 // The original cobalt terrace stays dry. Extend its paving to the verified

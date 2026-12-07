@@ -24,6 +24,7 @@ def install(s,out):
      const [kind]=rec;
      if(kind==='bush'&&propStudy)continue;
      const [x,z]=romPropPosition(rec);
+     if(kind==='bush'&&wideLight.cellarBushRemoved(x,z))continue;
      romPropDraw(ROM_PROP.models[kind],x,wideLight.height(x,z),z,v);
     }
     if(s.id===WIDE_LIGHT.courtyard.screen){''')

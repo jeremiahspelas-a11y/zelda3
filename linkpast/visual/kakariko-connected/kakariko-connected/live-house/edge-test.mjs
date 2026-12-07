@@ -545,6 +545,16 @@ for(let id=0;id<64;id++){
  if(!conn.testReviewScreen(id)||conn.wideWorld().area!==id)throw Error('No valid actual reviewer spawn in screen '+id);
 }
 if(conn.testReviewScreen(-1)||conn.testReviewScreen(64)||conn.testReviewScreen(1.1))throw Error('Invalid review district was accepted');
+for(const p of CASTLE_ROOM_DATA.portals){
+ const q=conn.doorOutside(p);
+ if(!q)throw Error('Castle doorway has no registered exterior return '+p.id);
+ const x=p.id===50?109.23:96,z=p.id===50?-18.31:-14.55;
+ if(!conn.set(null,{x,z,y:q.y},0)||!conn.action()||!conn.indoors())throw Error('Native Castle room could not open from the real action at its threshold '+p.room);
+ const sc=conn.getScene('room',p.room,p),vs=conn.mesh(sc);
+ if(!vs.length||vs.some(v=>!Number.isFinite(v)))throw Error('Castle room has no valid mesh '+p.room);
+ if(!conn.exitsFor(sc).includes(p)||!conn.leave(p)||conn.indoors())throw Error('Castle room exit did not return to its original door '+p.id);
+ if(Math.hypot(walker.x-q.x,walker.z-q.z)>1e-8)throw Error('Castle door return anchor was lost');
+}
 window.wideRoutes=W;
 window.results=results;
 

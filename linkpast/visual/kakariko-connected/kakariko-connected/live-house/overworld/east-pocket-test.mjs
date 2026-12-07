@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+
+const dir='kakariko-connected/live-house/';
+const spec=JSON.parse(execFileSync('python',['-c',String.raw`
+from pathlib import Path
+from collision.compile import compiler
+from overworld.east_pocket import compile_east_pocket
+import json
+root=Path("../..").resolve()
+rom,=root.glob(".rom-verify.*/input/Zelda_Extracted_From_Upload.sfc")
+print(json.dumps(compile_east_pocket(compiler(root/"kak-source",rom),root/"kak-source")))
+`],{cwd:dir,encoding:'utf8'}));
+const source=fs.readFileSync(dir+'overworld/east-pocket.js','utf8');
+const pocket=vm.runInNewContext(source+'\nmakeEastPocket(spec,()=>.42)',{spec});
+assert.deepEqual(spec.entrance,{id:50,room:85,floor:-1,x:109,z:-18.30,face:'north'});
+assert.equal(pocket.entrance(109,-18.33).id,50);
+assert.equal(pocket.entrance(108.53,-18.33),null);
+assert.equal(pocket.entrance(109,-17.5),null);
+assert.equal(pocket.entrance(109,-19.25),null);
+assert.equal(pocket.floor(109,-16.99),null);
+assert.equal(pocket.floor(108.49,-17.75),null);
+assert.equal(pocket.top(109,-17.75),null);
+assert(pocket.top(108.18,-17.75)>.42);
+const points=[];
+for(let i=0;i<6;i++)points.push([109,-17-(i+.5)*.25]);
+const floors=points.map(p=>pocket.floor(...p));
+assert.deepEqual(floors.map(y=>Math.round(100*y)),[25,8,-9,-26,-43,-60]);
+assert(floors.every((y,i)=>Math.abs(y-(i?floors[i-1]:.42))<.24),'all risers below player step limit');
+const mesh=[];
+pocket.emit({id:27},(...q)=>mesh.push(q));
+assert.equal(mesh.length,0);
+pocket.emit({id:28},(...q)=>mesh.push(q));
+for(const [x,z] of points){
+ const y=pocket.floor(x,z);
+ assert(mesh.some(([q,n])=>n[1]===1&&q.every(p=>p[1]===y)&&q[0][0]<=x&&q[2][0]>=x&&q[0][2]<=z&&q[2][2]>=z),
+        'rendered tread and collision height must be the same surface');
+ assert(mesh.some(([q,n])=>n[2]===-1&&Math.abs(q[0][2]-(z+.125))<1e-8&&
+  Math.abs(Math.min(...q.map(p=>p[1]))-y)<1e-8&&Math.abs(Math.max(...q.map(p=>p[1]))-y-.17)<1e-8),'every tread has a full-depth attached riser');
+}
+const fence=spec.fence;
+assert.equal(spec.cells.length,24);
+assert.equal(spec.fenceCells.length,12);
+const worldX=u=>96+(u+4)/16;
+const leftStops=fence.rails.map(([,b])=>worldX(b[0])).filter(x=>x<109);
+const rightStarts=fence.rails.map(([a])=>worldX(a[0])).filter(x=>x>109);
+assert.equal(Math.max(...leftStops),108.375);
+assert.equal(Math.min(...rightStarts),109.625);
+assert(fence.rails.every(([a,b])=>(worldX(b[0])<108.5||worldX(a[0])>109.5)&&
+ a[1]===b[1]&&[a,b].every(t=>fence.posts.some(p=>p[0]===t[0]&&p[1]===t[1]))),
+ 'continuous side rails leave a full unit northbound after opening the native foliage');
+assert(fence.posts.every(([x,z])=>(z+13)/16-32===-15&&x+4>=164&&x+4<=236),
+ 'every segment stays on the rear edge of the native shrub row');
+console.log(JSON.stringify({walkableTreads:points.length,masonryQuads:mesh.length,fenceSpans:fence.rails.length,entrance:spec.entrance.id,room:spec.entrance.room}));

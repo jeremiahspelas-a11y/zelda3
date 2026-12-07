@@ -26,6 +26,8 @@ for a,b in groups:
 print(json.dumps(groups))
 `],{cwd:root,encoding:'utf8'}));
 if(meta.orangeCaps)assert.deepEqual(meta.orangeCaps,groups);
+assert.equal(meta.orangeCapProfile.length,11);
+assert.deepEqual(meta.orangeCapProfile.find(r=>r[0]===6),[6,4,7]);
 assert.deepEqual(groups.map(([a])=>[a%512*.5-31.75,(a>>9)*.5-127.5]),[[104.25,-4.5],[105.75,-4.5],[104.25,-2.5],[105.75,-2.5]]);
 const own=new Set(groups.flat()),N=512;
 const source=['underlay/sanctuary.js','overworld/rose-hedges.js','overworld/orange-caps.js','overworld/field.js'].map(f=>fs.readFileSync(root+f,'utf8')).join('\n');
@@ -47,6 +49,12 @@ const gather=(fld)=>{
 const a=gather(old),b=gather(world);
 assert(a.generic>=12&&b.generic===0,'only the old vertical visual collision boxes are gone');
 assert(b.blooms.length>=350,'all four native stems get amber bloom detail');
+const goldX=b.blooms.flatMap(q=>q.map(p=>p[0]));
+assert(goldX.every(x=>x<=104.5||x>=105.5),'the outward visual offset keeps gold off the mint path');
+for(const side of [goldX.filter(x=>x<105),goldX.filter(x=>x>105)])
+ assert(Math.max(...side)-Math.min(...side)>.79&&Math.max(...side)-Math.min(...side)<.94,
+ 'projected gold width follows the 14-pixel sprite span, not the half-cell collision width');
+
 for(const id of own){
  const x=id%N*.5-31.75,z=(id>>9)*.5-127.75;
  const path=id+(x<105?1:-1);

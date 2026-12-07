@@ -20,7 +20,8 @@ from .east_garden import east_garden
 from .east_expansion import compile_east_expansion
 from .east_routes import compile_east_routes
 from .rose_hedges import compile_rose_hedges
-from .orange_caps import compile_orange_caps
+from .orange_caps import compile_orange_caps, compile_orange_shape
+from .east_pocket import compile_east_pocket
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -115,8 +116,14 @@ def build_field(root, world):
     overlay=np.zeros((512,512,4),np.uint8)
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
     Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
+    orange_caps=compile_orange_caps(read,tiles,material)
+    east_pocket=compile_east_pocket(read,root/'kak-source')
+    i,j=282,226  # (109,-15) lower-left registered tile of the right bush.
+    assert (tiles[j:j+2,i:i+2]==0x50).all()
+    east_pocket['accessBush']={'x':109.5,'z':-14.5,'cells':[v*512+u for v in (j,j+1) for u in (i,i+1)]}
     return {'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
             'roseHedges':compile_rose_hedges(read,tiles,material),
-            'orangeCaps':compile_orange_caps(read,tiles,material),
+            'orangeCaps':orange_caps,'orangeCapProfile':compile_orange_shape(art,orange_caps),
+            'eastPocket':east_pocket,
             'eastRoutes':routes,'eastExpansion':east_expansion,'ramparts':ramparts,'radialOak':radial,'eastGarden':east,'courtyard':courtyard,'terrace':terrace,'masonry':masonry,'bridge':bridge,'moatFence':moat_fence,'annotations':annotations,'trees':tree,'footprints':footprints,'waterBodies':int(n),'cave':cave_sources(root/'kak-source'),'terrainOnly':True,'registeredTileCount':int(tiles.size)}
