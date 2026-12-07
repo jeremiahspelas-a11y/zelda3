@@ -14,6 +14,10 @@ def compile_east_pocket(read, source):
                                           [2,0,0,2],[2,0,0,2],[2,0,0,2]]
     assert flags[34:36,20:30].tolist() == [[0x27,0x27,0x27,0x27,
                                           0x50,0x50,0x50,0x50,0x27,0x27]]*2
+    # The rerouted rear fence faces actually abut this pair of masonry toes.
+    # Extend both timber ends 1/32 unit into the real walls to avoid daylight.
+    assert flags[34:36,18:20].tolist() == [[2,0x48]]*2
+    assert flags[34:36,30].tolist() == [2,2]
     base=source/'assets'
     overworld=yaml.safe_load((base/'overworld'/f'overworld-{area}.yaml').read_text())
     outside, = (e for e in overworld['Entrances'] if e['entrance_id']==50)
@@ -31,7 +35,7 @@ def compile_east_pocket(read, source):
     return dict(screen=screen, area=area, x=[108,110], z=[-20,-17],
                 floorX=[108.5,109.5], lip=-17, back=-18.5, treadCount=6,
                 entrance=dict(id=50,room=85,floor=-1,x=109,z=-18.30,face='north'),
-                fence=dict(posts=[[u,259] for u in (160,168,184,194,214,224,232)],
-                           rails=[[[a,259],[b,259]] for a,b in ((160,168),(168,184),(184,194),(214,224),(224,232))]),
+                fence=dict(wallEnds=[147.5,236.5],posts=[[u,259] for u in (160,168,184,194,214,224,232)],
+                           rails=[[[a,259],[b,259]] for a,b in ((147.5,160),(160,168),(168,184),(184,194),(214,224),(224,232),(232,236.5))]),
                 cells=[(192+j)*512+256+i for j in range(24,30) for i in range(24,28)],
                 fenceCells=[(192+j)*512+256+i for j in (34,35) for i in (20,21,22,23,28,29)])

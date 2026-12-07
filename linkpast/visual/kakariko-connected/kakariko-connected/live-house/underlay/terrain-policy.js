@@ -7,7 +7,7 @@ function terrainUnderlayPolicy(meta) {
   ...(meta.terrace?.screens ?? []), ...(meta.masonry?.screens ?? []),
   ...(meta.bridge?.screens ?? []),
   meta.eastExpansion?.bridge.screen, meta.eastExpansion?.mounds.screen,
-  meta.eastRoutes?.stone.screen, meta.eastGarden?.screen,
+  meta.eastRoutes?.stone.screen, meta.eastGarden?.screen, meta.eastPocket?.screen,
  ].filter(Number.isInteger));
  const fallback=id=>Number.isInteger(id)&&id>=0&&id<64&&!authored.has(id);
  // Only blend into authored terrain. Between two sprite chunks the same

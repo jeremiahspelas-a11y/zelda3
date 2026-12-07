@@ -49,8 +49,17 @@ const rightStarts=fence.rails.map(([a])=>worldX(a[0])).filter(x=>x>109);
 assert.equal(Math.max(...leftStops),108.375);
 assert.equal(Math.min(...rightStarts),109.625);
 assert(fence.rails.every(([a,b])=>(worldX(b[0])<108.5||worldX(a[0])>109.5)&&
- a[1]===b[1]&&[a,b].every(t=>fence.posts.some(p=>p[0]===t[0]&&p[1]===t[1]))),
+ a[1]===b[1]&&[a,b].every(t=>fence.wallEnds.includes(t[0])||fence.posts.some(p=>p[0]===t[0]&&p[1]===t[1]))),
  'continuous side rails leave a full unit northbound after opening the native foliage');
 assert(fence.posts.every(([x,z])=>(z+13)/16-32===-15&&x+4>=164&&x+4<=236),
  'every segment stays on the rear edge of the native shrub row');
+assert.deepEqual(fence.wallEnds.map(worldX),[105.46875,111.03125]);
+assert(fence.rails[0][0][0]===fence.wallEnds[0]&&fence.rails.at(-1)[1][0]===fence.wallEnds[1]);
+assert(pocket.fenceHit(105.54,-15)&&pocket.fenceHit(110.96,-15),'timber joins support collision at both wall ends');
+assert(!pocket.fenceHit(109.25,-15,.16),'the native trimmed approach stays clear for Link');
+const legacy={posts:[[160,272],[168,272],[184,272],[176,288],[184,288]],
+ rails:[[[168,272],[184,272]],[[176,288],[184,288]]]};
+const notDuplicate=vm.runInNewContext(source+'\nwithoutEastPocketFence(legacy,28,spec)',{spec,legacy});
+assert.equal(JSON.stringify(notDuplicate),JSON.stringify({posts:legacy.posts.slice(3),rails:legacy.rails.slice(1)}));
+assert.equal(vm.runInNewContext(source+'\nwithoutEastPocketFence(legacy,27,spec)',{spec,legacy}),legacy);
 console.log(JSON.stringify({walkableTreads:points.length,masonryQuads:mesh.length,fenceSpans:fence.rails.length,entrance:spec.entrance.id,room:spec.entrance.room}));

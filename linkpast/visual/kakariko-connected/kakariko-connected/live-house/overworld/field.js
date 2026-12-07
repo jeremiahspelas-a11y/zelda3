@@ -97,7 +97,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
   const [i,j]=grid(x,z),k=cell(i,j);
-  if(castleFront?.hitColumn?.(x,z))return true;
+  if(castleFront?.hitColumn?.(x,z)||eastPocket?.fenceHit(x,z))return true;
+  // Exact native fence cells are proxy footprints for the same relocated rails.
+  // The physical beam replaces those proxies, never the neighboring bushes.
+  if(eastPocket?.fenceOwns(i,j))return false;
   if(ramparts?.isPaving?.(i,j))return ramparts.hitRail(x,z);
   if(ramparts?.isSupport(i,j))return true;
   if(roses?.has(i,j))return roseHit(x,z);
@@ -106,7 +109,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  }
  const staticBlocked=(x,z)=>deep(at(x,z))||staticSolid(x,z);
  function canStand(x,z,r=.16){
-  return !castleFront?.hitColumn?.(x,z,r)&&!ramparts?.hitRail?.(x,z,r)&&!roseHit(x,z,r)&&!oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
+  return !eastPocket?.fenceHit(x,z,r)&&!castleFront?.hitColumn?.(x,z,r)&&!ramparts?.hitRail?.(x,z,r)&&!roseHit(x,z,r)&&!oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
  }
  function step(p,dx,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));let q=p;
@@ -163,7 +166,11 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   if(u>=b.deck[0]&&u<b.deck[1])return 'deck';
   return '';
  }
+ function castleGateThroat(i,j){
+  return typeof castleSouthThroat==='function'&&castleSouthThroat(meta.masonry?.gate,i,j);
+ }
  function castleStoneAt(i,j){
+  if(castleGateThroat(i,j))return false;
   if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
   if(castleFront?.carve(i,j))return false;
   if(ramparts?.isShoulder(i,j))return true;
@@ -267,7 +274,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleGateThroat(i,j)&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }

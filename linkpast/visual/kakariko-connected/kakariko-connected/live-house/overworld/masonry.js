@@ -1,6 +1,6 @@
 // Exterior fitting only. The registered front grille is a native solid edge.
 function drawCastleMasonry(s,plan,field,put){
- const stone=[.68,.61,.47],trim=[.87,.78,.60],shadow=[.34,.31,.24],iron=[.22,.22,.22],red=[.47,.16,.16];
+ const stone=[.68,.61,.47],trim=[.87,.78,.60],shadow=[.34,.31,.24];
  // Put the frontispiece once, in the western render cell along the centerline.
  // Its faces are owned by the same native Castle region on both sides of x=96.
  if(![27,28,35].includes(s.id))return;
@@ -11,23 +11,6 @@ function drawCastleMasonry(s,plan,field,put){
   put([[x,Y,z],[x,Y,e],[x,b,e],[x,b,z]],[-1,0,0],c,m);
   put([[a,Y,e],[a,Y,z],[a,b,z],[a,b,e]],[1,0,0],c,m);
   put([[x,b,z],[x,b,e],[a,b,e],[a,b,z]],[0,1,0],c,m);
- }
- function arch(x,y,z,r,h,width,C,k=45){
-  function pt(a,r0,back){return [x+Math.cos(a)*r0,y+h+Math.sin(a)*r0*.69,z-back];}
-  for(let j=0;j<14;j++){
-   const a=j*Math.PI/14,b=(j+1)*Math.PI/14;
-   const r1=r+width,m=(a+b)*.5,n=[-Math.cos(m),-Math.sin(m),0];
-   put([pt(a,r,0),pt(a,r1,0),pt(b,r1,0),pt(b,r,0)],[0,0,1],C.map(v=>Math.min(v*(j%2?.94:1.04),1)),k);
-   put([pt(a,r,.16),pt(a,r,0),pt(b,r,0),pt(b,r,.16)],n,shadow,k);
-  }
- }
- function shoulders(x,y,z,r,spring){
-  for(const f of [-1,1]){
-   const a=f<0?x-r-.54:x+r;
-   box(a,y-.04,z-.46,.54,spring+.14,.65,stone);
-   box(a-.04,y-.02,z-.47,.62,.24,.74,trim);
-   box(a-.037,y+spring-.13,z-.48,.62,.13,.80,trim);
-  }
  }
  // Original symmetrical axes remain registered. The user requested
  // full-height stone supports here, so no inset green panels or emblems.
@@ -50,26 +33,58 @@ function drawCastleMasonry(s,plan,field,put){
   }
  }
  if(s.id===35){
-  const {x,z,x0,x1}=plan.gate,y=field.height(x,z+.05)??0;
-  const r=(x1-x0)/2+.06,spring=2.08;
-  const front=z+.035;
-  shoulders(x,y,front,r,spring);
-  // A lintel that ties both native wall cheeks together, not a closed full-height box.
-  box(x-r-.64,y+2.95,front-.91,2*r+1.28,.48,1.17,stone);
-  box(x-r-.71,y+3.35,front-.93,2*r+1.42,.16,1.26,trim);
-  arch(x,y,front+.20,r,spring,.26,trim);
-  // Closed iron grille from the original palette. This is intentionally not interactive yet.
-  const g=front+.07;
-  for(let i=0;i<=12;i++){
-   const u=x-r+i*2*r/12,k=(u-x)/r;
-   const h=spring+r*.69*Math.sqrt(Math.max(0,1-k*k))-.045;
-   box(u-.029,y+.125,g-.075,.058,h-.125,.066,i%3===0?red:iron,5);
+  const {x,z,x0:L,x1:R}=plan.gate,y=field.height(x,z+.05)??0;
+  const north=z-1.75,south=z+.55,g=(north+south)*.5;
+  const radius=(R-L)/2,spring=1.64,arcRise=.87;
+  const hood=y+spring+arcRise+.29,lit=[.89,.83,.69],pale=[.94,.89,.78];
+  const q=(a,r,h,Z)=>[x+Math.cos(a)*r,y+spring+arcRise*Math.sin(a)+h,Z];
+  const shade=[.57,.51,.43],bars=[.31,.23,.22],bands=[.41,.26,.23];
+  // Full depth springing and square piers sit outside the registered opening.
+  // No dark rectangular base spans the path; both floors read as one passage.
+  for(const k of [-1,1]){
+   const a=k<0?L-.78:R;
+   box(a,y-.060,north,.78,spring+.095,south-north,shade,46);
+   box(a-.025,y-.041,north-.071,.83,.19,south-north+.142,stone,46);
+   for(const Z of [north-.05,south-.25]){
+    box(a-.037,y+.12,Z,.854,spring-.13,.29,stone,46);
+    box(a-.052,y+spring-.03,Z-.026,.884,.19,.342,lit,46);
+   }
+   // Raised jamb notches hold the two ends of the red iron lattice.
+   box(k<0?L-.026:R,y+.04,g-.078,.026,spring+.05,.156,[.28,.27,.25],48);
   }
-  for(const h of [.40,1.13,1.85])box(x-r,y+h,g-.027,r*2,.071,.072,red,5);
-  for(let j=0;j<=4;j++){
-   const u=x-1.28+j*.64;
-   box(u-.085,y+3.19,front+.225,.17,.22,.10,[.34,.51,.26],45);
+  // A continuous stone soffit spans both distinct arch faces and the gate.
+  for(let j=0;j<24;j++){
+   const a=j*Math.PI/24,b=(j+1)*Math.PI/24,mid=(a+b)*.5;
+   const N=[-arcRise*Math.cos(mid),-radius*Math.sin(mid),0],n=Math.hypot(...N);
+   put([q(a,radius,0,north),q(a,radius,0,south),q(b,radius,0,south),q(b,radius,0,north)],
+       N.map(v=>v/n),shade,46);
+   for(const [Z,sign] of [[north-.027,-1],[south+.027,1]]){
+    const inner=a=>q(a,radius,0,Z),outer=a=>q(a,radius+.26,.18,Z);
+    const f=[inner(a),outer(a),outer(b),inner(b)],A=outer(a),B=outer(b);
+    put(sign>0?f:[...f].reverse(),[0,0,sign],lit.map(v=>v*(j%3===1?.93:1)),46);
+    const fill=[A,[A[0],hood,Z],[B[0],hood,Z],B];
+    put(sign>0?fill:[...fill].reverse(),[0,0,sign],stone,45);
+   }
   }
+  // Light stone copings cap the full roof; remove ornamental green bleed.
+  box(L-.87,hood-.035,north-.067,R-L+1.74,.20,south-north+.134,lit,46);
+  box(L-.96,hood+.131,north-.123,R-L+1.92,.102,south-north+.246,pale,46);
+  // Paving is a thin continuous skin slightly above the underlying field.
+  // Solid behavior of the 24 native blocker cells is intentionally unchanged.
+  for(let j=0;j<7;j++){
+   const a=north+(south-north)*j/7,b=north+(south-north)*(j+1)/7;
+   const A=(field.height(x,a)??y)+.014,B=(field.height(x,b)??y)+.014;
+   put([[L,A,a],[L,B,b],[R,B,b],[R,A,a]],[0,1,0],[.48,.65,.55],2);
+  }
+  // Closed-state portcullis centered half way between the two arch faces.
+  // Each end sits in a metal guide. Lower tips touch paving without a plinth.
+  for(let i=0;i<=15;i++){
+   const u=L+.08+i*(R-L-.16)/15,s=(u-x)/radius;
+   const hi=spring+arcRise*Math.sqrt(Math.max(0,1-s*s))-.048;
+   box(u-.027,y+.024,g-.044,.054,hi-.024,.088,bars,48);
+  }
+  for(const h of [.59,1.16,1.54])
+   box(L+.03,y+h,g-.058,R-L-.06,.056,.116,bands,48);
  }else if(s.id===27&&plan.lower.bounds){
   const {x,foot,landing,back,bounds:[L,R],treads,rise}=plan.lower;
   const base=field.height(x,foot+.015)??0, mat=rise*treads, y=base+mat;
@@ -152,6 +167,14 @@ function makeCastleFront(plan){
   return (ground(x,foot+.015)??0)+rise*steps;
  };
  return {allows,carve,height,hitColumn};
+}
+
+// Registered south arrow-grille footprint: suppress only the generic wall
+// proxy. Collision retains the original 0x01/0x02 blocked bank and gate.
+function castleSouthThroat(plan,i,j){
+ if(!plan)return false;
+ const x=i*.5-31.75,z=j*.5-127.75,far=Math.floor(plan.z*2)/2+.5;
+ return x>=plan.x0&&x<plan.x1&&z>=far-1.5&&z<far;
 }
 
 // The original cobalt terrace stays dry. Extend its paving to the verified

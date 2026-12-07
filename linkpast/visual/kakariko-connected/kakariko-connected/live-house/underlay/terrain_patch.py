@@ -72,6 +72,8 @@ if(N.y>.43&&(referenceMode&&(wideGroundUnderlay>.5||(kind>14.5&&kind<15.5)||(kin
   spriteTint=vec4(sprite,blend);
  }
 }""")
+    one("vec3 albedo=clamp(col*t,0.,1.);",
+        (here/'castle-ground.glsl').read_text()+"\nvec3 albedo=clamp(col*t,0.,1.);")
     one("gl_FragColor=vec4(clamp(lit,0.,1.),1.);", "gl_FragColor=vec4(mix(clamp(lit,0.,1.),spriteTint.rgb,spriteTint.a),1.);")
     one("mapUI.visit.href='?play=light-world&screen='+pick.id+'&overlay=1';",
         "mapUI.visit.href='?play=light-world&screen='+pick.id+(atlasOn?'&overlay=1':autoTerrain?'':'&overlay=0');")

@@ -8,6 +8,11 @@ function makeEastPocket(spec,ground){
  const keys=new Set(spec.cells), fence=new Set(spec.fenceCells);
  const owns=(i,j)=>keys.has(j*512+i);
  const fenceOwns=(i,j)=>fence.has(j*512+i);
+ const ox=(screen%8)*32-32,oz=(screen>>3)*32-128;
+ const beam=(spec.fence?.rails??[]).map(([a,b])=>[ox+(a[0]+4)/16,ox+(b[0]+4)/16,oz+(a[1]+13)/16]);
+ // Short wall ties occupy a bit of previously empty toe terrain. Expose
+ // mesh-aligned contact for those ends; keep the native grid untouched.
+ const fenceHit=(x,z,r=0)=>beam.some(([a,b,c])=>Math.hypot(Math.max(a-x,0,x-b),Math.max(0,Math.abs(z-c)-.057))<=r);
  const floor=(x,z)=>x>=a&&x<b&&z>=back&&z<lip?
   grade(x)-(1+Math.min(treadCount-1,Math.floor((lip-z)/width)))*rise:null;
  const entrance=(x,z)=>x>=a+.14&&x<=b-.14&&z>=back+.08&&z<=spec.entrance.z?
@@ -63,5 +68,16 @@ function makeEastPocket(spec,ground){
   faceZ(a+.085,b-.085,back,.045,.31,highlight,45);
   faceZ(a+.085,b-.085,back,-depth,.045,dark,0);
  }
- return {owns,fenceOwns,floor,top,entrance,emit};
+ return {owns,fenceOwns,fenceHit,floor,top,entrance,emit};
+}
+
+// The east route already knows part of this fence from the native north/south
+// sprite stamps. The pocket owns its relocated mesh, not a second copy at
+// the old projected toe. Native tile flags still stay in the collision grid.
+function withoutEastPocketFence(layout,screen,spec){
+ if(!layout||spec?.screen!==screen)return layout;
+ const cells=new Set(spec.fenceCells),ox=(screen%8)*64,oz=(screen>>3)*64;
+ const claimed=([x,z])=>x%8===0&&z%8===0&&cells.has((oz+z/8)*512+ox+x/8);
+ return {...layout,posts:layout.posts.filter(p=>!claimed(p)),
+  rails:layout.rails.filter(([a,b])=>!(claimed(a)&&claimed(b)))};
 }

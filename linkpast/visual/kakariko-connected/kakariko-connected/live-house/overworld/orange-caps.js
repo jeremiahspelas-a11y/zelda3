@@ -14,7 +14,11 @@ function makeOrangeCaps(groups,X,Z,ground,profile){
   stems.get(id).push([x,z,a]);
   cells.add(a);cells.add(b);
  }
- const palette=[[117,90,49],[104,123,47],[206,132,57],[239,173,74],[255,214,214]].map(c=>c.map(v=>v/255));
+ // The sprite has no fronds or a tall stalk: only a low brown mounting
+ // collar under the amber mass, with two gold bands and a little pale crown.
+ const palette=[[41,41,41],[140,99,57],[206,132,57],[239,173,74],[255,214,214]].map(c=>c.map(v=>v/255));
+ const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const smooth=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u);};
  const normal=(a,b,c)=>{
   const [x,y,z]=a.map((v,i)=>b[i]-v),[u,v,w]=a.map((v,i)=>c[i]-v);
   const n=[y*w-z*v,z*u-x*w,x*v-y*u],l=Math.hypot(...n)||1;
@@ -22,47 +26,43 @@ function makeOrangeCaps(groups,X,Z,ground,profile){
  };
  function draw(s,emit){
   for(const [pivot,z,seed] of stems.get(s.id)??[]){
-   // This geometry follows the gold pixels, not the center of the
-   // dark collider rectangle. The offset mirrors AWAY from the path.
+   // Use the traced outward displacement of the gold footprint; preserve
+   // the original mint path, even at the widest lip of the bulb.
    const direction=pivot<105?-1:1,x=pivot+direction*offset*1.02;
    const base=ground(pivot,z)??0,phase=(seed%619)*.263,N=24;
-   const shell=[
-    [0,.155,.158,0],[.09,.181,.177,0],[.135,.229,.236,1],
-    ...[[16,.178,2],[15,.210,2],[14,.251,2],[13,.303,3],
-        [12,.362,2],[10,.440,3],[8,.519,2],[6,.591,3],
-        [4,.656,3],[2,.700,3],[1,.722,3]].map(([row,y,color])=>[y,width(row),width(row)*.82,color]),
-    [.743,.105,.083,4],[.748,.041,.034,4],
+   const profileRings=[
+    [0,.135,.132],[.046,.177,.180],[.104,.182,.185],[.132,.163,.166],
+    ...[[16,.136],[15,.16],[14,.198],[13,.238],[12,.287],[10,.368],
+        [8,.448],[6,.515],[4,.568],[2,.604],[1,.621]].map(([row,y])=>[y,width(row),width(row)*.94]),
+    [.637,.118,.114],[.650,.069,.071],[.656,.026,.026],
    ];
+   const shell=profileRings.flatMap((row,j)=>{
+    const next=profileRings[j+1];
+    return next&&j>=4&&next[0]-row[0]>.034?[row,row.map((v,k)=>(v+next[k])*.5)]:[row];
+   });
    const point=(j,i)=>{
     const a=i*2*Math.PI/N,p=a+phase,[h,rx,rz]=shell[j];
-    const facets=Math.cos(a*5+j*.73)*.028+Math.sin(a*3+phase)*.022;
-    const tip=Math.sin(p)*.025*Math.max(0,h-.14);
-    return [x+Math.cos(p)*rx*(1+facets),base+h+tip,z+Math.sin(p)*rz*(1+facets)];
+    const t=smooth(.13,.62,h),elastic=Math.sin(p*3-.2)*.023+Math.cos(p*2+.72)*.016;
+    const relief=Math.sin(p*3+.5)*.009*smooth(.12,.35,h)*(1-t);
+    return [x+Math.cos(p)*rx*(1+elastic),base+h+relief,z+Math.sin(p)*rz*(1+elastic)];
    };
    const quad=(a,b,c,d,col,mat)=>emit([a,b,c,d],normal(a,b,c),col,mat);
    for(let j=0;j<shell.length-1;j++)for(let i=0;i<N;i++){
     const a=2*Math.PI*(i+.5)/N+phase;
-    // Original yellow lobes wrap around the swollen sides; the
-    // pale highlight belongs toward the crown and not on the trunk.
-    const tint=j<3?shell[j][3]:j>=13?(j>=14||Math.cos(a+.45)>.68?4:3):
-      (.66*Math.cos(j*1.32+a*2)+.34*Math.cos(a*5.02-j*.58)>.08?3:2);
-    const rgb=palette[tint];
-    const side=j<2?8:0;
-    quad(point(j,i),point(j+1,i),point(j+1,i+1),point(j,i+1),rgb,side);
+    // The original brighter strokes are nested above one another. Give
+    // them coherent curved borders that wrap, not alternating random tiles.
+    const h=(shell[j][0]+shell[j+1][0])*.5, wave=.053*Math.cos(a*3+.27)+.018*Math.sin(2*a+.5);
+    const upper=smooth(.487,.519,h+wave);
+    const belt=smooth(.237,.284,h+wave)*(1-smooth(.364,.420,h+wave));
+    const cap=smooth(.601,.657,h+.010*Math.cos(a+.5));
+    const pigment=j<3?blend(palette[0],palette[1],j===1?.80:.57):
+     blend(blend(palette[2],palette[3],Math.max(upper,belt)),palette[4],cap);
+    quad(point(j,i),point(j+1,i),point(j+1,i+1),point(j,i+1),pigment,j<3?45:0);
    }
-   const crown=[x,base+.752,z],last=shell.length-1;
+   const crown=[x,base+.658,z],last=shell.length-1;
    for(let i=0;i<N;i++){
     const a=point(last,i),b=point(last,i+1);
     quad(a,crown,b,b,palette[4],0);
-   }
-   // Flattened basal leaves wrap along the longer leaf footprint but
-   // don't reach any part of the native mint paving lane.
-   for(let i=0;i<9;i++){
-    const a=i*2*Math.PI/9+phase,fx=Math.cos(a),fz=Math.sin(a);
-    const P=(l,w,h)=>[x+.18*(l*fx-w*fz),base+h,z+.255*(l*fz+w*fx)];
-    const tip=P(1,0,.033),left=P(.41,.23,.07),right=P(.41,-.23,.065),origin=P(-.1,0,.07),ridge=P(.46,0,.132);
-    quad(origin,left,tip,ridge,palette[i%3===0?0:1],8);
-    quad(origin,ridge,tip,right,palette[1],8);
    }
   }
  }

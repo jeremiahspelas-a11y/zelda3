@@ -19,6 +19,13 @@ const down=(s,limit,stop)=>{let p=s; const y=new Set([p.y]);
  }
  return {p,heightSteps:y.size,reason:''};
 };
+// Probe both side runs and the original southern duplicate track. Only
+// the new beam (and the two separate original bushes) blocks the approach.
+for(const x of [105.75,106.75,107.5,110.75]){
+ assert(!f.canStand(x,-15,.16),'wall-to-wall timber is physically solid');
+}
+assert(f.at(106.75,-14.45)===0x27&&!f.staticSolid(106.75,-14.45),
+       'old sprite fence proxy is not an invisible second obstacle');
 const south=make(109.23,-13.35);
 assert(f.canStand(south.x,south.z,.23)&&f.cellarBushNear(south.x,south.z));
 assert(down(south,90,()=>false).reason,'cellar bush blocks while intact');

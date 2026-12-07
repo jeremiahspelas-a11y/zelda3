@@ -31,7 +31,7 @@ assert.deepEqual(meta.orangeCapProfile.find(r=>r[0]===6),[6,4,7]);
 assert.deepEqual(groups.map(([a])=>[a%512*.5-31.75,(a>>9)*.5-127.5]),[[104.25,-4.5],[105.75,-4.5],[104.25,-2.5],[105.75,-2.5]]);
 const own=new Set(groups.flat()),N=512;
 const source=['underlay/sanctuary.js','overworld/rose-hedges.js','overworld/orange-caps.js','overworld/field.js'].map(f=>fs.readFileSync(root+f,'utf8')).join('\n');
-const {world,old}=vm.runInNewContext(source+'\n({world:makeWideLight({...meta,orangeCaps:groups},bytes),old:makeWideLight({...meta,orangeCaps:null},bytes)})',{meta,bytes,groups});
+const {world,old,inspect}=vm.runInNewContext(source+'\n({world:makeWideLight({...meta,orangeCaps:groups},bytes),old:makeWideLight({...meta,orangeCaps:null},bytes),inspect:ground=>makeOrangeCaps(groups,-32,-128,ground,meta.orangeCapProfile)})',{meta,bytes,groups});
 const gather=(fld)=>{
  let generic=0;const tiles=new Map(),blooms=[];
  fld.mesh(fld.segments[28],(q,n,c,m)=>{
@@ -54,6 +54,15 @@ assert(goldX.every(x=>x<=104.5||x>=105.5),'the outward visual offset keeps gold 
 for(const side of [goldX.filter(x=>x<105),goldX.filter(x=>x>105)])
  assert(Math.max(...side)-Math.min(...side)>.79&&Math.max(...side)-Math.min(...side)<.94,
  'projected gold width follows the 14-pixel sprite span, not the half-cell collision width');
+
+const pigment=[];
+inspect(world.height).draw({id:28},(q,n,c)=>{if(n[1]>.5&&c[1]>.80&&c[2]>.80)pigment.push(q);});
+assert(pigment.length>=96,'the rounded crown retains a source-pink center highlight');
+for(const [cx,cz] of [[104.25,-4.5],[105.75,-4.5],[104.25,-2.5],[105.75,-2.5]]){
+ const local=pigment.flat().filter(([x,y,z])=>Math.abs(x-cx)<.72&&Math.abs(z-cz)<.60);
+ const ground=world.height(cx,cz), h=Math.max(...local.map(v=>v[1]))-ground;
+ assert(h>.62&&h<.69,'individual cap volume rises .66 above the native anchor, not on a tall stem');
+}
 
 for(const id of own){
  const x=id%N*.5-31.75,z=(id>>9)*.5-127.75;

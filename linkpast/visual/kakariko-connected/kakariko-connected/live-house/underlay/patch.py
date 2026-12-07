@@ -26,7 +26,8 @@ def apply(s,out):
     if(s.id===WIDE_LIGHT.eastExpansion.bridge.screen)drawEastWoodBridge(WIDE_LIGHT.eastExpansion.bridge,wideLight.height,put);
     if(s.id===WIDE_LIGHT.eastExpansion.mounds.screen)drawMoundlands(WIDE_LIGHT.eastExpansion.mounds,wideLight.height,put);
     const extra=WIDE_LIGHT.eastRoutes;
-    if(extra.fences.chunks[s.id])environmentKit(s,extra.fences.chunks[s.id],v,put,null,wideLight.height).fence();
+    const routeFence=withoutEastPocketFence(extra.fences.chunks[s.id],s.id,WIDE_LIGHT.eastPocket);
+    if(routeFence)environmentKit(s,routeFence,v,put,null,wideLight.height).fence();
     if(extra.flowers[s.id])drawMeadowFlowers(extra.flowers[s.id],wideLight.height,put);
     if(s.id===extra.stone.screen){
      drawBridgeKit(extra.stone,wideLight.height,put,s);

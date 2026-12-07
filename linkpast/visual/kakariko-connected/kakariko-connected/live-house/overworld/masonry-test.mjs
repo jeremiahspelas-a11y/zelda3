@@ -8,9 +8,9 @@ assert(html.indexOf("if(kind>44.5&&kind<45.5)")<html.indexOf("else if(kind>33.5)
 const b=fs.readFileSync(d+'world/light-field.bin');
 const prior=execFileSync('git',['-C','kakariko-reference/private-site','show','420f9ab75660f240f1afa91dba490663a6231edd:dist/connected-village/world/light-field.bin'],{maxBuffer:8*1024*1024});
 assert.deepEqual(b,prior,'wall art must leave all terrain, props, water, and original collision bytes unchanged');
-const {f,drawCastleMasonry,makeCastleRamparts,makeCastleFront}=vm.runInNewContext(
+const {f,drawCastleMasonry,makeCastleRamparts,makeCastleFront,castleSouthThroat}=vm.runInNewContext(
  ['underlay/sanctuary.js','overworld/field.js','overworld/masonry.js'].map(n=>fs.readFileSync(p+n,'utf8')).join('\n')+
- '\n({f:makeWideLight(meta,b),drawCastleMasonry,makeCastleRamparts,makeCastleFront})',{meta,b});
+ '\n({f:makeWideLight(meta,b),drawCastleMasonry,makeCastleRamparts,makeCastleFront,castleSouthThroat})',{meta,b});
 const m=meta.masonry,atlas=JSON.parse(fs.readFileSync(d+'world/overworld-light.json','utf8'));
 assert.deepEqual(m.screens,atlas.screens.filter(a=>a.owner===m.owner).map(s=>s.id));
 assert(m.gate.x0<96&&m.gate.x1>96);
@@ -166,4 +166,31 @@ assert(centerBars.every(p=>p[2]<-15.2&&p[2]>-15.5&&p[1]-level>=1.78),'raised gri
 assert(roof.length>0&&Math.max(...roof.map(p=>p[1]))>level+2.45,'light cap projects over the full-depth gatehouse');
 assert([...pillars.values()].every(r=>r.max-r.min>=2.53),'all four pillars rise from the foot to their cap');
 assert(f.castleFrontEntrance(96,-15.30),'existing Castle Central entry remains available under raised grille');
-console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,outerRampartEdges:ramp.rimEdgeCount,roundedRailCapPieces:railCaps,pavingFaces,centralCarvedCells:carved,landingAt:landing.z,gateStopsAt:q.z});
+// South bridge gate is a separate native closed portal, not room 97.
+const south=m.gate,near={x:south.x,z:5.4,y:f.height(south.x,5.4)};
+const northStop=f.step(near,0,8);
+assert(northStop.reason&&northStop.z>7.15&&northStop.z<7.52,'gate remains locked from the castle yard');
+const throat=[];
+for(let j=266;j<277;j++)for(let i=245;i<269;i++)if(castleSouthThroat(south,i,j)){
+ const [x,z]=xy(j*512+i);
+ assert(f.staticSolid(x,z)&&!f.castleStoneAt(i,j),'visual throat leaves the native closed behavior intact');
+ throat.push([x,z]);
+}
+assert.equal(throat.length,24);
+const srails=[],sroof=[],sfaces=new Set();
+drawCastleMasonry(f.segments[35],m,f,(q,n,c,k)=>{
+  const x=q.reduce((t,v)=>t+v[0],0)/4,z=q.reduce((t,v)=>t+v[2],0)/4;
+  if(k===48&&Math.abs(x-south.x)<1.68)srails.push(...q);
+  if(k===46&&n[1]===1&&Math.abs(x-south.x)<.04&&c[0]>.93)sroof.push(...q);
+  if(k===46&&Math.abs(n[2])===1&&Math.abs(x-south.x)<1.8)sfaces.add(n[2]);
+  assert(k===2||!(c[1]>c[0]*1.07&&c[1]>c[2]*1.07),'no green in the south coping, face or iron');
+});
+assert(srails.length>200&&srails.every(v=>v[2]>8.13&&v[2]<8.30),'locked iron fits in one centered plane');
+assert(sfaces.has(-1)&&sfaces.has(1),'both distinct stone arch faces emitted');
+assert(Math.max(...sroof.map(v=>v[2]))-Math.min(...sroof.map(v=>v[2]))>2.45,'light coping covers the entire deep passage');
+const Lsafe=south.x0+.03,Rsafe=south.x1-.03;
+for(const i of [35,36])f.mesh(f.segments[i],(q,n,c,k)=>{
+ const x=q.reduce((t,v)=>t+v[0],0)/4,z=q.reduce((t,v)=>t+v[2],0)/4;
+ assert(!(k===11&&n[1]===0&&x>Lsafe&&x< Rsafe&&z>=7.49&&z<=9.01),'no generic black slab beneath gate');
+});
+console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,outerRampartEdges:ramp.rimEdgeCount,roundedRailCapPieces:railCaps,pavingFaces,centralCarvedCells:carved,landingAt:landing.z,southGateStops:[q.z,northStop.z]});
