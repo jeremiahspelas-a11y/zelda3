@@ -8,7 +8,7 @@ out=Path(sys.argv[1])
 a=Image.open(sys.argv[2]).convert('RGB')
 study=json.loads((out/'studio.json').read_text())
 texture=np.asarray(Image.open(out/'door-wood-atlas.png'))/255.
-def woodshade(P,N,face,paint,region,tilt,yaw):
+def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  sat=lambda x:np.clip(x,0,1)
  def smooth(lo,hi,x):
   t=sat((x-lo)/(hi-lo));return t*t*(3-2*t)
@@ -25,10 +25,15 @@ def woodshade(P,N,face,paint,region,tilt,yaw):
  coat=(sample(0,u,v)*w[:,2,None]+sample(np.where(N[:,0]>0,1,2),(z+.19)/.39,v)*w[:,0,None]+sample(3,u,(.20-z)/.39)*w[:,1,None])
  paint=np.where(paint<=.04045,paint/12.92,((paint+.055)/1.055)**2.4)
  ink=(1-smooth(.021,.043,paint.max(axis=1)))*(1-a.max(axis=1))*1.55
- frame=coat*(.945-ink*.945)[:,None]+paint*(.055+ink*.945)[:,None]
+ strength=.055*(1-smooth(.9,1,a[:,2]))
+ frame=(coat*(1-strength[:,None])+paint*strength[:,None])*(1-ink[:,None])+paint*ink[:,None]
+ wrapped=contour[:,2]>.5
+ wrapPaint=sample(0,(contour[:,0]+.92)/1.84,(1.67-contour[:,1])/1.75)
+ frame[wrapped]=wrapPaint[wrapped]*(1-ink[wrapped,None])+paint[wrapped]*ink[wrapped,None]
  w=smooth(.5,.93,a[:,2])[:,None];leaf=paint*(1-w)+sample(4,u,v)*w
  base=np.where((region==1)[:,None],frame,np.where((region==2)[:,None],leaf,paint))
  X=x*(1-a[:,0])+z*a[:,0];Y=y*(1-a[:,1])+z*a[:,1]
+ X[wrapped]=contour[wrapped,0];Y[wrapped]=contour[wrapped,1]
  kx=X-.15;ky=Y-.85
  offset=.014*np.sin(Y*5+X*4)+.009*np.sin(Y*12-X*9)+.055*np.exp(-7*np.hypot(kx*3.2,ky))*np.sin(np.arctan2(ky,kx)*2)
  b=(X+offset)*35+.24*np.sin(Y*23+X*18)
@@ -72,7 +77,9 @@ def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
   C=C*np.expand_dims(.68+.44*L,1)*255
  depth=np.full((H,W),-100.)
  if wood:
-  hit=np.full((H,W),-1);loc=np.zeros((H,W,3))
+  hit=np.full((H,W),-1);loc=np.zeros((H,W,3));uHit=np.zeros((H,W,3))
+  anchors=np.zeros_like(p);w=np.asarray(m['wrap']).reshape(-1,3)
+  anchors[w[:,0].astype(int),:2]=w[:,1:];anchors[w[:,0].astype(int),2]=1.
  if cel or wood:
   grain_pos=np.asarray(m.get('grainP',p)).reshape(-1,3)
   grain_norm=np.asarray(m.get('grainN',n)).reshape(-1,3)
@@ -94,6 +101,7 @@ def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
    hit[r][ok]=i
    B0=np.stack([f,g,b],axis=-1)
    loc[r][ok]=(B0[ok]@grain_pos[i:i+3])
+   uHit[r][ok]=B0[ok]@anchors[i:i+3]
    continue
   old[ok]=z[ok]
   vals=f[...,None]*C[i]+g[...,None]*C[i+1]+b[...,None]*C[i+2]
@@ -113,7 +121,7 @@ def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
   visible=hit>=0;i=hit[visible]
   j=i*3
   region=np.where(j<m['frameWoodEnd'],1,np.where((j>=m['movingStart'])&(j<m['panelWoodEnd']),2,0))
-  im[visible]=np.clip(woodshade(loc[visible],grain_norm[i],n[i],np.asarray(m['c']).reshape(-1,3)[i],region,tilt,yaw),0,255).astype(np.uint8)
+  im[visible]=np.clip(woodshade(loc[visible],grain_norm[i],n[i],np.asarray(m['c']).reshape(-1,3)[i],region,uHit[visible],tilt,yaw),0,255).astype(np.uint8)
  return Image.fromarray(im)
 board=Image.new('RGB',(792,936),'#17251f');d=ImageDraw.Draw(board)
 font=ImageFont.truetype('DejaVuSans.ttf',18)
@@ -123,7 +131,7 @@ for count,(id,obj) in enumerate(study.items()):
  sprite=a.crop(obj['crop'])
  sprite.save(out/f'{id}.png',optimize=True)
  boxes={'sprite':(math.radians(obj['angle']),0),'front':(.04,0),'side':(.06,math.pi/2),'top':(1.566,0),'orbit':(.49,.62)}
- if id=='door':boxes['inside']=(.11,math.pi-.44)
+ if id=='door':boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
  for version in ('base','trial'):
   if version not in obj:continue
   for tag,view in boxes.items():

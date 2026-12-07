@@ -54,18 +54,20 @@ function loadWood(){
  if(requestedWood)return;requestedWood=true;
  const image=new Image();
  image.onload=()=>{woodAtlas.image=image;woodAtlas.needsUpdate=true;woodAtlas.minFilter=T.LinearMipmapLinearFilter;woodAtlas.magFilter=T.LinearFilter;woodAtlas.anisotropy=Math.min(4,r.capabilities?.getMaxAnisotropy()??1);draw();};
- image.src='./door-wood-atlas.png';
+ image.src='./door-wood-atlas.png?v=crown-wrap';
 }
 const woodMaterial=new T.ShaderMaterial({
  name:'Kakariko door realistic wood',vertexColors:true,side:T.DoubleSide,uniforms:{art:{value:woodAtlas},slab:{value:new T.Vector2()}},
  vertexShader:`
  attribute float region;
  attribute vec3 finishPosition;
+ attribute vec3 trimWrap;
+ varying vec3 contour;
  varying vec3 paint,p,n,nv,k,f,view;
  varying float part;
  uniform vec2 slab;
  void main(){
-  paint=color;p=finishPosition;n=normal;nv=normalMatrix*normal;part=region;
+  paint=color;p=finishPosition;n=normal;nv=normalMatrix*normal;part=region;contour=trimWrap;
   k=(viewMatrix*vec4(-.48,.69,.64,0.)).xyz;f=(viewMatrix*vec4(.69,.49,-.48,0.)).xyz;
   vec3 pos=position;
   if(region>2.5){
@@ -77,6 +79,7 @@ const woodMaterial=new T.ShaderMaterial({
  }`,
  fragmentShader:`
  uniform sampler2D art;
+ varying vec3 contour;
  varying vec3 paint,p,n,nv,k,f,view;
  varying float part;
  float sat(float x){return clamp(x,0.,1.);}
@@ -108,12 +111,19 @@ const woodMaterial=new T.ShaderMaterial({
    else{
     vec3 w=pow(a,vec3(7.));w/=max(.0001,w.x+w.y+w.z);
     vec3 coat=sampleArt(0.,face)*w.z+sampleArt(n.x>0.?1.:2.,side)*w.x+sampleArt(3.,cap)*w.y;
-    base=mix(coat,paint,.055);
+    base=mix(coat,paint,.055*(1.-smoothstep(.9,1.,a.z)));
     float ink=(1.-smoothstep(.021,.043,max(paint.r,max(paint.g,paint.b))))*(1.-max(a.x,max(a.y,a.z)));
     base=mix(base,paint,ink*1.55);
+    if(contour.z>.5){
+     // Every cross-section reads the same continuous spot on both faces.
+     // No separate projection on the crown or shoulder can shift the bands.
+     vec2 along=vec2((contour.x+.92)/1.84,(1.67-contour.y)/1.75);
+     base=mix(sampleArt(0.,along),paint,ink*1.55);
+    }
    }
   }
   vec2 q=vec2(mix(p.x,p.z,a.x),mix(p.y,p.z,a.y));
+  if(contour.z>.5)q=contour.xy;
   float g=wood(q);
   float hardware=1.-step(.5,part);
   float dark=1.-smoothstep(.026,.12,max(base.r,max(base.g,base.b)));
@@ -136,7 +146,7 @@ function setFinish(enabled,redraw=true){
  $('doorFinish').setAttribute('aria-pressed',String(cel));
  if(redraw)draw();
 }
-const cams=['sprite','front','side','top','orbit','inside'];
+const cams=['sprite','front','side','top','orbit','inside','backtop'];
 let active='bush',version='trial',mode='sprite',yaw=0,pitch=0,mesh=null,cache=new Map(),opacity=0,token=0;
 const requests=new Map();
 let doorAngle=0,doorOpen=false,swingToken=0;
@@ -166,7 +176,7 @@ function Y(){return Number($('height').value)/100;}
 function look(name){
  mode=name;
  const p=data[active].angle*Math.PI/180;
- [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49],inside:[Math.PI-.44,.11]})[name];
+ [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61]})[name];
  for(const k of cams)$(k).setAttribute('aria-pressed',String(k===name));
  $('side').disabled=false;
  draw();
@@ -190,7 +200,7 @@ function draw(){
  $('factor').value=$('height').value+'%';$('opacityValue').value=Math.round(opacity*100)+'%';
  $('measure').textContent=H.toFixed(2)+' units tall · '+(x1-x0).toFixed(2)+' wide · '+(z1-z0).toFixed(2)+' deep';
  if(!r){
-  const pose=mode==='side'||mode==='front'||mode==='top'||mode==='orbit'||mode==='inside'?mode:'sprite';
+  const pose=cams.includes(mode)?mode:'sprite';
   $('proof').src='./'+active+'-'+version+(hasCel()&&cel?(realistic?'-wood':'-cel'):'')+(showHinge()&&doorOpen?'-open':'')+'-'+pose+'.png';return;
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
@@ -220,7 +230,7 @@ async function show(id,v,keep=false){
  const a=data[id];
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
- $('inside').hidden=id!=='door';
+ $('inside').hidden=id!=='door';$('backtop').hidden=id!=='door';
  $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent='Open door';$('swingDoor').setAttribute('aria-pressed','false');
@@ -250,6 +260,12 @@ async function show(id,v,keep=false){
     g.setAttribute('normal',new T.Float32BufferAttribute(m.n.slice(start,end),3));
     g.setAttribute('color',new T.Float32BufferAttribute(c.slice(start,end),3));
     if(id==='door'&&version==='trial'){
+     const uv=new Float32Array(end-start);
+     for(let i=0;i<(m.wrap?.length??0);i+=3){
+      const j=m.wrap[i]*3;
+      if(j>=start&&j<end)uv.set([m.wrap[i+1],m.wrap[i+2],1],j-start);
+     }
+     g.setAttribute('trimWrap',new T.Float32BufferAttribute(uv,3));
      g.setAttribute('finishPosition',new T.Float32BufferAttribute(m.p.slice(start,end),3));
      g.setAttribute('region',new T.Float32BufferAttribute(Array.from({length:(end-start)/3},(_,i)=>{
       const j=start+i*3;
@@ -296,5 +312,5 @@ sprite.onload=draw;window.addEventListener('resize',draw);
 const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
 cel=query.get('finish')!=='classic';realistic=query.get('finish')!=='cel';
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
-if(cams.includes(v)&&(v!=='inside'||active==='door'))look(v);
+if(cams.includes(v)&&(!['inside','backtop'].includes(v)||active==='door'))look(v);
 if(query.get('open')==='1')swing(true,false);

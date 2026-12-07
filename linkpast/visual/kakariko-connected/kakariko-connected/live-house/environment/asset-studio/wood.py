@@ -10,12 +10,13 @@ def atlas(m,S=512):
     n=np.asarray(m['n']).reshape(-1,3,3)[:,0]
     c=np.asarray(m['c']).reshape(-1,3,3)[:,0]
     frame=(0,m['frameWoodEnd']//9)
+    front=(0,m['trimFaceEnd']//9//2)
     door=(m['movingStart']//9,m['panelWoodEnd']//9)
     x,y,z=p.transpose(2,0,1)
     elevation=((x+.92)/1.84,(1.67-y)/1.75)
     side=((z+.19)/.39,(1.67-y)/1.75)
     top=((x+.92)/1.84,(.20-z)/.39)
-    charts=((frame,elevation,z,2,1),(frame,side,x,0,1),
+    charts=((front,elevation,z,2,1),(frame,side,x,0,1),
             (frame,side,-x,0,-1),(frame,top,y,1,1),(door,elevation,z,2,1))
     result=Image.new('RGB',(S*5,S))
     for tile,((lo,hi),(u,v),depth,axis,sign) in enumerate(charts):

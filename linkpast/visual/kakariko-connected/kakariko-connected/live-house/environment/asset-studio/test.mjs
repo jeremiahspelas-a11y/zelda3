@@ -122,6 +122,27 @@ assert(door.frameWoodEnd>0&&door.frameWoodEnd<door.movingStart&&door.panelWoodEn
 assert(fs.statSync(rel+'door-wood-atlas.png').size<500_000,'compressed atlas fits phone budget');
 for(const angle of ['sprite','front','side','top','orbit','inside'])for(const pose of ['','-open'])
  assert(fs.existsSync(rel+'door-trial-wood'+pose+'-'+angle+'.png'));
+assert(door.trimFaceEnd>0&&door.trimFaceEnd<door.frameWoodEnd&&door.wrap.length>9000);
+const wrapByCorner=new Map();
+for(let i=0;i<door.wrap.length;i+=3){
+ const [vertex,u,v]=door.wrap.slice(i,i+3),j=vertex*3;
+ assert(j>=door.trimFaceEnd&&j<door.frameWoodEnd,'wrap applies only to frame perimeter');
+ const key=u+','+v;
+ const same=wrapByCorner.get(key)??[];
+ same.push(door.p.slice(j,j+3));
+ wrapByCorner.set(key,same);
+}
+let welded=0;
+for(const [key,points] of wrapByCorner){
+ const [u,v]=key.split(',').map(Number);
+ const edge=points.filter(([x,y])=>Math.abs(x-u)<1e-6&&Math.abs(y-v)<1e-6);
+ if(edge.some(p=>p[2]>.075)&&edge.some(p=>p[2]<-.100)){
+  assert(Math.abs(Math.max(...edge.map(p=>p[2]))+Math.min(...edge.map(p=>p[2]))-(doorData.hinge.trimFace+doorData.hinge.trimBack))<.00003,'same stripe anchor at both bevel ends');
+  welded++;
+ }
+}
+assert(welded>=65,'shared paint coordinates across front and back of crown and jambs');
+for(const pose of ['','-open'])assert(fs.existsSync(rel+'door-trial-wood'+pose+'-backtop.png'));
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -200,6 +221,11 @@ for(const ready of [true,false]){
  else assert.equal(get('proof').src,'./door-trial-sprite.png');
  get('doorFinish').onclick();
  assert.equal(get('swingDoor').attrs['aria-pressed'],'false');
+ assert.equal(get('backtop').hidden,false);
+ get('backtop').onclick();
+ if(ready){
+  const {pose}=snapshots.at(-1);assert(pose[1]>9&&pose[2]<-12);
+ }else assert.equal(get('proof').src,'./door-trial-wood-backtop.png');
  get('inside').onclick();
  if(ready)assert(snapshots.at(-1).pose[2]<-14);
  get('swingDoor').onclick();

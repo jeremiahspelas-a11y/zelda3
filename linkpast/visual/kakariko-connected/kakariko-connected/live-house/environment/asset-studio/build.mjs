@@ -257,7 +257,7 @@ function ovalDoor(){
  const cx=frameCenter,outer={rx:15.5,rise:8,shoulder:11.5,base:33.5,foot:true},
  into={rx:9.0,rise:3.6,shoulder:16.6,base:33.5},
  leaf={rx:9-doorJoint.gap/.052,rise:3.6-doorJoint.gap/.053,shoulder:16.6,base:33.5-doorJoint.gap/.053};
- const p=[],c=[],valid=new Set(doorPalette.map(c=>c.join(',')));
+ const p=[],c=[],wrap=[],valid=new Set(doorPalette.map(c=>c.join(',')));
  function leafEdge(t){
   const A=into.rx*.052,B=into.rise*.053,ct=Math.cos(t),st=Math.sin(t);
   const nx=ct/A,ny=st/B,n=Math.hypot(nx,ny),s=doorJoint.gap/n;
@@ -296,12 +296,16 @@ function ovalDoor(){
   return floor;
  }
  const surface=(u,v,Z)=>[(u-cx)*.052,(outer.base-v)*.053,Z];
- const tris=(q,a,rev=false)=>{
+ const tris=(q,a,rev=false,anchors=null)=>{
   for(let j=1;j+1<q.length;j++){
-   const t=rev?[q[0],q[j+1],q[j]]:[q[0],q[j],q[j+1]];
+   const order=rev?[0,j+1,j]:[0,j,j+1];
+   const t=order.map(i=>q[i]);
    const u=t[1].map((p,k)=>p-t[0][k]),v=t[2].map((p,k)=>p-t[0][k]);
    if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-8)continue;
-   for(const z of t){p.push(...z.map(snap));c.push(...a.map(n=>snap(n/255)));}
+   for(const i of order){
+    if(anchors){const [u,v]=surface(...anchors[i],0);wrap.push(p.length/3,snap(u),snap(v));}
+    p.push(...q[i].map(snap));c.push(...a.map(n=>snap(n/255)));
+   }
   }
  };
  function clip(poly,d){
@@ -394,8 +398,9 @@ function ovalDoor(){
   for(const k of [-1,1])frontRange(mouth,outer.base,y=>k<0?[x(outerLip,y,-1),x(innerLip,y,-1)]:[x(innerLip,y,1),x(outerLip,y,1)],at,jambFacePaint,reverse);
  }
  matchedFaces(paintTrim,()=>frameFront,()=>frameBack);
- function wall(a,b,Z,z,tone,reverse=false){
-  tris([surface(...a,Z),surface(...b,Z),surface(...b,z),surface(...a,z)],tone,reverse);
+ const trimFaceEnd=p.length;
+ function wall(a,b,Z,z,tone,reverse=false,anchors=null){
+  tris([surface(...a,Z),surface(...b,Z),surface(...b,z),surface(...a,z)],tone,reverse,anchors);
  }
  function path(o,k){
   const a=Array.from({length:25},(_,i)=>o.shoulder-o.rise*Math.cos(i*Math.PI/48));
@@ -440,7 +445,7 @@ function ovalDoor(){
    tris([edgePoint(a,face,A),edgePoint(b,face,A),edgePoint(b,face,B),edgePoint(a,face,B)],
     // Ink only the middle facet of the rounded 90° edge. The broad
     // surfaces and neighboring bevel shoulders keep their wood paint.
-    band===1?outline:paint(face,band),Boolean((k<0)^(face>0)^inside));
+    band===1?outline:paint(face,band),Boolean((k<0)^(face>0)^inside),inside?null:[a.face,b.face,b.face,a.face]);
   }
  }
  for(const k of [-1,1]){
@@ -457,7 +462,7 @@ function ovalDoor(){
     const depth=t=>backCore+(frontCore-backCore)*t/8;
     for(let row=0;row<8;row++){
      const paint=wrapColor(u,y,depth(row+.5));
-     wall(p.skin,q.skin,depth(row+1),depth(row),paint,k<0);
+     wall(p.skin,q.skin,depth(row+1),depth(row),paint,k<0,[p.face,q.face,q.face,p.face]);
     }
     roundedEdge(p,q,(face,band)=>{
      const ang=(band+.5)*Math.PI/6;
@@ -570,7 +575,7 @@ function ovalDoor(){
    assert(pz>J.trimFace+.015||Math.abs(px)<=limit+.0002,JSON.stringify({err:'swing clears frame',px,pz,limit,Y,a,xyz:p.slice(i,i+3),J}));
   }
  }
- return {p,c,n:meshNormals(p),movingStart,frameWoodEnd,panelWoodEnd,panelFaceEnd};
+ return {p,c,n:meshNormals(p),movingStart,frameWoodEnd,panelWoodEnd,panelFaceEnd,trimFaceEnd,wrap};
 }
 const spriteDoor=ovalDoor();
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
@@ -594,7 +599,7 @@ const [bx,bz,bw]=props.sources.bush;
 const B={
  bush:{name:'Bush',ref:'Original green bush stamp',palette:greens,note:'Four smaller crown leaves alternate with a second, even smaller set. The two leaf greens are sampled directly from the original sprite. Lighting adds the 3D shadows.',crop:[bx,bz,bx+bw,bz+bw],at:[8,13.5],angle:52,base:b0,trial:bush},
  fence:{name:'Post fence',ref:'Original east–west fence in the Kakariko Maze',palette:woods,note:'Thick round stakes with flat, cut-log ends. The post centers and single crossrail stay put. The wood colors come directly from the sprite.',crop:fenceCrop,at:[22,14],angle:52,base:fence('environmentKit'),trial:stakeFence},
- door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The realistic finish keeps the original motif and warm palette, with smoothly traced paint, satin wood grain and dark iron hardware.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
+ door:{name:'Cottage door',ref:'Original west cottage doorstep, frame and door',palette:doorPalette,hinge:doorJoint,note:'The realistic finish keeps the original motif and warm palette, with smoothly traced paint, satin wood grain and dark iron hardware. The frame pattern wraps continuously from the front across the crown to the back.',crop:doorCrop,at:[frameCenter,33.5],angle:spriteTilt,base:doorBase(),trial:spriteDoor},
  tree:{name:'Rooted oak',ref:'Original Castle West oak stamp',note:'The existing eight roots stay put. This crown study rounds out the canopy shoulder. The sprite shows three front root groups; the rear roots are an interpretation.',crop:[tx-3,tz-2,tx+67,tz+84],at:[35,63],angle:52,base:tree,trial:treeTrial},
 };
 for(const k of ['small','large','pile']){
