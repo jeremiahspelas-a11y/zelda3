@@ -253,3 +253,17 @@ if (out/'watergate-geometry.json').exists():
   d.text((X+15,Y+7),label,font=font,fill='#fff3d7')
   sheet.paste(img,(X,Y+29))
  sheet.save(out/'watergate-proportion-check.png',optimize=True)
+
+
+if (out/'watergate-geometry.json').exists():
+ current=json.loads((out/'watergate-geometry.json').read_text())['trial']
+ cutoff=current.get('detailStart')
+ if cutoff:
+  previous=dict(current)
+  for key in ('p','n','c'):previous[key]=previous[key][:cutoff]
+  previous['surfaces']=previous['surfaces'][:cutoff//3]
+  sheet=Image.new('RGB',(790,440),'#17251f');note=ImageDraw.Draw(sheet)
+  for i,(label,model) in enumerate([('Before · fitted stone',previous),('After · dark joints and contours',current)]):
+   X=i*395;note.text((X+12,10),label,font=font,fill='#fff3d7')
+   sheet.paste(draw(model,.52,.57,Sx=395,wood=True),(X,36))
+  sheet.save(out/'watergate-detail-check.png',optimize=True)

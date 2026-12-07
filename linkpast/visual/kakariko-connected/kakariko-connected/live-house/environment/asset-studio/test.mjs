@@ -192,6 +192,13 @@ assert(wref.exteriorOverlayCells>=100);
 const wm=G('watergate').trial,sm2=G('sluice').trial;
 assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a static open tunnel');
 assert(wm.surfaces.includes(12)&&fs.statSync(rel+'watergate-native-states.png').size>2000);
+const prevWater=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
+ 'ae4588c32cfa2edeb619faba89f48ae59b00a998:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:8*1024*1024})).trial;
+assert.equal(wm.detailStart,prevWater.p.length);
+assert(wm.p.length>wm.detailStart+5_000,'physical joint and contour geometry');
+for(const k of ['p','n','c'])assert.deepEqual(wm[k].slice(0,wm.detailStart),prevWater[k],k+' of fitted stone is unchanged');
+assert.deepEqual(wm.fit,prevWater.fit,'registered footprint and headroom are unchanged');
+assert(fs.statSync(rel+'watergate-detail-check.png').size>10_000);
 const W=wm.fit;
 assert.equal(W.anchors.length,16);
 assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');
@@ -354,6 +361,7 @@ for(const ready of [true,false]){
  assert.equal(get('nativeEvidence').href,'./watergate-native-states.png');
  if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-sprite.png');
  assert.equal(get('fitProof').href,'./watergate-proportion-check.png');
+ assert.equal(get('detailProof').href,'./watergate-detail-check.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();

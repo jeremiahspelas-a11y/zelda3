@@ -656,9 +656,9 @@ B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, 
  crop:palaceCrop,at:[26,32],angle:35,hinge:{degrees:84},onlyStudy:true,base:palace,trial:palace,
  note:'The native animation leaves a remnant at each side before the doorway clears. This study interprets it as two inward-opening green leaves, with the raised pale heraldic ribs and carved stone surround kept in 3D.'};
 B.watergate={name:'Watergate exterior',ref:'Light World area 59 · original Watergate entrance (78)',palette:Object.values(watergatePalette),
- crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',
+ crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',
  evidence:'watergate-native-states.png',
- note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. Toggle Previous proportions or open the aligned comparison. Operate the separate Interior sluice study to see what moves.'};
+ note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. Darker mortar, a continuous hood contour and engraved paving make the joints legible in 3D without changing the proportions. Operate the separate Interior sluice study to see what moves.'};
 B.sluice={name:'Interior sluice',ref:'Room 267 · native Water Gate Large object',palette:Object.values(sluicePalette),
  sourceImage:'watergate-sluice-sprite.png',crop:[0,0,96,48],at:[48,43],angle:55,hinge:{motion:'slide',distance:1.10},onlyStudy:true,base:sluice,trial:sluice,
  evidence:'watergate-native-states.png',

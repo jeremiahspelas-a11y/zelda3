@@ -502,5 +502,74 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
  mark('roof back',deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
  mark('left deck edge',deck);mark('right deck edge',deck);
  mark('left approach',.269);mark('right approach',.269);mark('patterned paving',walkTop+.033);
- return {p,c,surfaces,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor}};
+ // Finishing pass only: preserve every vertex in the registered base.
+ // Dark teal mortar backs the open block joints; charcoal is restricted
+ // to blind grooves and arrises rather than covering the mint faces.
+ const detailStart=p.length;
+ const mix=(a,b,k)=>a.map((v,i)=>v*(1-k)+b[i]*k);
+ const mortar=mix(green,shadow,.54),soft=mix(green,shadow,.26);
+ const fieldZ0=z(3774.5,deck+.044),fieldZ1=roofEnd;
+ // Roof rim: two narrow connected strips follow the rounded plan contour.
+ const inset=(pt,g)=>[pt[0]*(1-g),pt[1]+((back+capZ)*.5-pt[1])*g];
+ for(let k=0;k<cap.length;k++){
+  const A=cap[k],B=cap[(k+1)%cap.length];
+  const ring=(u,v,col)=>level([inset(A,u),inset(B,u),inset(B,v),inset(A,v)],deck+.0005,deck+.003,col);
+  ring(.006,.019,mortar);ring(.019,.028,soft);
+ }
+ // Recessed beds tie the individual coping stones together in dark slots.
+ for(const sign of [-1,1]){
+  const X=sign<0?-border+.024:.95, width=border-.974;
+  box(X,deck+.002,width,.005,z(3764.55,deck+.071),z(3806.36,deck+.071),mortar);
+  // Back dark bed cannot enter the verified passage volume.
+  const side=sign<0?-border+.016:half+.016;
+  box(side,.091,border-half-.032,1.942,back+.006,frontDeck-.004,mortar);
+  const xx=sign<0?-border:border-rim;
+  const Z0=z(3818.5,.269),Z1=z(3876.6,.269);
+  box(xx+.012,.019,rim-.024,.215,Z0,Z1,mortar);
+  // A dark inner arris follows the approach without crossing the paving.
+  box(sign<0?xx+rim-.032:xx+.009,.238,.024,.006,Z0,Z1,mortar);
+  const X2=sign<0?-border+.028:border-.077;
+  box(X2,deck-.129,.049,.012,back+.529,capZ-.009,soft);
+ }
+ // Six reliefs share a shallow, registered cartouche. Outline the bed,
+ // score the row joints, and line just the inner edge of each medallion.
+ const L=panelLeft+.006,R=panelRight-.006,Y=deck+.045;
+ for(const X of [L,R-.043])box(X,Y,.043,.004,fieldZ0+.014,fieldZ1-.018,shadow);
+ for(const py of [3775,3784,3792,3806.2]){
+  const Z=z(py,deck+.055);
+  box(L,Y,R-L,.004,Z,Z+.032,py===3775||py>3800?shadow:mortar);
+ }
+ for(const {xyz:[X,mY,Z],name} of anchors){
+  if(!name.startsWith('medallion'))continue;
+  for(let k=0;k<32;k++){
+   const pt=(i,r)=>[X+r*Math.cos(i*Math.PI/16),mY-.013,Z+r*Math.sin(i*Math.PI/16)];
+   quad(pt(k,.059),pt(k+1,.059),pt(k+1,.095),pt(k,.095),mortar);
+  }
+ }
+ // The front and rear stone arch each get the same dark line along
+ // the fall of the curve, continuous with the reveal at its shoulders.
+ for(let k=0;k<48;k++){
+  const a=k*Math.PI/48,b=(k+1)*Math.PI/48;
+  const band=(r,h,R,H,z0,z1,col)=>depth([throat(a,r,h),throat(a,R,H),throat(b,R,H),throat(b,r,h)],z0,z1,col);
+  band(1.033,1.056,hood-spring-.039,hood-spring-.016,lipFront+.0005,lipFront+.004,mortar);
+  band(.755,.775,clear-spring+.158,clear-spring+.193,front+.002,front+.006,soft);
+  band(1.032,1.056,hood-spring-.037,hood-spring-.015,back-.005,back-.001,mortar);
+ }
+ for(const sign of [-1,1]){
+  const X=sign<0?-outer+.013:outer-.041;
+  box(X,.135,.027,.85,front+.0085,front+.013,mortar);
+  box(X,.135,.027,.85,back-.006,back-.001,mortar);
+ }
+ // Hairline risers and engraved paving rectangles continue the same
+ // language onto the steps, not a big black strip across the entrance.
+ for(let j=0;j<4;j++){
+  const yy=floor-.023*j, Z=z(3838.5+1.95*j+2.12,yy);
+  box(-half+.018,yy-.048,2*half-.036,.014,Z+.001,Z+.005,mortar);
+ }
+ for(let i=0;i<4;i++){
+  const Z=z(3846.8+i*7.8,walkTop),Y=walkTop+.02;
+  for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
+  for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
+ }
+ return {p,c,surfaces,detailStart,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor}};
 }
