@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 from overworld.cottage_shell_patch import apply as apply_cottages
+from overworld.shore_render_patch import apply as apply_shore
 from overworld.cottage_rom import extract as check_cottages
 from prop_interaction_patch import apply as apply_props,apply_actor
 from rom_drop_patch import apply as apply_drops
@@ -15,6 +16,7 @@ def apply(site,rom):
     html=site/'index.html'
     actor=site/'young/actor.js'
     after=apply_culling(apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom)))
+    after=apply_shore(after,site/'world')
     new_actor=apply_sword_actor(apply_actor(actor.read_text()))
     if after!=html.read_text():html.write_text(after)
     if new_actor!=actor.read_text():actor.write_text(new_actor)

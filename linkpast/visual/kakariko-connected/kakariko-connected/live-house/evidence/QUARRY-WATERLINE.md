@@ -1,0 +1,4 @@
+# Quarry waterline
+The existing quarry walls already stand vertically and the water surface touches both of them. The visible brown ribbon was the original plate’s painted vertical cliff getting mapped onto the 3D horizontal ground a second time. Treat the ROM sprite as a projection, not a literal floor decal at the reconstructed cliff.
+
+The runtime ground atlas reclassifies only the cliff-colored pixels on the dry side of the registered west and east quarry contours, blending to the original nearby turf tones before the collar ends. The original map and deliberate raw sprite view still use the pristine atlas. There is no remeshing, elevation change, water change, or collision change. The full-map and reduced mobile textures run through the same check without exposing the ROM or generated textures in GitHub.
