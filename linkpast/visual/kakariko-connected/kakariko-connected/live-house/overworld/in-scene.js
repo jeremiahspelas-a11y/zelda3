@@ -59,6 +59,11 @@
     const x=WIDE_LIGHT.masonry.gate.x;
     for(let z=14.75;z<=20.5;z+=.25)if(w.canStand(x,z,.32)&&set(null,{x,z,y:w.height(x,z)},0))return;
    }
+   if(start==='castle-upper'||start==='castle-upper-east'||start==='castle-upper-tower'){
+    const id=start==='castle-upper-east'?5:start==='castle-upper-tower'?36:3;
+    const door=w.castleUpper?.doors.find(d=>d.id===id);
+    if(door&&w.canStand(door.x,door.z+1.25,.23)&&set(null,{x:door.x,z:door.z+1.25,y:w.castleUpper.y},0))return;
+   }
    if(start==='west-terrace'){
     const [x,z]=WIDE_LIGHT.terrace.landings[0].foot;
     for(const front of [z+.50,z])if(w.canStand(x,front,.26)&&w.height(x,front)===WIDE_LIGHT.terrace.height&&set(null,{x,z:front,y:w.height(x,front)},Math.PI))return;
@@ -134,7 +139,7 @@
  function fullWorldCamera(x,z,y){
   if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
   if(!wideLight?.isWide(x,z))return null;
-  const interior=wideLight.castleVestibule?.camera(x,z,y+.50);if(interior!=null)return interior;
+  const interior=wideLight.castleUpper?.camera(x,z,y+.50)??wideLight.castleVestibule?.camera(x,z,y+.50);if(interior!=null)return interior;
   const h=wideLight.height(x,z);
   const hedge=wideLight.hedgeTop?.(x,z);
   if(hedge!=null&&y<hedge+.08)return true;

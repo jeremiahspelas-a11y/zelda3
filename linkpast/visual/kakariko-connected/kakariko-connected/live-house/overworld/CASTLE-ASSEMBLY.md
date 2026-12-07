@@ -18,6 +18,19 @@ launch still opens the separate native room 97 with A. The East cellar remains
 on its original route. Run `castle-vestibule-test.mjs` and `edge-test.mjs` to
 check the fitted roof, locked future routes, and continuous round trip.
 
+## Upper gallery and unified exterior preview
+`?play=light-world&start=castle-upper` starts at the West door. The East
+and Tower approaches can also be opened directly with `castle-upper-east`
+or `castle-upper-tower`. All three are real stone openings at the original
+raised terrace. They join a common passage that crosses X=96 inside the
+castle without changing floor height or scene. This is a fitted 3D gallery,
+not a claim that full native rooms 96, 98, and 224 fit here or that their
+story doors have been unlocked in the original mode.
+The four native buffers share one exterior style with castle-supported
+high masonry, capped turrets and a central crest. No geometry is placed
+across either lower gate. The gatehouse entry-hall preview is preserved
+and is not yet connected to the upper gallery by an interior stair.
+
 ## Verified source register
 
 - Castle owner 27 spans exterior render screens **27, 28, 35, 36**. At 16 source

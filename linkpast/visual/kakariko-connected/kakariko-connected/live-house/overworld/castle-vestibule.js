@@ -47,5 +47,5 @@ function makeCastleVestibule(plan,source,ground){
    box(u-.047,y+1.1,Z+e+.028,u+.047,y+1.26,Z+e+.12,[1.,.63,.22],50);
   }
  }
- return {owns,blocked,camera,emit,y};
+ return {owns,blocked,camera,emit,y,roof};
 }

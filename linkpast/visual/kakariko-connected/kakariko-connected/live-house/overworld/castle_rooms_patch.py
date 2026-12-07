@@ -13,7 +13,12 @@ def apply(s,out):
     one("const conn=(()=>{","const CASTLE_ROOM_DATA="+json.dumps(bundle,separators=(',',':'))+";\nconst conn=(()=>{")
     one('ROM_PROP_MODE?ROM_PROP:null);mountainPassage=',
         """ROM_PROP_MODE?ROM_PROP:null,
-      new URLSearchParams(location.search).get('start')==='castle-vestibule'?CASTLE_ROOM_DATA.vestibule:null);mountainPassage=""")
+      (()=>{const start=new URLSearchParams(location.search).get('start')??'';
+        return start.startsWith('castle-upper')?{...CASTLE_ROOM_DATA.vestibule,upper:true}:
+          start==='castle-vestibule'?CASTLE_ROOM_DATA.vestibule:null;
+      })());mountainPassage=""")
+    one("if(WIDE_LIGHT.terrace.screens.includes(s.id))castleTerraceFace",
+        "if(!wideLight.castleUpper&&WIDE_LIGHT.terrace.screens.includes(s.id))castleTerraceFace")
     one("const base=type==='room'?world.rooms[id]:world.areas[id];",
         "const base=type==='room'?(world.rooms[id]??(typeof CASTLE_ROOM_DATA!=='undefined'?CASTLE_ROOM_DATA.rooms[id]:null)):world.areas[id];")
     one("function exitsFor(s){\n  if(s?.type!=='room')return [];",

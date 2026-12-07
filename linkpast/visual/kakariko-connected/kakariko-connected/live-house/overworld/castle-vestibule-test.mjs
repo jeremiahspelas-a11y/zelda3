@@ -29,7 +29,7 @@ const masonry=w=>{
  const f=[];drawCastleMasonry({id:27},plan,w,(...q)=>f.push(q));return f;
 };
 assert.equal(masonry(legacy).length-masonry(world).length,5,'only the old rear closure changes');
-assert.match(src,/get\('start'\)==='castle-vestibule'\?CASTLE_ROOM_DATA.vestibule:null/);
+assert.match(src,/start==='castle-vestibule'\?CASTLE_ROOM_DATA.vestibule:null/);
 assert.match(src,/p.id===4&&wideLight.castleVestibule/);
 if(process.env.CASTLE_PROOF)fs.writeFileSync(process.env.CASTLE_PROOF,JSON.stringify([...faces,...masonry(world)]));
 console.log('Vestibule floor, walls, ceiling and source slate verified; legacy entrance unchanged.');

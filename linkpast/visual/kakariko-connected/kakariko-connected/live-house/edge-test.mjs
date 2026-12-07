@@ -579,6 +579,19 @@ for(let i=0;i<149;i++){
 if(Math.hypot(q.x-outside.x,q.z-outside.z)>.002||yaw!==originalYaw)
  throw Error('Castle walk changed world space or camera heading');
 console.log('Continuous Castle entry: 149 walking steps each way, no transition; capped future passage.');
+conn.enableTestWorld(wideBytes,{...CASTLE_ROOM_DATA.vestibule,upper:true});
+if(!conn.set(null,{x:82.75,z:-26.75,y:1.92},0))throw Error('Missing west upper approach');
+let upstairs=walker;
+for(const [x,z] of [[82.75,-31],[108.75,-31],[108.75,-26.75]]){
+ for(let i=0;i<900;i++){
+  const dx=x-upstairs.x,dz=z-upstairs.z,d=Math.hypot(dx,dz);
+  if(d<1e-8)break;
+  upstairs=conn.walk(upstairs,dx*Math.min(1,.046/d),dz*Math.min(1,.046/d));
+  if(upstairs.reason||upstairs.y!==1.92||conn.indoors())throw Error('Upper Castle transition: '+JSON.stringify(upstairs));
+ }
+}
+if(Math.hypot(upstairs.x-108.75,upstairs.z+26.75)>1e-7)throw Error('Upper door seam did not reach East terrace');
+console.log('Upper Castle controller: west door, cross-chunk interior, east exterior, one floor and scene.');
 window.wideRoutes=W;
 window.results=results;
 

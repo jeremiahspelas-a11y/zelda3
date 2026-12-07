@@ -79,6 +79,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  }
  const eastPocket=typeof makeEastPocket==='function'?makeEastPocket(meta.eastPocket,baseHeight):null;
  const vestibule=vestibuleData&&typeof makeCastleVestibule==='function'?makeCastleVestibule(meta.masonry?.lower,vestibuleData,baseHeight):null;
+ const castleUpper=vestibuleData?.upper&&typeof makeCastleUpper==='function'?makeCastleUpper(meta.terrace):null;
  const [cellarBush,clearedCellar]=[meta.eastPocket?.accessBush,new Set()];
  const cellarBushNear=(x,z)=>cellarBush&&!clearedCellar.size&&Math.hypot(x-cellarBush.x,z-cellarBush.z)<1.22;
  function clearCellarBush(x,z){
@@ -87,7 +88,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   return true;
  }
  const cellarBushRemoved=(x,z)=>!!clearedCellar.size&&Math.abs(x-cellarBush.x)<.01&&Math.abs(z-cellarBush.z)<.01;
- function height(x,z){if(vestibule?.owns(x,z))return vestibule.y;return eastPocket?.floor(x,z)??castleFront?.height(x,z,baseHeight)??baseHeight(x,z);}
+ function height(x,z){if(castleUpper?.occupied(x,z))return castleUpper.y;if(vestibule?.owns(x,z))return vestibule.y;return eastPocket?.floor(x,z)??castleFront?.height(x,z,baseHeight)??baseHeight(x,z);}
  const eastPocketEntrance=(x,z)=>eastPocket?.entrance(x,z)??null;
  const castleFrontEntrance=(x,z)=>!!castleFront?.allows(x,z)&&z<=-14.24&&Math.abs(x-(meta.masonry?.lower?.x??96))<1.24;
  const roses=typeof makeRoseHedges==='function'&&meta.roseHedges?makeRoseHedges(meta.roseHedges,X,Z,height):null;
@@ -97,6 +98,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const oak=oakMode==='radial'&&meta.radialOak?makeCastleOakCollision(meta.radialOak,height):null;
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
+  const upper=castleUpper?.blocked(x,z);if(upper!=null)return upper;
   if(vestibule?.owns(x,z))return vestibule.blocked(x,z);
   const [i,j]=grid(x,z),k=cell(i,j);
   if(castleFront?.hitColumn?.(x,z)||eastPocket?.fenceHit(x,z))return true;
@@ -171,7 +173,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  function castleGateThroat(i,j){
   return typeof castleSouthThroat==='function'&&castleSouthThroat(meta.masonry?.gate,i,j);
  }
- const vestCell=(i,j)=>vestibule?.owns(X+(i+.5)*.5,Z+(j+.5)*.5);
+ const vestCell=(i,j)=>{const x=X+(i+.5)*.5,z=Z+(j+.5)*.5;return vestibule?.owns(x,z)||castleUpper?.occupied(x,z);};
  function castleStoneAt(i,j){
   if(vestCell(i,j))return false;
   if(castleGateThroat(i,j))return false;
@@ -223,6 +225,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   const colors=[[.31,.285,.228],[.44,.368,.254],[.50,.424,.295]];
   for(let j=0;j<3;j++)emit([p(u,stops[j]),p(u,stops[j+1]),p(v,stops[j+1]),p(v,stops[j])],n,colors[j],11);
  }
+ const castleExteriorBase=(i,j)=>vestibule?.owns(X+(i+.5)*.5,Z+(j+.5)*.5)?vestibule.roof:null;
  function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
@@ -289,11 +292,13 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   eastPocket?.emit(s,detail);
   ramparts?.draw(s,detail);
   vestibule?.emit(s,detail);
+  castleUpper?.draw(s,detail);
+  if(castleUpper&&typeof drawCastleExterior==='function')drawCastleExterior(s,meta,{castleWallTop,height,feature,idAt,staticSolid,castleExteriorBase},detail);
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
   if(eastPocket?.owns(i,j))return eastPocket.top(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {castleExteriorBase,castleUpper,castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }
