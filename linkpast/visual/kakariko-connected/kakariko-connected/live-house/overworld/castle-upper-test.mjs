@@ -8,7 +8,8 @@ const {w,legacy,terra,exterior,authored}=vm.runInNewContext(src.slice(a,b)+`
 ({w:makeWideLight(WIDE_LIGHT,bytes,()=>null,null,null,{...CASTLE_ROOM_DATA.vestibule,upper:true}),
 legacy:makeWideLight(WIDE_LIGHT,bytes),terra:WIDE_LIGHT.terrace,exterior:()=>castleExteriorPlan(WIDE_LIGHT,makeWideLight(WIDE_LIGHT,bytes,()=>null,null,null,{...CASTLE_ROOM_DATA.vestibule,upper:true})),authored:typeof drawCastleExterior==='function'})`,{bytes});
 const u=w.castleUpper;
-assert(authored&&exterior().length===9,'all the supported exterior pieces are present in the actual preview field');
+const exteriorParts=exterior();
+assert(authored&&exteriorParts.length===10&&exteriorParts.some(p=>p.id==='rear-keep'&&p.base>=u.top),'the live field carries all exterior pieces including the supported rear keep');
 assert.deepEqual(Array.from(terra.screens),[27,28,35,36]);
 assert.deepEqual(u.doors.map(d=>d.id).join(','),'3,5,36');
 const walk=(p,x,z)=>{

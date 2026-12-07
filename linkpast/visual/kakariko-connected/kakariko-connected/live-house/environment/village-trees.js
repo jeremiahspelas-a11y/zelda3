@@ -152,6 +152,36 @@
   return {mesh,radiusPerHeight:width};
  }
  // Stable, world-space shape noise. Do not jitter the reference XZ anchors.
+ // Sprite discovery anchors stay fixed for ownership and collision. The
+ // visual stem has a distinct, lower ground contact in the oak stamp.
+ function treeStemAllowance(t,neighbors){
+  let spare=Infinity;
+  for(const q of neighbors){
+   if(q===t)continue;
+   const d=Math.hypot(q.x-t.x,q.z-t.z);
+   if(d<5)spare=Math.min(spare,(d-q.radius-t.radius-.055)*.5);
+  }
+  return Math.max(0,spare);
+ }
+ function nativeTreeStem(t,blocked,ground,limit=Infinity){
+  const x=t.x,z=t.z,old=ground(x,z);
+  const near=(Z)=>[0,-.14,.14].every(dx=>blocked(x+dx,Z));
+  // Small stamp: row 25.5 is the central trunk/root shoulder, above
+  // the projecting toe at rows 29-31 and within the native solid mask.
+  if(t.family!=='oak'){
+   const q=z-2.5/16;
+   return limit>=2.5/16&&near(q)&&ground(x,q)!=null?{x,z:q}:{x,z};
+  }
+  // Full oak: row 61 is the approved Castle stem registration. Some
+  // field variants contain a clipped root on an open path, so stop at
+  // the last supported row rather than shifting a generic 17px.
+  for(let step=17;step>0;step--){
+   if(step/16>limit)continue;
+   const q=z+step/16,h=ground(x,q);
+   if(h!=null&&(old==null||Math.abs(h-old)<=.24)&&near(q)&&near(q-.10))return {x,z:q};
+  }
+  return {x,z};
+ }
  function forestDimensions(config){
   const noise=(x,z,k)=>{const n=Math.sin(x*12.9898+z*78.233+k*51.71)*43758.5453123;return n-Math.floor(n);};
   const items=config.trees.map(([id,x,z,family,votes])=>{
@@ -214,16 +244,17 @@
   const bank=new Map();
   for(const r of dimensions){
    if(!coreIds.has(r.id))continue;
-   let y=ground(r.x,r.z);
+   const stem=nativeTreeStem(r,rootSolid,ground,treeStemAllowance(r,dimensions));
+   let y=ground(stem.x,stem.z);
    if(y===null){
-    for(const [dx,dz] of [[-.5,0],[.5,0],[0,-.5],[0,.5],[-1,0],[1,0],[0,1],[0,-1]])if(y===null)y=ground(r.x+dx,r.z+dz);
+    for(const [dx,dz] of [[-.5,0],[.5,0],[0,-.5],[0,.5],[-1,0],[1,0],[0,1],[0,-1]])if(y===null)y=ground(stem.x+dx,stem.z+dz);
     if(y===null){missing.push([r.x,r.z]);y=0;}
    }
-   const t={...r,y,rootSolid},key=t.family+':'+t.variant;
+   const t={...r,...stem,y,rootSolid},key=t.family+':'+t.variant;
    if((t.family==='oak'||t.family==='cherry')&&typeof APPROVED_OAK_PROFILE!=='undefined'){
     for(const [i,m] of approvedOakFit(APPROVED_OAK_PROFILE,t,ground).entries())
      parts.push([i===0?'trunk':'tree canopy',m.p,m.f,i===0?[112,84,53]:t.family==='cherry'?[188,111,143]:[57,95,58],
-      m.c.map(rgb=>rgb.map(c=>c*255)),m.p.map(()=>m.mat),[t.x,t.y,t.z],'native-forest-render']);
+      m.c.map(rgb=>rgb.map(c=>c*255)),m.p.map(()=>m.mat),[r.x,t.y,r.z],'native-forest-render']);
     continue;
    }
    if(!bank.has(key))bank.set(key,treeModel(t.family==='cherry',(t.variant-.5)*.71));
@@ -232,7 +263,7 @@
     const [p,f,c,m]=model[i];
     const v=p.map((q,i)=>transformForestPoint(t,q,t.radius,m?.[i]===8));
     const colors=c.map(rgb=>rgb.map(a=>Math.min(255,a*t.tint)));
-    parts.push([i===0?'trunk':'tree canopy',v,f, i===0?[112,84,53]:t.family==='cherry'?[180,112,144]:[57,95,58],colors,m,[t.x,t.y,t.z],'native-forest-render']);
+    parts.push([i===0?'trunk':'tree canopy',v,f, i===0?[112,84,53]:t.family==='cherry'?[180,112,144]:[57,95,58],colors,m,[r.x,t.y,r.z],'native-forest-render']);
    }
   }
   // Preserve exact source cells. Rows share one box only when the 3D floor
@@ -255,8 +286,10 @@
   treeLayouts=new Map();
   for(const s of areaScenes){
    treeLayouts.set(s.id,atlasForestDimensions.filter(t=>t.id===s.id).map(t=>{
-    const rootSolid=(x,z)=>[1,2,0x27].includes(tile(s,x,z));
-    const a={...t,y:areaHeight(s,t.x,t.z),rootSolid},key=t.family+':'+t.variant;
+    const rootSolid=(x,z)=>[1,2,3,0x27].includes(tile(areaAt(x,z)??s,x,z));
+    const ground=(x,z)=>areaHeight(areaAt(x,z)??s,x,z);
+    const stem=nativeTreeStem(t,rootSolid,ground,treeStemAllowance(t,atlasForestDimensions));
+    const a={...t,y:areaHeight(s,t.x,t.z),stem:{...stem,y:ground(stem.x,stem.z)},rootSolid},key=t.family+':'+t.variant;
     if((!['oak','cherry'].includes(t.family)||typeof APPROVED_OAK_PROFILE==='undefined')&&!treeAssets.has(key))
      treeAssets.set(key,villageTreeAsset(t.family,t.variant));
     return a;
@@ -265,7 +298,8 @@
   return treeLayouts;
  }
  function drawSharedTrees(s,v){
-  for(const t of sharedTreeLayout().get(s.id)??[]){
+  for(const source of sharedTreeLayout().get(s.id)??[]){
+   const t={...source,...source.stem};
    if((t.family==='oak'||t.family==='cherry')&&typeof APPROVED_OAK_PROFILE!=='undefined'){
     appendApprovedOak(APPROVED_OAK_PROFILE,t,(x,z)=>areaHeight(s,x,z),v);continue;
    }

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const base='kakariko-connected/live-house/overworld/';
+const {places}=JSON.parse(fs.readFileSync(base+'building-footprints.json','utf8'));
+const {anchor,emit}=vm.runInNewContext(fs.readFileSync(base+'world-buildings.js','utf8')+'\n({anchor:spriteBuildingAnchor,emit:emitSpriteBuilding})');
+assert.equal(places.length,10);
+assert.equal(new Set(places.map(a=>a.id)).size,10);
+assert.equal(new Set(places.map(a=>a.screen)).size,8);
+for(const p of places){
+ const {x0,x1,x,front,back}=anchor(p);
+ assert(x0<x&&x<x1&&back<front);
+ const surfaces=[];
+ const ground=(X,Z)=>.30+.005*X+.003*Z;
+ const a=emit(p,ground,(q,n,c,m)=>surfaces.push({q,n,c,m}));
+ assert.equal(a.y,ground(x,front-.30));
+ assert(surfaces.length>40,p.id+' needs a complete structural exterior');
+ assert(surfaces.every(({q,n,c})=>q.flat().every(Number.isFinite)&&c.every(Number.isFinite)&&Math.abs(Math.hypot(...n)-1)<1e-5));
+ assert(surfaces.some(({n})=>n[1]>.70)&&surfaces.some(({n})=>n[2]>.90)&&surfaces.some(({n})=>n[2]<-.90),p.id+' must have a top, front and back');
+ const v=surfaces.flatMap(({q})=>q);
+ assert(Math.abs(Math.min(...v.map(a=>a[0]))-x0)<.085&&Math.abs(Math.max(...v.map(a=>a[0]))-x1)<.085,p.id+' sprite width drift');
+ assert(Math.min(...v.map(a=>a[1]))<a.y&&Math.max(...v.map(a=>a[1]))>a.y+2,p.id+' should sit on the terrain with raised walls');
+ assert(v.every(v=>v[2]<=front+.20&&v[2]>=back-.06),p.id+' contacts exceeded their source projection');
+}
+const home=anchor(places.find(p=>p.id==='link-home'));
+assert.equal(home.x,108);
+assert(home.front<49.0&&home.front>48.6,'new front wall must not overtake native Link spawn at Z49.5');
+const html=fs.readFileSync('kakariko-reference/private-site/dist/connected-village/index.html','utf8');
+const emitted=JSON.parse(html.match(/const SPRITE_BUILDINGS=(.*?);\n/)[1]);
+assert.deepEqual(emitted,places);
+assert(html.includes('emitSpriteBuilding(building,wideLight.height,put)'));
+assert(html.includes("stitchedAtlas&&overlayQuery!=='1'"),'explicit reference retains the unchanged ROM pixels');
+console.log('Ten ROM-registered outdoor building sections, eight screens, continuous foundation and full-depth shell checks.');

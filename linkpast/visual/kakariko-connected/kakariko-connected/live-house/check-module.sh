@@ -13,6 +13,8 @@ node kakariko-connected/atlas/verify-world.mjs
 node kakariko-connected/live-house/environment/smithy-props-test.mjs
 node kakariko-connected/live-house/environment/rom-props-test.mjs
 node kakariko-connected/live-house/environment/approved-assets-test.mjs
+node kakariko-connected/live-house/environment/native-tree-stem-test.mjs
+node kakariko-connected/live-house/overworld/world-buildings-test.mjs
 node kakariko-connected/live-house/environment/smithy-water-test.mjs
 node kakariko-connected/live-house/edge-test.mjs
 node kakariko-connected/live-house/test.mjs

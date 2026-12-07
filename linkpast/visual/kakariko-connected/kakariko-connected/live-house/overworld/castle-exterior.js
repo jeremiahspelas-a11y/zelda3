@@ -45,13 +45,25 @@ function castleExteriorPlan(meta,field){
   const top=base+rise;
   return [{id,bounds,base,top,kind}];
  });
- // The only X/Z overlap with the reserved gallery is a high stone crown
- // physically borne by both verified flank towers. Nothing enters the
- // 4.67 ceiling of the walkable gallery or the tower door's clear space.
+ // A taller rear is an upper-building overlay, not a terrain step. Verify
+ // the wide bearing course against the same modeled gallery roof used by
+ // the interior. The ROM-traced tower doorway sets the tower's center axis.
  const west=plan.find(x=>x.id==='west-turret'),east=plan.find(x=>x.id==='east-turret');
+ const upper=typeof makeCastleUpper==='function'?makeCastleUpper(meta.terrace,meta.castleFootprints):null;
+ const axis=meta.castleFootprints?.upper?.find(d=>d.id===36)?.front?.[0];
+ const rear=[80.5,111,-32,-30];
+ const anchored=upper&&Number.isFinite(axis)&&upper.top>=4.67&&
+  [80.625,85,91,96,103,110.875].every(x=>[-31.875,-31,-30.125].every(z=>upper.occupied(x,z)));
  if(west&&east&&Math.min(west.top,east.top)>=4.80){
-  plan.push({id:'tower-bridge',bounds:[90.9,101.1,-28.93,-27.57],base:4.77,top:5.39,kind:'span'});
-  plan.push({id:'tower-crest',bounds:[92.26,99.74,-28.85,-27.65],base:5.39,top:7.12,kind:'tower'});
+  if(anchored){
+   plan.push({id:'rear-keep',bounds:rear,base:upper.top+.016,top:upper.top+.98,kind:'keep'});
+   const top=upper.top+1.23;
+   plan.push({id:'tower-bridge',bounds:[90.90,101.1,-31.79,-27.57],base:upper.top+.10,top,kind:'span'});
+   plan.push({id:'tower-crest',bounds:[axis-4.22,axis+4.22,-31.57,-27.70],base:top,top:top+2.25,kind:'tower'});
+  }else{
+   plan.push({id:'tower-bridge',bounds:[90.9,101.1,-28.93,-27.57],base:4.77,top:5.39,kind:'span'});
+   plan.push({id:'tower-crest',bounds:[92.26,99.74,-28.85,-27.65],base:5.39,top:7.12,kind:'tower'});
+  }
  }
  return plan;
 }
@@ -98,7 +110,7 @@ function drawCastleExterior(s,meta,field,put){
   const roof=top-.13, bevel=[L+.055,R-.055,N+.04,S-.04];
   const toe=kind==='cap'?.10:kind==='pier'?.18:.20;
   blockFaces(bounds,base-.016,base+toe,dark,45,false);
-  if(kind==='span'){const y=base-.016;emit([[L,y,S],[L,y,N],[R,y,N],[R,y,S]],[0,-1,0],dark,46);}
+  if(kind==='span'||id==='rear-keep'){const y=base-.016;emit([[L,y,S],[L,y,N],[R,y,N],[R,y,S]],[0,-1,0],dark,46);}
   blockFaces(bevel,base+toe,roof,block,45,false);
   blockFaces(bounds,roof,top,pale,46,true);
   if(['tower','keep','gallery'].includes(kind)){
@@ -112,11 +124,12 @@ function drawCastleExterior(s,meta,field,put){
     blockFaces([a,b,S-.27,S-.021],top,top+cr,pale,46);
    }
   }
-  if(id==='tower-crest'){
+  if(id==='tower-crest'||id==='rear-keep'){
    // Blind slit recess accents stay attached to the approved upper shell.
-   const span=R-L,n=3;
+   const span=R-L,n=id==='rear-keep'?11:5;
    for(let k=1;k<=n;k++){
-    const mid=L+k*span/(n+1),y=top-1.00,w= .146;
+    const mid=L+k*span/(n+1),y=top-(id==='rear-keep'?.53:1.09),w=id==='rear-keep'?.134:.185;
+    if(plan.some(v=>v.id!==id&&v.bounds[0]<=mid+w&&v.bounds[1]>=mid-w&&v.bounds[3]>=S&&v.base<=y&&v.top>=y))continue;
     emit([[mid-w,y-.25,S-.039],[mid+w,y-.25,S-.039],[mid+w,y+.26,S-.039],[mid-w,y+.26,S-.039]],[0,0,1],dark,46);
    }
   }

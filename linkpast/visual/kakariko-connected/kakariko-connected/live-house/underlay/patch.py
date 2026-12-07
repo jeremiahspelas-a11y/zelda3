@@ -62,11 +62,12 @@ def apply(s,out):
     }
     if(s.id===19){sanctuaryArchitecture(wideLight.height,put);sanctuaryFoliage(wideLight,put);}""")
     one(' function drawWideLight(gl,program,attr,restore){',""" let wideOakCenters;
- function wideOakRadius(x,z){
+ function wideOakRadius(x,z,anchorX=x,anchorZ=z){
   wideOakCenters??=[...Object.values(WIDE_LIGHT.trees).flat().map(([x,z])=>[x,z]),
       ...NATIVE_FOREST.trees.map(([,x,z])=>[x,z])];
   let limit=Infinity;
   for(const [u,v] of wideOakCenters){
+   if(u===anchorX&&v===anchorZ)continue;
    const dx=u-x,dz=v-z,d=dx*dx+dz*dz;
    if(d>.003&&d<9)limit=Math.min(limit,(Math.sqrt(d)-.08)*.5);
   }
@@ -113,10 +114,11 @@ def apply(s,out):
       continue;
      }
      if(family==='oak'&&radialMode==='radial'){
-      const t={x,z,y:wideLight.height(x,z),variant,radius:1.65+(variant%5)*.035,
+      const rootSolid=(X,Z)=>[1,2,3,0x27].includes(wideLight.at(X,Z))&&!wideLight.canStand(X,Z,0);
+      const stem=nativeTreeStem({x,z,family},rootSolid,wideLight.height);
+      const t={...stem,y:wideLight.height(stem.x,stem.z),variant,family,radius:1.65+(variant%5)*.035,
        height:3.49+(variant%7)*.10,crowns:[],
-       rootRadius:wideOakRadius(x,z),
-       rootSolid:(X,Z)=>[1,2,0x27].includes(wideLight.at(X,Z))&&!wideLight.canStand(X,Z,0)};
+       rootRadius:wideOakRadius(stem.x,stem.z,x,z),rootSolid};
       appendApprovedOak(APPROVED_OAK_PROFILE,t,wideLight.height,v,fit);
       continue;
      }

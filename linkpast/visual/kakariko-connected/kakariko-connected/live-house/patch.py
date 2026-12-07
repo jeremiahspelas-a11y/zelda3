@@ -126,5 +126,7 @@ from play.flight_patch import apply as whole_world_flight
 s=whole_world_flight(s)
 from play.residency_patch import apply as whole_world_residency
 s=whole_world_residency(s)
+from overworld.world_buildings_patch import apply as world_buildings
+s=world_buildings(s)
 out.write_text(s)
 print('Patched',out)

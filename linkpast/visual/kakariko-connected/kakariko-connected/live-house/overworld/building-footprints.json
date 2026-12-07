@@ -1,0 +1,269 @@
+{
+ "basis": "Original Light World atlas, 16 sprite pixels per world unit. Ground-contact edges and thresholds, not projected roof rectangles, drive placement.",
+ "places": [
+  {
+   "id": "lumberjack",
+   "screen": 2,
+   "form": "plank",
+   "span": [
+    304,
+    254,
+    400
+   ],
+   "depth": 64,
+   "door": 352,
+   "paint": [
+    156,
+    123,
+    82
+   ],
+   "trim": [
+    189,
+    156,
+    107
+   ],
+   "erase": [
+    304,
+    160,
+    400,
+    254
+   ],
+   "ground": [
+    74,
+    156,
+    74
+   ]
+  },
+  {
+   "id": "hera",
+   "screen": 4,
+   "form": "tower",
+   "span": [
+    128,
+    191,
+    367
+   ],
+   "depth": 180,
+   "door": 248,
+   "paint": [
+    117,
+    42,
+    54
+   ],
+   "trim": [
+    203,
+    172,
+    102
+   ]
+  },
+  {
+   "id": "coven",
+   "screen": 22,
+   "form": "coven",
+   "span": [
+    174,
+    363,
+    231
+   ],
+   "depth": 57,
+   "door": 208,
+   "paint": [
+    107,
+    57,
+    57
+   ],
+   "trim": [
+    189,
+    156,
+    107
+   ],
+   "erase": [
+    174,
+    283,
+    231,
+    364
+   ],
+   "ground": [
+    74,
+    156,
+    74
+   ]
+  },
+  {
+   "id": "eastern-palace",
+   "screen": 31,
+   "form": "palace",
+   "span": [
+    224,
+    95,
+    464
+   ],
+   "depth": 84,
+   "door": 344,
+   "paint": [
+    138,
+    161,
+    123
+   ],
+   "trim": [
+    204,
+    240,
+    199
+   ]
+  },
+  {
+   "id": "link-home",
+   "screen": 44,
+   "form": "estate",
+   "span": [
+    144,
+    270,
+    240
+   ],
+   "depth": 75,
+   "door": 192,
+   "paint": [
+    148,
+    82,
+    82
+   ],
+   "trim": [
+    189,
+    156,
+    107
+   ],
+   "erase": [
+    144,
+    176,
+    240,
+    270
+   ],
+   "ground": [
+    74,
+    156,
+    74
+   ]
+  },
+  {
+   "id": "desert-west",
+   "screen": 48,
+   "form": "desert",
+   "span": [
+    119,
+    199,
+    167
+   ],
+   "depth": 23,
+   "door": 143,
+   "paint": [
+    132,
+    146,
+    94
+   ],
+   "trim": [
+    180,
+    185,
+    121
+   ]
+  },
+  {
+   "id": "desert-center",
+   "screen": 48,
+   "form": "desert",
+   "span": [
+    269,
+    205,
+    337
+   ],
+   "depth": 29,
+   "door": 303,
+   "paint": [
+    132,
+    146,
+    94
+   ],
+   "trim": [
+    180,
+    185,
+    121
+   ]
+  },
+  {
+   "id": "desert-east",
+   "screen": 48,
+   "form": "desert",
+   "span": [
+    416,
+    202,
+    467
+   ],
+   "depth": 23,
+   "door": 442,
+   "paint": [
+    132,
+    146,
+    94
+   ],
+   "trim": [
+    180,
+    185,
+    121
+   ]
+  },
+  {
+   "id": "lake-cottage",
+   "screen": 53,
+   "form": "canvas",
+   "span": [
+    48,
+    233,
+    144
+   ],
+   "depth": 57,
+   "door": 96,
+   "paint": [
+    181,
+    239,
+    189
+   ],
+   "trim": [
+    189,
+    156,
+    107
+   ],
+   "erase": [
+    48,
+    156,
+    144,
+    231
+   ],
+   "ground": [
+    74,
+    156,
+    74
+   ]
+  },
+  {
+   "id": "watergate",
+   "screen": 59,
+   "form": "sluice",
+   "span": [
+    353,
+    257,
+    416
+   ],
+   "depth": 78,
+   "door": 384,
+   "paint": [
+    110,
+    161,
+    131
+   ],
+   "trim": [
+    182,
+    224,
+    183
+   ]
+  }
+ ]
+}
