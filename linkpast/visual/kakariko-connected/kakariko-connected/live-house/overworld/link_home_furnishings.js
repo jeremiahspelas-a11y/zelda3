@@ -1,7 +1,7 @@
 // Hand-traced from the lit native room. Rectangles describe floor contact,
 // not the inflated footprint of the projected top or painted wall.
 const LINK_HOME_FURNISHINGS=[
- ['bed', [308,347,338,383]], ['pot',[295,349,310,357]], ['pot',[295,365,310,373]], ['pot',[295,381,310,389]],
+ ['bed', [308,347,351,396]], ['pot',[295,349,310,357]], ['pot',[295,365,310,373]], ['pot',[295,381,310,389]],
  ['table',[410,381,455,413]], ['stool',[424,366,440,377]], ['stool',[424,414,440,427]],
  ['table',[312,430,340,450]], ['chest',[448,432,465,444]],
  ['shelf',[363,320,407,331]], ['hearth',[426,320,453,345]]
@@ -34,7 +34,7 @@ function linkHomePlan(p){
 function linkHomeHearth(p){
  const plan=linkHomePlan(p),{l,r}=plan.sources.find(x=>x.kind==='hearth');
  return {l,r,x:(l+r)*.5,inner:plan.N+.010,rear:plan.N-.64,lip:plan.N+.17,
-         openingL:l+.126,openingR:r-.126,lintel:p.y+.73,top:p.y+3.89};
+         openingL:l+.126,openingR:r-.126,lintel:p.y+.83,top:p.y+3.89};
 }
 function linkHomeCutaway(p,actor,eye,inside,angle,mode){
  if(mode==='fly'||mode==='map')return null;
@@ -45,9 +45,12 @@ function linkHomeCutaway(p,actor,eye,inside,angle,mode){
 }
 function linkHomeFurniture(p){
  const {L,R,N,F,sources}=linkHomePlan(p),y=p.y+.006,v=[],parts=[];
- const oak=[.52,.344,.21],dark=[.315,.187,.100],light=[.70,.49,.28];
- const cream=[.86,.77,.64],linen=[.69,.455,.416],copper=[.51,.29,.16];
- const stone=[.49,.37,.32],ash=[.14,.106,.11],gold=[.73,.49,.185],iron=[.20,.18,.17];
+ // Representative light, body and shadow colors sampled from the room
+ // artwork, not a painted copy of the old shadow bands.
+ const rgb=(r,g,b)=>[r/255,g/255,b/255];
+ const oak=rgb(140,107,66),dark=rgb(74,57,41),light=rgb(189,148,107),mapGold=rgb(214,165,115);
+ const cream=rgb(206,181,173),linen=rgb(189,156,148),copper=rgb(123,82,66);
+ const sandstone=rgb(173,132,99),stone=rgb(156,107,66),ash=rgb(57,41,41),gold=rgb(214,173,49),iron=rgb(49,49,49);
  const shade=(c,t)=>c.map(x=>Math.min(1,x*t));
  function tri(a,b,c,col,m){
   const u=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]),q=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],d=Math.hypot(...q);
@@ -80,6 +83,16 @@ function linkHomeFurniture(p){
    quad(ring[j-1][i],ring[j][i],ring[j][k],ring[j-1][k],shade(col,.87+.16*j/(ring.length-1)),m);
   }
  }
+ // A small circular-section iron rod for the bail, hook and links.
+ function ironLine(a,b,thick,col=iron){
+  const d=b.map((x,i)=>x-a[i]),D=Math.hypot(...d)||1;
+  const u=(Math.abs(d[1]/D)>.95?[1,0,0]:[0,1,0]);
+  const o=[u[1]*d[2]-u[2]*d[1],u[2]*d[0]-u[0]*d[2],u[0]*d[1]-u[1]*d[0]];
+  const O=Math.hypot(...o)||1;const n=o.map(x=>x/O);
+  const v=[d[1]*n[2]-d[2]*n[1],d[2]*n[0]-d[0]*n[2],d[0]*n[1]-d[1]*n[0]].map(x=>x/D);
+  const around=(p,j)=>p.map((x,i)=>x+thick*(n[i]*Math.cos(j*Math.PI/3)+v[i]*Math.sin(j*Math.PI/3)));
+  for(let j=0;j<6;j++)quad(around(a,j+1),around(b,j+1),around(b,j),around(a,j),col,0);
+ }
  function tableLegs(l,r,n,f,t,w,legs=dark){
   for(const x of [l+w*.90,r-w*.90])for(const z of [n+w*.9,f-w*.9]){
    block(x-w*.44,x+w*.44,z-w*.44,z+w*.44,y,t,legs,5,.023);
@@ -96,7 +109,7 @@ function linkHomeFurniture(p){
    const rows=stool?3:5;
    for(let j=0;j<rows;j++){
     const a=n+j*depth/rows,b=n+(j+1)*depth/rows-.006;
-    block(l,r,a,b,y+h-.065,y+h,shade(light,.89+(j%3)*.055),5,.027);
+    block(l,r,a,b,y+h-.065,y+h,j===1?mapGold:shade(light,.89+(j%3)*.055),5,.027);
    }
    if(!stool){
     for(const X of [l+.045,r-.045])block(X-.008,X+.008,n+.035,f-.035,y+h-.013,y+h+.004,dark,5,.006);
@@ -108,7 +121,12 @@ function linkHomeFurniture(p){
    block(l-.018,r+.018,n,n+.097,y+.11,y+.61,dark);
    block(l-.008,r+.008,f-.077,f+.015,y+.105,y+.365,oak);
    block(l+.028,r-.028,n+.085,f-.042,y+.246,y+.345,cream,0,.045);
-   block(l+.083,r-.083,n+.103,n+.28,y+.325,y+.418,cream,0,.044);
+   // Two individual pillows and an uninterrupted quilt over the widened bed.
+   for(const [a,b] of [[l+.078,x-.023],[x+.023,r-.078]]){
+    block(a,b,n+.103,n+.304,y+.325,y+.418,cream,0,.044);
+    block(a+.021,b-.021,n+.108,n+.124,y+.402,y+.425,shade(cream,1.05),0,.006);
+   }
+   block(l+.025,r-.025,n+.263,n+.302,y+.365,y+.408,cream,0,.015);
    block(l+.013,r-.01,n+.273,f-.044,y+.29,y+.379,linen,0,.044);
    for(let k=0;k<4;k++){
     const t=n+.30+k*(depth-.37)/4;
@@ -119,12 +137,12 @@ function linkHomeFurniture(p){
   }
   if(kind==='pot'){
    const rho=Math.min(width*.41,depth*.65);
-   lathe(x,z,y,[[0,rho*.56],[.03,rho*.70],[.12,rho],[.18,rho*.82],[.22,rho*.61],[.25,rho*.71],[.25,rho*.48],[.20,rho*.45],[.19,0]],copper);
-   lathe(x,z,y,[[.207,rho*.67],[.217,rho*.75],[.231,rho*.75]],gold);
+   lathe(x,z,y,[[0,rho*.56],[.03,rho*.70],[.12,rho],[.18,rho*.82],[.22,rho*.61],[.25,rho*.71],[.25,rho*.48],[.20,rho*.45],[.19,0]],rgb(123,74,74));
+   lathe(x,z,y,[[.207,rho*.67],[.217,rho*.75],[.231,rho*.75]],rgb(214,173,49));
   }
   if(kind==='chest'){
    block(l,r,n,f,y,y+.31,dark);
-   block(l+.015,r-.015,n+.013,f+.009,y+.055,y+.285,[.48,.24,.18]);
+   block(l+.015,r-.015,n+.013,f+.009,y+.055,y+.285,rgb(132,66,66));
    for(let i=0;i<7;i++){
     const a=n+i*depth/7,b=n+(i+1)*depth/7;
     const mid=(i+.50)/7,h=.34+.12*Math.sin(mid*Math.PI);
@@ -140,10 +158,10 @@ function linkHomeFurniture(p){
    block(l,r,back,back+.05,y+.74,y+1.46,dark);
    for(const X of [l,r-.07])block(X,X+.07,back,face,y+.76,y+1.44,oak);
    for(const h of [.78,1.02,1.28]){
-    block(l-.04,r+.035,back,face+.027,y+h-.041,y+h,light);
+    block(l-.04,r+.035,back,face+.027,y+h-.041,y+h,sandstone);
     for(let j=0;j<5;j++){
      const X=l+(j+.59)*width/5.15,A=.051+(j%3)*.007,H=.105+(j%3)*.021;
-     lathe(X,face-.097,y+h,[[0,A*.7],[.02,A],[H*.69,A*.92],[H*.86,A*.56],[H,A*.60],[H,A*.43],[H*.88,A*.43]],j%2?copper:cream,0,8);
+     lathe(X,face-.097,y+h,[[0,A*.7],[.02,A],[H*.69,A*.92],[H*.86,A*.56],[H,A*.60],[H,A*.43],[H*.88,A*.43]],j%2?stone:rgb(198,189,173),0,8);
     }
    }
   }
@@ -154,18 +172,52 @@ function linkHomeFurniture(p){
    // hearth slab and narrow mantle project into the living space.
    block(L-.032,R+.032,rear,inner-.035,y-.26,y-.012,shade(stone,.84),0,.023);
    block(L-.042,R+.042,rear,lip,y-.024,y+.109,shade(stone,1.05),0,.036);
-   const brick=[.52,.365,.305],soot=[.145,.102,.09];
+   const brick=rgb(123,66,74),soot=ash;
    block(L,R,rear,rear+w,y+.075,lintel,shade(brick,.69),0);
    block(openingL,openingR,rear+w-.006,rear+w+.016,y+.11,lintel-.007,soot,0);
-   for(let j=0;j<4;j++){
+   for(let j=0;j<5;j++){
     const Y=y+.108+j*.146,H=Math.min(lintel,Y+.143),C=shade(brick,.88+(j%3)*.095);
     for(const [a,b] of [[L,openingL],[openingR,R]])block(a,b,rear,inner+.042,Y,H,C,0,.013);
    }
-   block(L-.047,R+.047,rear,inner+.105,lintel-.065,lintel+.045,stone,0,.026);
-   const z=inner-.176;
-   for(const [dx,dz] of [[-.078,-.035],[.08,-.03],[.01,.041]])
-    lathe(X+dx,z+dz,y+.105,[[0,.055],[.025,.061],[.081,.034],[.115,0]],[1,.39+dz,.12],59,8);
-   lathe(X,z,y+.162,[[0,.076],[.03,.126],[.145,.142],[.169,.164],[.175,.155],[.175,.122],[.148,.119],[.09,0]],iron,0,12);
+   block(L-.047,R+.047,rear,inner+.065,lintel-.065,lintel+.045,stone,0,.026);
+   // Firebox reads clearly on the room side: rose-masonry pilasters and
+   // a coursed veneer continue up the chimney breast above the mantle.
+   for(let j=0;j<8;j++){
+    const b=lintel+.048+j*.133,t=b+.129;
+    const a=L+(j>3?.035:0),e=R-(j>3?.035:0),mid=a+(e-a)*(j%2?.37:.62);
+    block(a,e,inner-.024,inner+.044,b-.007,t+.006,shade(ash,1.12),0,.007);
+    for(const [p,q] of [[a,mid-.004],[mid+.004,e]])
+     block(p,q,inner+.039,inner+.083,b,t,shade(brick,.93+((j+p*3)%3)*.14),0,.014);
+   }
+   block(L-.025,R+.025,inner-.02,inner+.077,lintel+.042,lintel+.108,sandstone,0,.019);
+   const z=inner-.184,fireStart=v.length/10;
+   // Split logs laid flat on the slab. Three dimensional flame tongues
+   // leave a visible air gap under the pot.
+   ironLine([X-.15,y+.124,z-.065],[X+.17,y+.124,z+.067],.034,copper);
+   ironLine([X-.15,y+.124,z+.061],[X+.158,y+.124,z-.055],.032,shade(copper,.82));
+   for(const [dx,dz,ht] of [[-.106,-.022,.142],[.095,-.027,.174],[.010,.055,.151]]){
+    lathe(X+dx,z+dz,y+.131,[[0,.042],[.026,.059],[ht*.45,.045],[ht*.78,.024],[ht,0]],
+      rgb(214,111,49),59,8);
+    lathe(X+dx,z+dz+.026,y+.140,[[0,.029],[.029,.034],[ht*.56,.016],[ht*.69,0]],rgb(246,192,106),59,7);
+   }
+   const fireEnd=v.length/10,potStart=v.length/10,potY=y+.360;
+   lathe(X,z,potY,[[0,.078],[.023,.114],[.119,.147],[.15,.162],[.16,.167],[.16,.129],[.136,.126],[.080,0]],copper,0,14);
+   lathe(X,z,potY,[[.139,.159],[.15,.169],[.164,.166],[.166,.131]],sandstone,0,14);
+   for(const sign of [-1,1])block(X+sign*.142-.017,X+sign*.142+.017,z-.019,z+.019,potY+.098,potY+.15,iron,0,.006);
+   const potEnd=v.length/10,hardwareStart=v.length/10,bail=z+.016;
+   let last=[X+.153,potY+.126,bail];
+   for(let j=1;j<=12;j++){
+    const a=j*Math.PI/12,point=[X+Math.cos(a)*.153,potY+.126+Math.sin(a)*.119,bail];
+    ironLine(last,point,.014,iron);last=point;
+   }
+   const hook=potY+.258,bar=lintel-.034;
+   ironLine([openingL-.047,bar,bail],[openingR+.047,bar,bail],.016,iron);
+   ironLine([X,bar,bail],[X,hook+.022,bail],.011,iron);
+   const loop=(cx,cy,cz,turn)=>Array.from({length:9},(_,i)=>{
+    const a=i*Math.PI/4;return [cx+Math.cos(a)*.019*Math.cos(turn),cy+Math.sin(a)*.022,cz+Math.cos(a)*.019*Math.sin(turn)];
+   });
+   for(let i=0;i<3;i++){const q=loop(X,hook+.011+i*.022,bail,i%2*Math.PI/2);for(let j=1;j<q.length;j++)ironLine(q[j-1],q[j],.007,sandstone);}
+   const hardwareEnd=v.length/10;
    // Laid brick courses rise continuously from the rear wall to an open flue
    // above the roof. The chimney is visible from the rear and outside.
    const startY=lintel+.032,stemL=X-.237,stemR=X+.237,stemRear=rear+.049,stemFront=inner-.175;
@@ -193,7 +245,8 @@ function linkHomeFurniture(p){
      [stemL-.067,stemR+.067,stemFront-.080,stemFront+.062],
      [stemL-.067,stemL+.083,stemRear+.080,stemFront-.080],
      [stemR-.083,stemR+.067,stemRear+.080,stemFront-.080]])block(a,b,n,f,capY-.015,top,stone,0,.019);
-   parts.push({kind,start,count:v.length/10-start});
+   parts.push({kind,start,count:v.length/10-start,
+     fire:[fireStart,fireEnd],pot:[potStart,potEnd],hardware:[hardwareStart,hardwareEnd]});
    continue;
   }
   // Scale every vertex from the same authored footprint and keep normals

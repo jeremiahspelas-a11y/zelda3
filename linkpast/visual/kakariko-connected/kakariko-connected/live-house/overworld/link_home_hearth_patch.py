@@ -8,6 +8,16 @@ else:
 
 def apply(s):
     s=refresh_art(s)
+    if 'linkHomeEmber' not in s:
+        old='''if(kind>58.5&&kind<59.5){
+ gl_FragColor=vec4(vcolor,1.);return;
+}'''
+        new='''if(kind>58.5&&kind<59.5){
+ float linkHomeEmber=.91+.07*sin(sourceTime*11.6+world.x*33.)+.035*sin(sourceTime*19.1+world.z*21.);
+ gl_FragColor=vec4(vcolor*linkHomeEmber,1.);return;
+}'''
+        assert s.count(old)==1
+        s=s.replace(old,new,1)
     if 'linkHomeHollowShell' in s:
         return s
     def one(a,b):
