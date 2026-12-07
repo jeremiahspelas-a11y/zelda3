@@ -233,3 +233,147 @@ export function palaceModel({ivory,limestone,olive,edge,forest,highlight}) {
  }
  return {p,c,surfaces,parts,clearance:U};
 }
+
+// The mint façade is a masonry tunnel. The six round stone details
+// are up on the deck, not a pair of doors in front of the passage.
+export function watergateModel({mint,light,gleam,green,shadow,water,shore}) {
+ const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
+ const half=.78,front=.37,back=-2.12,shoulder=1.03;
+ const radius=(a,r,h)=>[r*Math.cos(a),shoulder+h*Math.sin(a)];
+ // Straight sidewalls with chamfered ashlar returns. Leave the tunnel
+ // physically open from the stone steps to the far side of the chamber.
+ for(const side of [-1,1]){
+  const x=side<0?-1.323:half;
+  bevelBox(x-.044,-.02,.628,.17,back-.07,front+.07,.032,green,mint);
+  for(let band=0;band<4;band++)for(let j=0;j<6;j++){
+   const z0=back+(front-back)*j/6,z1=back+(front-back)*(j+1)/6;
+   bevelBox(x,.15+band*.219,.543,.216,z0+.008,z1-.008,.018,(j+band)%4?mint:green,light);
+  }
+ }
+ // Hood lip, real vault soffit, and matching rear opening.
+ for(let k=0;k<38;k++){
+  const a=k*Math.PI/38,b=(k+1)*Math.PI/38;
+  const ring=(x,X,y,Y)=>[radius(a,x,y),radius(a,X,Y),radius(b,X,Y),radius(b,x,y)];
+  depth(ring(half,1.322,.517,.883),back,front,green);
+  // Four stacked edges catch light as one flowing chamfer.
+  for(const z of [front,-back]){
+   const t=z===front?1:-1;
+   const band=(x,X,y,Y,dep,col)=>depth(ring(x,X,y,Y),Math.min(z*t,(z+dep)*t),Math.max(z*t,(z+dep)*t),col);
+   band(.779,.874,.516,.635,.025,shadow);
+   band(.874,1.013,.635,.749,.067,green);
+   band(1.013,1.180,.749,.853,.105,mint);
+   band(1.18,1.322,.853,.883,.081,light);
+  }
+ }
+ // Spandrels bear the flat, carved deck on the sidewalls. They stop
+ // short of the front lip so the round hood still reads as its own stone.
+ for(const side of [-1,1]){
+  const profile=[[.49,1.838],[.72,1.732],[.99,1.564],[1.173,1.428],[1.32,1.285],
+    [1.32,1.906],[.49,1.906]].map(([x,y])=>[x*side,y]);
+  depth(profile,back+.055,front-.12,mint);
+ }
+ // Roof deck: a raised frame and six carved circular medallions in two
+ // columns, measured from the sprite as horizontal plan details.
+ bevelBox(-1.394,1.892,2.788,.113,back-.095,.337,.028,mint,light);
+ box(-.846,2.004,1.692,.036,-1.974,-.463,green);
+ for(const side of [-1,1]){
+  const x=side<0?-1.07:.839;
+  for(let j=0;j<7;j++){
+   const z=-2.061+j*.344;
+   bevelBox(x,2.005,.231,.082,z,z+.329,.018,j%3?mint:light,light);
+  }
+ }
+ for(const z of [-2.083,-.485])for(let i=0;i<5;i++){
+  const x=-.824+i*.33;
+  bevelBox(x,2.008,.318,.07,z-.046,z+.079,.016,mint,light);
+ }
+ const disk=(x,z,r,y,col)=>{
+  for(let k=0;k<32;k++){
+   const at=i=>[x+r*Math.cos(i*Math.PI/16),y,z+r*Math.sin(i*Math.PI/16)];
+   tri([x,y,z],at(k+1),at(k),col);
+  }
+ };
+ for(const x of [-.415,.415])for(const z of [-1.795,-1.316,-.837]){
+  bevelBox(x-.366,2.039,.732,.033,z-.221,z+.221,.012,green,mint);
+  // Quarried rings are layered physical relief, not painted pixels.
+  for(let i=0;i<32;i++){
+   const at=(k,r,y)=>[x+r*Math.cos(k*Math.PI/16),y,z+r*Math.sin(k*Math.PI/16)];
+   quad(at(i,.101,2.081),at(i+1,.101,2.081),at(i+1,.195,2.081),at(i,.195,2.081),light);
+   quad(at(i,.195,2.081),at(i+1,.195,2.081),at(i+1,.211,2.067),at(i,.211,2.067),mint);
+  }
+  disk(x,z,.097,2.074,shadow);disk(x,z,.047,2.077,gleam);
+ }
+ box(-.032,2.056,.064,.026,-1.971,-.476,light);
+ // Four treads rise toward the open mouth. The paved approach is a
+ // removable segment and is laid flat, not projected up the face.
+ for(let i=0;i<4;i++){
+  const z=.54+i*.171,y=.128-i*.035;
+  bevelBox(-.775,-.12,1.55,.12+y,z,z+.189,.011,i%2?mint:green,light);
+ }
+ bevelBox(-.765,-.055,1.53,.183,back-.12,.56,.011,mint,green);
+ for(let i=0;i<5;i++){
+  const z=1.24+i*.285;
+  bevelBox(-.708,-.069,1.416,.17,z,z+.272,.014,mint,light);
+  box(-.378,.101,.756,.016,z+.07,z+.203,green);
+  box(-.268,.117,.536,.007,z+.103,z+.161,mint);
+ }
+ // Low parapets use the same end-cap and stone profile as the cornice.
+ for(const x of [-1.39,.998]){
+  box(x,-.146,.392,.18,front+.047,2.63,green);
+  box(x<0?x+.39:x-.31,-.174,.31,.083,front+.045,2.64,shore);
+ }
+ for(const x of [-1.39,.998])for(let i=0;i<7;i++){
+  const z=.64+i*.286;
+  bevelBox(x,-.023,.392,.273,z,z+.272,.033,i%2?mint:light,light);
+ }
+ // Two short context pieces of water; the game will supply its own pond.
+ bevelBox(-2.45,-.28,4.90,.052,-2.30,2.97,.012,shadow,green);
+ for(const [x,w] of [[-2.45,1.059],[1.39,1.06]]){
+  box(x,-.215,w,.108,-2.30,2.97,water,12);
+  box(x,-.231,w,.015,-2.30,2.97,shore);
+ }
+ return {p,c,surfaces};
+}
+
+// Room 267's four native updates clear the span from the middle. This
+// small exhibit uses lateral motion as a 3D interpretation of those tiles.
+export function sluiceModel({iron,mid,bright,red,dark,water,stone}) {
+ const {p,c,surfaces,depth,box,bevelBox}=thresholdMesh();
+ for(const side of [-1,1]){
+  const x=side<0?-2.32:.96;
+  bevelBox(x,-.106,1.36,.262,-1.09,1.55,.023,stone,mid);
+  for(const z of [-.51,.27])bevelBox(x,.155,1.36,1.405,z,z+.205,.025,mid,bright);
+  bevelBox(x,1.536,1.36,.153,-.575,.53,.023,iron,bright);
+  for(const z of [-.561,.479])for(let k=0;k<4;k++){
+   const yy=.28+k*.294;
+   bevelBox(x+.019,yy,1.324,.028,z-.013,z+.012,.006,iron,mid);
+   const xt=x+(k%2?.731:.48);
+   box(xt,yy+.03,.026,.242,z-.008,z+.008,iron);
+  }
+  // Guides inside each pocket are fixed; the relieved plate fits between.
+  for(const zz of [-.205,.191]){
+   bevelBox(x+.028,.275,1.30,.052,zz-.018,zz+.018,.012,iron,bright);
+   bevelBox(x+.028,1.115,1.30,.049,zz-.018,zz+.018,.011,iron,bright);
+  }
+ }
+ box(-.958,-.125,1.916,.079,-1.30,1.55,water,12);
+ const parts=[];
+ for(const sign of [-1,1]){
+  const start=p.length;
+  const poly=(a)=>a.map(([x,y])=>[sign*x,y]);
+  const panel=[[.013,.408],[.453,.401],[.697,.588],[.958,.869],[.959,1.082],[.013,1.081]];
+  depth(poly(panel),-.093,.093,iron,9);
+  const add=(shape,z,w,col)=>{
+   depth(poly(shape),z,w,col,9);depth(poly(shape),-w,-z,col,9);
+  };
+  add([[.019,.449],[.419,.438],[.659,.601],[.903,.882],[.907,1.048],[.018,1.047]],.086,.113,mid);
+  add([[.027,1.015],[.911,1.015],[.911,1.066],[.027,1.066]],.108,.127,bright);
+  add([[.078,.622],[.289,.833],[.408,.944],[.808,.971],[.782,.906],[.452,.882],[.135,.59]],.112,.131,bright);
+  add([[.105,.577],[.288,.744],[.445,.607],[.333,.472],[.189,.473]],.123,.137,dark);
+  add([[.156,.590],[.288,.697],[.378,.610],[.300,.522],[.219,.526]],.138,.151,red);
+  add([[.222,.609],[.295,.637],[.321,.590],[.266,.551]],.152,.159,dark);
+  add([[.015,.513],[.08,.578],[.128,.497],[.074,.431],[.016,.436]],.116,.140,bright);
+  parts.push({start,end:p.length,x:0,z:0,sign});
+ }
+ return {p,c,surfaces,parts,track:[.96,2.32],gap:[-.305,.27]};
+}

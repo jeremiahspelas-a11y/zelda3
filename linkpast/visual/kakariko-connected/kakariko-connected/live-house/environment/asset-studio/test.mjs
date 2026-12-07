@@ -8,7 +8,7 @@ const source=fs.readFileSync(rel+'viewer.mjs','utf8');
 const old=execFileSync('git',['-C','kakariko-reference/private-site','show',
  '6845c968f89be1d4d9d5d3dd79d999ded3b49ac3:dist/connected-village/index.html'],{maxBuffer:12*1024*1024});
 assert.deepEqual(old,fs.readFileSync(site+'index.html'),'The studio must not alter gameplay');
-assert.equal(Object.keys(data).length,9);
+assert.equal(Object.keys(data).length,11);
 assert(fs.statSync(rel+'studio.json').size<8000,'gallery metadata must stay small');
 const G=id=>JSON.parse(fs.readFileSync(rel+id+'-geometry.json','utf8'));
 const h=m=>m[1][1]-m[1][0],bush=data.bush;
@@ -186,6 +186,32 @@ for(const part of pm.parts)for(let deg=0;deg<=84;deg++){
 for(const angle of ['sprite','front','side','top','orbit','inside','backtop'])for(const pose of ['','-open']){
  assert(fs.existsSync(rel+'palace-trial-wood'+pose+'-'+angle+'.png'));
 }
+const wref=JSON.parse(fs.readFileSync(rel+'watergate-reference.json','utf8'));
+assert.deepEqual([wref.area,wref.entrance,wref.room,wref.interiorGateTile,wref.indoorFrames,wref.exteriorFixed],[59,78,267,[39,12],5,true]);
+assert(wref.exteriorOverlayCells>=100);
+const wm=G('watergate').trial,sm2=G('sluice').trial;
+assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a static open tunnel');
+assert(wm.surfaces.includes(12)&&fs.statSync(rel+'watergate-native-states.png').size>2000);
+for(const x of [-.60,0,.60])for(const y of [.26,.64,.98]){
+ for(let i=0;i<wm.p.length;i+=9){
+  const [ax,ay,,bx,by,,cx,cy]=wm.p.slice(i,i+9),d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+  if(Math.abs(d)<1e-9)continue;
+  const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d;
+  assert(u<0||v<0||u+v>1,'unobstructed view all the way through the exterior vault');
+ }
+}
+assert.equal(sm2.parts.length,2);assert.equal(data.sluice.hinge.motion,'slide');
+for(const h of sm2.parts)for(let j=h.start;j<h.end;j+=3){
+ const [x,y,z]=sm2.p.slice(j,j+3);
+ assert(x*h.sign>0); // neither reaches across the center seam
+ assert(y>.155&&y<1.536&&z>sm2.gap[0]&&z<sm2.gap[1],'plate always fits between the pocket walls');
+ const stowed=x*h.sign+data.sluice.hinge.distance;
+ assert(stowed>sm2.track[0]&&stowed<sm2.track[1],'whole plate stows past the channel edge');
+}
+for(const angle of ['sprite','front','side','top','orbit','inside','backtop']){
+ assert(fs.existsSync(rel+'watergate-trial-wood-'+angle+'.png'));
+ for(const pose of ['','-open'])assert(fs.existsSync(rel+'sluice-trial-wood'+pose+'-'+angle+'.png'));
+}
 const rearPaint=new Set();
 for(let i=door.movingStart;i<door.p.length;i+=3)if(door.n[i+2]<-.75&&door.p[i+2]<=.0661)
  rearPaint.add(door.c.slice(i,i+3).map(v=>Math.round(255*v)).join(','));
@@ -227,7 +253,7 @@ for(const ready of [true,false]){
   for(const [k,v] of Object.entries(exports))this.setExport(k,v);
  },{context}));
  await mod.evaluate();await new Promise(r=>setImmediate(r));
- assert.equal(buttons.length,9);
+ assert.equal(buttons.length,11);
  assert.equal(get('height').max,200);
  assert.equal(get('trial').attrs['aria-pressed'],'true');
  if(ready)assert.deepEqual(queried,['./studio.json','./bush-geometry.json'],'do not load the whole catalog');
@@ -308,5 +334,20 @@ for(const ready of [true,false]){
   for(const t of [2200,2620])frames.shift()(t);
   assert(parts.every((p,i)=>Math.abs(p.node.rotation.y-(i?-1:1)*84*Math.PI/180)<1e-9));
  }else assert.equal(get('proof').src,'./palace-trial-wood-open-backtop.png');
+ await buttons.find(b=>b.dataset.asset==='watergate').onclick();
+ assert.equal(get('doorControls').hidden,true);
+ assert.equal(get('nativeEvidence').href,'./watergate-native-states.png');
+ if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-sprite.png');
+ await buttons.find(b=>b.dataset.asset==='sluice').onclick();
+ assert.equal(get('source').src,'./watergate-sluice-sprite.png');
+ assert.equal(get('swingDoor').textContent,'Open sluice');
+ get('swingDoor').onclick();
+ if(ready){
+  const {parts}=snapshots.at(-1);
+  assert.equal(parts.length,2);
+  for(const t of [3000,3420])frames.shift()(t);
+  assert.deepEqual(parts.map(p=>p.node.position.x),[-1.1,1.1]);
+  assert(parts.every(p=>p.node.rotation.y===0));
+ }else assert.equal(get('proof').src,'./sluice-trial-wood-open-sprite.png');
 }
-console.log('Nine assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');
+console.log('Eleven assets; baseline vs trial, side view, height reset, overlay, orbit and notes passed. Static fallback and unchanged game verified.');

@@ -127,7 +127,7 @@ const woodMaterial=new T.ShaderMaterial({
   float g=wood(q);
   float dressed=step(5.5,part)*(1.-step(8.5,part)),glazed=step(6.5,part)*(1.-step(7.5,part));
   if(dressed>.5)g=.28*sin(p.x*91.+p.y*59.+sin(p.y*15.))+.21*sin(p.z*44.-p.x*36.+p.y*48.);
-  float hardware=max(1.-step(.5,part),step(8.5,part)*(1.-step(9.5,part))+step(10.5,part));
+  float hardware=max(1.-step(.5,part),step(8.5,part)*(1.-step(9.5,part))+step(10.5,part)*(1.-step(11.5,part)));
   float dark=1.-smoothstep(.026,.12,max(base.r,max(base.g,base.b)));
   base*=1.+g*mix(.26,.085,dressed)*(1.-hardware)*(1.-dark*.60);
   vec3 K=normalize(k), F=normalize(f), H=normalize(K+normalize(view));
@@ -141,6 +141,11 @@ const woodMaterial=new T.ShaderMaterial({
    base=paint*(1.+.065*fleck);
    gloss=pow(sat(dot(N,H)),36.)*.084;
   }
+  if(part>11.5){
+   float wave=.55*sin(p.x*14.+p.z*5.)+.45*sin(p.x*5.-p.z*17.);
+   base=paint*(1.+.17*wave);
+   gloss=pow(sat(dot(N,H)+wave*.045),32.)*.16;
+  }
   vec3 lit=base*(.53+diffuse)+vec3(1.,.89,.71)*gloss;
   gl_FragColor=vec4(lit,1.);
   #include <tonemapping_fragment>
@@ -149,8 +154,9 @@ const woodMaterial=new T.ShaderMaterial({
 });
 let cel=true,realistic=true;
 const hasCel=()=>active==='door'&&version==='trial';
-const thresholdFinish=()=>['sanctuary','palace'].includes(active)&&version==='trial';
-const rearViews=()=>['door','sanctuary','palace'].includes(active);
+const thresholdFinish=()=>Boolean(data[active].onlyStudy)&&version==='trial';
+const rearViews=()=>active==='door'||Boolean(data[active].onlyStudy);
+const sliding=()=>data[active]?.hinge?.motion==='slide';
 function setFinish(enabled,redraw=true){
  cel=enabled;
  $('doorFinish').textContent=cel?(realistic?'Realistic finish: on':'Cel finish: on'):'Original lighting';
@@ -164,8 +170,8 @@ let doorAngle=0,doorOpen=false,swingToken=0;
 const showHinge=()=>version==='trial'&&Boolean(data[active]?.hinge);
 function swing(open,animate=true){
  if(!showHinge())return;
- const run=++swingToken,from=doorAngle,target=open?data[active].hinge.degrees*Math.PI/180:0;
- doorOpen=open;$('swingDoor').textContent=open?'Close door':'Open door';
+ const run=++swingToken,from=doorAngle,target=open?(sliding()?1:data[active].hinge.degrees*Math.PI/180):0;
+ doorOpen=open;$('swingDoor').textContent=sliding()?(open?'Close sluice':'Open sluice'):(open?'Close door':'Open door');
  $('swingDoor').setAttribute('aria-pressed',String(open));
  if(window.requestAnimationFrame&&animate&&r&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
   let start;
@@ -231,7 +237,10 @@ function draw(){
   const finish=hasCel()&&cel?(realistic?(woodAtlas.image?woodMaterial:material):celMaterial):thresholdFinish()?woodMaterial:material;
   if(mesh.material!==finish)mesh.traverse(o=>{if(o.isMesh)o.material=finish;});
   if(mesh.userData.pivot)mesh.userData.pivot.rotation.y=-doorAngle;
-  for(const part of mesh.userData.parts??[])part.node.rotation.y=-doorAngle*part.sign;
+  for(const part of mesh.userData.parts??[]){
+   if(sliding())part.node.position.x=part.x+part.sign*a.hinge.distance*doorAngle;
+   else part.node.rotation.y=-doorAngle*part.sign;
+  }
  }
  r.render(S,camera);overlay();
 }
@@ -246,8 +255,9 @@ async function show(id,v,keep=false){
  $('inside').hidden=!rearViews();$('backtop').hidden=!rearViews();$('depthDiagram').hidden=id!=='door';
  $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
- $('doorControls').hidden=!showHinge();$('swingDoor').textContent='Open door';$('swingDoor').setAttribute('aria-pressed','false');
- $('source').src='./'+id+'.png';$('origin').textContent=a.ref;
+ $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
+ $('source').src='./'+(a.sourceImage??id+'.png');$('origin').textContent=a.ref;
+ $('nativeEvidenceRow').hidden=!a.evidence;$('nativeEvidence').hidden=!a.evidence;if(a.evidence)$('nativeEvidence').href='./'+a.evidence;
  $('note').textContent=a.note;$('notes').value=remember(id);
  $(version).setAttribute('aria-pressed','true');$(version==='trial'?'base':'trial').setAttribute('aria-pressed','false');
  for(const b of document.querySelectorAll('[data-asset]'))b.setAttribute('aria-pressed',String(b.dataset.asset===id));
@@ -310,7 +320,7 @@ async function show(id,v,keep=false){
   }
   if(parts)mesh.userData.parts=parts.map(p=>{
    const node=new T.Group();node.position.set(p.x,0,p.z);node.add(new T.Mesh(p.geometry,material));mesh.add(node);
-   return {node,sign:p.sign};
+   return {node,sign:p.sign,x:p.x};
   });
   S.add(mesh);$('status').textContent='';
  }

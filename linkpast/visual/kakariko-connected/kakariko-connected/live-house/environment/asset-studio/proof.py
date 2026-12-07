@@ -56,6 +56,10 @@ def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  painted=region==10
  base[painted]=(paint*(1+.065*np.sin(x*114+y*51)*np.sin(y*139-x*24))[:,None])[painted]
  gloss[painted]=(sat(face@H)**36*.084)[painted]
+ watery=region==12
+ wave=.55*np.sin(x*14+z*5)+.45*np.sin(x*5-z*17)
+ base[watery]=(paint*(1+.17*wave)[:,None])[watery]
+ gloss[watery]=(sat(face@H+wave*.045)**32*.16)[watery]
  lit=base*(.53+diffuse)[:,None]+np.array([1.,.89,.71])*gloss[:,None]
  return np.where(lit<=.0031308,lit*12.92,1.055*np.maximum(lit,0)**(1/2.4)-.055)*255
 
@@ -135,23 +139,26 @@ board=Image.new('RGB',(792,936),'#17251f');d=ImageDraw.Draw(board)
 font=ImageFont.truetype('DejaVuSans.ttf',18)
 for x,t in [(15,'Sprite only'),(214,'Existing model'),(414,'New studio study'),(612,'Study from side')]:d.text((x,12),t,fill='#fff3d7',font=font)
 for count,(id,obj) in enumerate(study.items()):
- if os.getenv('STUDIO_PROOF_ONLY') and id!=os.environ['STUDIO_PROOF_ONLY']:continue
+ if os.getenv('STUDIO_PROOF_ONLY') and id not in os.environ['STUDIO_PROOF_ONLY'].split(','):continue
  obj.update(json.loads((out/f'{id}-geometry.json').read_text()))
- sprite=source_image.crop(obj['crop'])
+ sprite=Image.open(out/obj['sourceImage']).convert('RGB') if obj.get('sourceImage') else source_image.crop(obj['crop'])
  sprite.save(out/f'{id}.png',optimize=True)
  boxes={'sprite':(math.radians(obj['angle']),0),'front':(.04,0),'side':(.06,math.pi/2),'top':(1.566,0),'orbit':(.49,.62)}
- if id in ('door','sanctuary','palace'):boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
+ if id=='door' or obj.get('onlyStudy'):boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
  for version in ('base','trial'):
   if version not in obj:continue
   for tag,view in boxes.items():
    render=draw(obj[version],*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
-   if id in ('sanctuary','palace') and version=='trial':
+   if obj.get('onlyStudy') and version=='trial':
     m=obj[version]
     draw(m,*view,Sx=560,wood=True).save(out/f'{id}-trial-wood-{tag}.png',optimize=True)
+    if 'parts' not in m:continue
     p=np.asarray(m['p']).reshape(-1,3).copy();n=np.asarray(m['n']).reshape(-1,3).copy()
     for h in m['parts']:
      a,b=h['start']//3,h['end']//3
+     if obj['hinge'].get('motion')=='slide':
+      p[a:b,0]+=h['sign']*obj['hinge']['distance'];continue
      t=math.radians(obj['hinge']['degrees']*h['sign']);co=math.cos(t);si=math.sin(t)
      X=p[a:b,0].copy()-h['x'];Z=p[a:b,2].copy()-h['z']
      p[a:b,0]=h['x']+X*co-Z*si;p[a:b,2]=h['z']+X*si+Z*co

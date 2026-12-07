@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {sanctuaryModel,palaceModel} from './threshold-kit.mjs';
+import {sanctuaryModel,palaceModel,watergateModel,sluiceModel} from './threshold-kit.mjs';
 const r='kakariko-connected/live-house/environment/',src=r+'asset-studio/';
 const site='kakariko-reference/private-site/dist/connected-village/';
 const app=fs.readFileSync(site+'index.html','utf8');
@@ -603,6 +603,27 @@ const palacePalette=Object.fromEntries(Object.entries({
  assert(sampled,'Palace color must come from the source: '+key);return [key,sampled];
 }));
 const palace=palaceModel(palacePalette);palace.n=meshNormals(palace.p);
+const watergateCrop=[1872,3758,1968,3878];
+function sourcePalette(name,img,colors,crop=[]){
+ const values=JSON.parse(execFileSync('python',['-c',
+  'from PIL import Image;import sys,json; a=Image.open(sys.argv[1]).convert("RGB"); a=a.crop(tuple(map(int,sys.argv[2:]))) if len(sys.argv)>2 else a; print(json.dumps(list(set(a.getdata()))))',
+  img,...crop],{encoding:'utf8'}));
+ return Object.fromEntries(Object.entries(colors).map(([key,rgb])=>{
+  const found=values.find(p=>p.every((v,i)=>v===rgb[i]));
+  assert(found,name+' color is absent from the native sample: '+key);
+  return [key,found];
+ }));
+}
+const watergatePalette=sourcePalette('Watergate',site+'world/overworld-light.png',{
+ mint:[123,189,148],light:[181,239,189],gleam:[214,247,214],green:[82,132,115],shadow:[41,49,41],
+ water:[57,99,173],shore:[74,156,74],
+},watergateCrop);
+const sluicePalette=sourcePalette('Sluice',site+'asset-studio/watergate-sluice-sprite.png',{
+ iron:[57,49,90],mid:[82,74,123],bright:[165,156,198],red:[74,33,33],dark:[24,24,41],
+ water:[49,74,90],stone:[74,99,115],
+});
+const watergate=watergateModel(watergatePalette);watergate.n=meshNormals(watergate.p);
+const sluice=sluiceModel(sluicePalette);sluice.n=meshNormals(sluice.p);
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
 const tree=emit((v,put)=>kits.radialOakStudy(wide.radialOak,0,0,0,()=>0,put,'even',place.seed));
 const treeTrial=structuredClone(tree);
@@ -633,6 +654,14 @@ B.sanctuary={name:'Sanctuary doors',ref:'Original Sanctuary façade · area 19, 
 B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, East and Tower entrances',palette:Object.values(palacePalette),
  crop:palaceCrop,at:[26,32],angle:35,hinge:{degrees:84},onlyStudy:true,base:palace,trial:palace,
  note:'The native animation leaves a remnant at each side before the doorway clears. This study interprets it as two inward-opening green leaves, with the raised pale heraldic ribs and carved stone surround kept in 3D.'};
+B.watergate={name:'Watergate exterior',ref:'Light World area 59 · original Watergate entrance (78)',palette:Object.values(watergatePalette),
+ crop:watergateCrop,at:[47.5,77],angle:58,onlyStudy:true,base:watergate,trial:watergate,
+ evidence:'watergate-native-states.png',
+ note:'The exterior opening is always open. The six round deck details, mint stone vault, steps and patterned approach are modeled in 3D. Operate the separate Interior sluice study to see what moves.'};
+B.sluice={name:'Interior sluice',ref:'Room 267 · native Water Gate Large object',palette:Object.values(sluicePalette),
+ sourceImage:'watergate-sluice-sprite.png',crop:[0,0,96,48],at:[48,43],angle:55,hinge:{motion:'slide',distance:1.10},onlyStudy:true,base:sluice,trial:sluice,
+ evidence:'watergate-native-states.png',
+ note:'The four native tile updates clear the center in pairs. Both relief plates slide into masonry pockets in this 3D reconstruction. The real room switch and outdoor water event aren’t connected to the gameplay build yet.'};
 for(const k of ['small','large','pile']){
  const [x,z,w]=props.sources[k];
  const shared=fromModel(props.models[k]);
