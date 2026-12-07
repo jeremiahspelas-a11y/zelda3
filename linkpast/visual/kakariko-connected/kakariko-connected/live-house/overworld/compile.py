@@ -25,6 +25,7 @@ from .orange_caps import compile_orange_caps, compile_orange_shape
 from .east_pocket import compile_east_pocket
 from .castle_footprints import compile_castle_footprints
 from .waterfall import compile_waterfall
+from .ornament_registration import compile_ornaments
 
 def build_field(root, world):
     ext=json.loads((world/'overworld-light.json').read_text())
@@ -134,7 +135,7 @@ def build_field(root, world):
     assert [entry['x'],entry['y']]==[11,15] and exit['door']==['wooden',11,16]
     start={'screen':44,'room':260,'entrance':1,'x':home_screen['x']/16-32+exit['door'][1]+1,
            'toe':home_screen['y']/16-128+exit['door'][2]+1}
-    return {'waterfall':compile_waterfall(tiles,water,art),'atlasStart':start,'castleFootprints':castle_feet,'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
+    return {'ornaments':compile_ornaments(art,tiles,words),'waterfall':compile_waterfall(tiles,water,art),'atlasStart':start,'castleFootprints':castle_feet,'origin':[-32,-128],'size':256,'pixelsPerUnit':16,'tiles':512,
             'legacy':sorted(map(int,region)), 'names':[q['name'] for q in ext['screens']],
             'roseHedges':compile_rose_hedges(read,tiles,material),
             'orangeCaps':orange_caps,'orangeCapProfile':compile_orange_shape(art,orange_caps),

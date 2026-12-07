@@ -128,5 +128,7 @@ from play.residency_patch import apply as whole_world_residency
 s=whole_world_residency(s)
 from overworld.world_buildings_patch import apply as world_buildings
 s=world_buildings(s)
+from overworld.ornament_patch import apply as registered_ornaments
+s=registered_ornaments(s)
 out.write_text(s)
 print('Patched',out)

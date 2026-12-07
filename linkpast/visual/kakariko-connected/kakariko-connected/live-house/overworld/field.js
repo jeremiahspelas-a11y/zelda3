@@ -5,7 +5,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const eastChannel=new Set(meta.eastExpansion?.bridge.channelCells??[]);
  const eastMoundCells=new Set(meta.eastExpansion?.mounds.cells??[]);
  const routes=meta.eastRoutes,stone=routes?.stone;
- const ruinPillars=new Set(routes?.pillars.cells??[]);
+ const ruinPillars=new Set([...(routes?.pillars.cells??[]),...(meta.ornaments?.cells??[])]);
  const routeFences=new Set(routes?.fences.cells??[]);
  const stoneRails=new Set(stone?.railCells??[]),stoneDeck=new Set(stone?.deckCells??[]),stoneChannel=new Set(stone?.channelCells??[]);
  const routeWet=new Set();
