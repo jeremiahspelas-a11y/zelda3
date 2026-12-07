@@ -190,7 +190,7 @@ const wref=JSON.parse(fs.readFileSync(rel+'watergate-reference.json','utf8'));
 assert.deepEqual([wref.area,wref.entrance,wref.room,wref.interiorGateTile,wref.indoorFrames,wref.exteriorFixed],[59,78,267,[39,12],5,true]);
 assert(wref.exteriorOverlayCells>=100);
 const wm=G('watergate').trial,sm2=G('sluice').trial;
-assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a static open tunnel');
+assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a fixed opening');
 assert(wm.surfaces.includes(12)&&fs.statSync(rel+'watergate-native-states.png').size>2000);
 const prevWater=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
  'b22c14f0a5af6d2234cd0b86b31b6721c88aa6c0:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:8*1024*1024})).trial;
@@ -314,13 +314,13 @@ assert(fs.statSync(rel+'watergate-stairs-rail.png').size>10_000);
 assert.equal(wm.roof.sections.length,20);
 assert(wm.roof.sections.every(n=>n===36)&&wm.roof.ledgeAcross>.4);
 const oldRim=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
- '32a4e469f51b85b09ac3b52937b9aa47a63ad031:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+ 'd4e024af2cb85b765d91d45cd1e36be8a4586dc5:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
 assert.equal(wm.roof.centerHeight,oldRim.roof.centerHeight,'never lower the center deck');
 assert.equal(wm.roof.outerHeight,oldRim.roof.outerHeight,'existing base shelf is preserved');
 assert(wm.roof.crown.aboveCarvings>.078,'rounded rail crest clears the highest original relief');
 const {tablet,relief}=wm.roof.panel;
 assert.deepEqual(wm.p.slice(tablet.start,tablet.end),oldRim.p.slice(oldRim.roof.shell.end,oldRim.roof.shell.end+tablet.end-tablet.start),'carved tablet base is untouched');
-const oldReliefEnd=oldRim.stairs.masonry.footing.start-(wm.stairs.masonry.footing.start-relief.end);
+const oldReliefEnd=oldRim.roof.panel.relief.end;
 assert.deepEqual(wm.p.slice(relief.start,relief.end),oldRim.p.slice(oldReliefEnd-(relief.end-relief.start),oldReliefEnd),'all roof carving vertices stay put');
 assert.deepEqual(wm.stairs.lower,oldRim.stairs.lower);
 assert.deepEqual(wm.rail.route,oldRim.rail.route,'the front pillars and walkway rail stay put');
@@ -377,13 +377,33 @@ for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
 }
 assert(data.watergate.hasBefore&&fs.existsSync(rel+'watergate-proportion-check.png'));
 assert.notDeepEqual(G('watergate').base.p,wm.p);
+const room=wm.interior,rear=wm.rearClosure;
+assert(room&&rear&&room.steps.length===6);
+assert(room.upper.top===.33&&room.landing<-.60);
+assert(room.steps[0].z1<room.upper.z1-.4,'enter the door before descending');
+for(const [i,t] of room.steps.entries()){
+ const prev=i?room.steps[i-1]:room.upper;
+ assert.equal(t.z1,prev.z0);
+ assert(Math.abs(prev.top-t.top-.16)<1e-8,'consistent descending riser size');
+ const z=(t.z1+t.z0)/2;
+ for(const x of [-.60,0,.60]){
+  assert(Math.abs(verticalRange(t,x,z)[1]-t.top)<1e-8,'each step is solid real geometry');
+  assert.deepEqual(verticalRange(wm.platform,x,z),[Infinity,-Infinity],'platform does not fill the interior stairwell');
+ }
+}
+assert(Math.abs(room.steps.at(-1).top-room.landing)<1e-8);
 for(const x of [-.60,0,.60])for(const y of [.46,.83,1.17]){
+ let closed=false;
  for(let i=0;i<wm.p.length;i+=9){
   const [ax,ay,az,bx,by,bz,cx,cy,cz]=wm.p.slice(i,i+9),d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
   if(Math.abs(d)<1e-9)continue;
   const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d;
-  assert(u<0||v<0||u+v>1||(i>=wm.rail.start&&i<wm.rail.end&&az*u+bz*v+cz*(1-u-v)<-4.25&&y<.52),'the vault stays open; only the low rear parapet crosses the view outside');
+  if(u<0||v<0||u+v>1)continue;
+  const Z=az*u+bz*v+cz*(1-u-v);
+  assert(Z<=rear.inside+.0001,'the front entrance is open all the way to the low landing');
+  if(i>=rear.start&&i<rear.end)closed=true;
  }
+ assert(closed,'no second doorway or light leaking through the rear wall');
 }
 assert.equal(sm2.parts.length,2);assert.equal(data.sluice.hinge.motion,'slide');
 for(const h of sm2.parts)for(let j=h.start;j<h.end;j+=3){
@@ -531,6 +551,12 @@ for(const ready of [true,false]){
  assert.equal(get('seamProof').href,'./watergate-roof-seam.png');
  assert.equal(get('railProof').href,'./watergate-stairs-rail.png');
  assert.equal(get('traceProof').href,'./watergate-sprite-trace.png');
+ assert.equal(get('inside').textContent,'Interior stairs (cutaway)');
+ get('inside').onclick();
+ if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-inside.png');
+ get('backtop').onclick();
+ if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-backtop.png');
+ get('sprite').onclick();
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();

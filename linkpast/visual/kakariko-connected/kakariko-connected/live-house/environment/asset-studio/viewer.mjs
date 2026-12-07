@@ -201,10 +201,12 @@ function load(id){
  return requests.get(id);
 }
 function Y(){return Number($('height').value)/100;}
+const cutawayView=()=>active==='watergate'&&version==='trial'&&mode==='inside';
 function look(name){
  mode=name;
  const p=data[active].angle*Math.PI/180;
  [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61]})[name];
+ if(cutawayView()){yaw=.34;pitch=.90;}
  for(const k of cams)$(k).setAttribute('aria-pressed',String(k===name));
  $('side').disabled=false;
  draw();
@@ -233,13 +235,15 @@ function draw(){
  }
  const w=cv.clientWidth||320,h=cv.clientHeight||w;
  r.setSize(w,h,false);
- const m=Math.max(x1-x0,H,z1-z0,1)*.72,ratio=w/h;
+ const cut=cutawayView()&&mesh?.userData.cutaway,midZ=cut?.focus??0;
+ const m=cut?2.35:Math.max(x1-x0,H,z1-z0,1)*.72,ratio=w/h;
  camera.left=-m*Math.max(1,ratio);camera.right=-camera.left;
  camera.top=m*Math.max(1,1/ratio);camera.bottom=-camera.top;
  camera.updateProjectionMatrix();
- const focus=H*.39,s=Math.cos(pitch)*16;
- camera.position.set(Math.sin(yaw)*s,focus+Math.sin(pitch)*16,Math.cos(yaw)*s);camera.lookAt(0,focus,0);
+ const focus=cut?-.11*Y():H*.39,s=Math.cos(pitch)*16;
+ camera.position.set(Math.sin(yaw)*s,focus+Math.sin(pitch)*16,midZ+Math.cos(yaw)*s);camera.lookAt(0,focus,midZ);
  if(mesh){
+  if(mesh.userData.cutaway)mesh.geometry=cut?cut.geometry:mesh.userData.fullExterior;
   mesh.scale.set(1,Y(),1);
   if(hasCel()&&cel&&realistic){
    loadWood();
@@ -263,7 +267,7 @@ async function show(id,v,keep=false){
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
  $('base').hidden=!!a.onlyStudy&&!a.hasBefore;$('base').textContent=a.hasBefore?'Previous proportions':'Existing mesh';
- $('inside').hidden=!rearViews();$('backtop').hidden=!rearViews();$('depthDiagram').hidden=id!=='door';
+ $('inside').hidden=!rearViews();$('inside').textContent=id==='watergate'&&version==='trial'?'Interior stairs (cutaway)':'Inside / back';$('backtop').hidden=!rearViews();$('depthDiagram').hidden=id!=='door';
  $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
@@ -329,10 +333,11 @@ async function show(id,v,keep=false){
     const fixed=geo(0,m.movingStart),leaf=geo(m.movingStart,m.p.length);
     leaf.translate(-a.hinge.x,0,-a.hinge.z);
     cache.set(hash,{fixed,leaf});
-   }else cache.set(hash,{fixed:geo(0,m.p.length)});
+   }else cache.set(hash,{fixed:geo(0,m.p.length),cutaway:m.interior?{focus:m.interior.focus,geometry:geo(m.interior.start,m.interior.end)}:null});
   }
-  const {fixed,leaf,parts}=cache.get(hash);
+  const {fixed,leaf,parts,cutaway}=cache.get(hash);
   mesh=new T.Mesh(fixed,material);
+  if(cutaway){mesh.userData.cutaway=cutaway;mesh.userData.fullExterior=fixed;}
   if(leaf){
    const pivot=new T.Group();pivot.position.set(a.hinge.x,0,a.hinge.z);
    pivot.add(new T.Mesh(leaf,material));mesh.add(pivot);mesh.userData.pivot=pivot;
@@ -360,7 +365,7 @@ cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId
 cv.onpointermove=e=>{
  if(!drag)return;
  yaw+=(e.clientX-drag[0])*.014;pitch=Math.min(1.567,Math.max(-.14,pitch+(e.clientY-drag[1])*.014));
- drag=[e.clientX,e.clientY];mode='drag';for(const c of cams)$(c).setAttribute('aria-pressed','false');draw();
+ drag=[e.clientX,e.clientY];if(!cutawayView()){mode='drag';for(const c of cams)$(c).setAttribute('aria-pressed','false');}draw();
 };
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
 sprite.onload=draw;window.addEventListener('resize',draw);

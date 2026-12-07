@@ -391,7 +391,7 @@ export const WATERGATE_SURVEY={
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
 export const WATERGATE_STAIRS={upper:[3834,3837,3841],lower:[3888,3892,3896,3900]};
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full,trace=null,crownRim=Boolean(trace)&&joined}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full,ledge=worn,joined=ledge,rails=joined&&full,trace=null,crownRim=Boolean(trace)&&joined,descending=Boolean(trace)&&rails}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -481,6 +481,31 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  for(const s of [-1,1]){
   const pts=[[outer,spring],[bodyEdge,spring],[bodyEdge,deck-.16],[.55,deck-.16],[.55,2.1+rise],[.78,1.82+rise],[outer,1.29+rise]].map(([X,Y])=>[X*s,Y]);
   depth(pts,frontDeck-.16,frontDeck,green);
+ }
+ const rearClosure=descending?{start:p.length,face:back-.008,inside:back+.245}:null;
+ if(rearClosure){
+  const B=rearClosure;
+  const base=-.53,first=.09+rise,top=first+4*.49-.004;
+  // Structural back wall, joined behind the existing side masonry. Face
+  // stones are setback in staggered running bond, not a second doorway.
+  box(-bodyEdge+.012,base,2*(bodyEdge-.012),top-base,back+.029,B.inside,green,13);
+  for(let row=0;row<4;row++){
+   const L=-bodyEdge,R=bodyEdge,y=first+row*.49,step=(R-L)/5;
+   const joints=[L,...Array.from({length:5},(_,j)=>L+step*(j+(row%2?.5:1))).filter(x=>x<R-.001),R];
+   for(let j=0;j<joints.length-1;j++){
+    const l=joints[j]+.006,r=joints[j+1]-.006;
+    bevelBox(l,y,r-l,.486,B.face,back+.131,.020,(row+j)%5===0?green:mint,light,13);
+   }
+  }
+  // Matching stone plinth and upper band turn the back corners.
+  for(const [y,h,col] of [[first-.149,.139,mint],[top-.101,.097,green]]){
+   bevelBox(-bodyEdge-.023,y,2*bodyEdge+.046,h,back-.026,back+.111,.021,col,light,13);
+   for(const side of [-1,1]){
+    const x=side===1?bodyEdge-.111:-bodyEdge-.023;
+    bevelBox(x,y,.134,h,back-.023,frontDeck+.012,.021,col,light,13);
+   }
+  }
+  B.end=p.length;
  }
  const centerTop=ledge?deck+(rails?.306:.176):deck, ledgeTop=deck-.042;
  const [, ,roofEnd]=mark('roof field front',centerTop+.057);
@@ -641,8 +666,46 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    t.bottom=i+1<lower.length?lower[i+1].top:lowerGround;
   });
  }
- box(-half,-.08,2*half,.08+floor,back-.026,threshold-.38,shadow);
- stone(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
+ let interior=null;
+ if(rearClosure){
+  const width=2*half,lip=threshold-.49,base=-.850;
+  const zBack=rearClosure.inside, landing=floor-6*.160;
+  const stepRun=.338, frontLanding=upper[0].z1-.082;
+  interior={start:p.length,lip,landing,zBack,front:frontLanding,base,
+            focus:(frontLanding+zBack)/2,steps:[]};
+  const slab=(top,z0,z1,j)=>{
+   const start=p.length;
+   box(-half,base,width,top-base-.026,z0,z1,green,13);
+   bevelBox(-half,top-.026,width,.026,z0,z1,.005,j%2?light.map((v,k)=>v*.88+mint[k]*.12):light,mint,13);
+   return {top,z0,z1,start,end:p.length};
+  };
+  // Enter the upper landing before the first drop; all six risers face the
+  // door. Behind them is a level lower landing, not an outside exit.
+  interior.upper=slab(floor,lip,frontLanding,1);
+  for(let j=0;j<6;j++){
+   const z1=lip-j*stepRun,z0=j===5?zBack:lip-(j+1)*stepRun;
+   interior.steps.push(slab(floor-(j+1)*.160,z0,z1,j));
+  }
+  const ledge=mint.map((a,j)=>a*.44+green[j]*.56);
+  for(const side of [-1,1]){
+   const left=side<0?-half-.17:half;
+   box(left,base,.17,floor+.26-base,zBack,frontLanding,green,13);
+   for(let j=0;j<7;j++){
+    const t=j/7,v=(j+1)/7;
+    const zz0=zBack+(frontLanding-zBack)*t+.003,zz1=zBack+(frontLanding-zBack)*v-.003;
+    box(left+(side<0?.007:-.007),base+.09,.17,floor+.20-base,zz0,zz1,j%3?ledge:mint,13);
+    bevelBox(left-.013,floor+.20,.196,.066,zz0,zz1,.010,mint,light,13);
+   }
+  }
+  // Lower landing meets a built back, with a recessed darker wall base
+  // in the cutaway. The full height masonry is present in exterior mode.
+  box(-half-.17,base,width+.34,floor+.267-base,zBack-.12,zBack,green,13);
+  bevelBox(-half-.17,floor+.196,width+.34,.071,zBack-.142,zBack+.01,.012,mint,light,13);
+  interior.end=p.length;
+ }else{
+  box(-half,-.08,2*half,.08+floor,back-.026,threshold-.38,shadow);
+  stone(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
+ }
  for(const [j,{top,z0,z1}] of upper.entries()){
   stone(-half,-.079,2*half,.079+top,z0,z1,.009,j%2?mint:green,light);
  }
@@ -732,7 +795,15 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   // stone platform. The water meets its foot, not a floating tray edge.
   const base=masonry?masonry.footing.y0+.015:-.196,deckTop=walkTop-.002,rearEdge=rear-.157,frontEdge=end+.065;
   const platformStart=p.length;
-  stone(-border,base,2*border,deckTop-base,rearEdge,frontEdge,.062,green,mint);
+  if(interior){
+   // The foundation is continuous around the opening, never across it.
+   for(const side of [-1,1]){
+    const X=side<0?-border:half+.118;
+    stone(X,base,border-half-.118,deckTop-base,rearEdge,frontEdge,.043,green,mint);
+   }
+   for(const [Z0,Z1] of [[rearEdge,interior.zBack],[interior.lip,frontEdge]])
+    bevelBox(-half-.122,base,2*(half+.122),deckTop-base,Z0,Z1,.014,green,mint,13);
+  }else stone(-border,base,2*border,deckTop-base,rearEdge,frontEdge,.062,green,mint);
   for(const side of [-1,1]){
    const X=side<0?-border+.003:border-.017;
    box(X,base+.107,.014,.018,rearEdge+.079,frontEdge-.082,green,13);
@@ -863,12 +934,12 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   const band=(r,h,R,H,z0,z1,col)=>depth([throat(a,r,h),throat(a,R,H),throat(b,R,H),throat(b,r,h)],z0,z1,col);
   band(1.033,1.056,hood-spring-.039,hood-spring-.016,lipFront+.0005,lipFront+.004,mortar);
   band(.755,.775,clear-spring+.158,clear-spring+.193,front+.002,front+.006,soft);
-  band(1.032,1.056,hood-spring-.037,hood-spring-.015,back-.005,back-.001,mortar);
+  if(!rearClosure)band(1.032,1.056,hood-spring-.037,hood-spring-.015,back-.005,back-.001,mortar);
  }
  for(const sign of [-1,1]){
   const X=sign<0?-outer+.013:outer-.041;
   box(X,.135+rise,.027,.85,front+.0085,front+.013,mortar);
-  box(X,.135+rise,.027,.85,back-.006,back-.001,mortar);
+  if(!rearClosure)box(X,.135+rise,.027,.85,back-.006,back-.001,mortar);
  }
  // Hairline risers and engraved paving rectangles continue the same
  // language onto the steps, not a big black strip across the entrance.
@@ -880,5 +951,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[joined?4:2][0][0]-roofTiers[crown?16:joined?5:3][0][0],crown,panel,shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,interior,rearClosure,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[joined?4:2][0][0]-roofTiers[crown?16:joined?5:3][0][0],crown,panel,shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }

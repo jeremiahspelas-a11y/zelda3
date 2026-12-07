@@ -158,7 +158,15 @@ for count,(id,obj) in enumerate(study.items()):
  for version in ('base','trial'):
   if version not in obj:continue
   for tag,view in boxes.items():
-   render=draw(obj[version],*view)
+   m=obj[version]
+   section=m.get('interior') if tag=='inside' and id=='watergate' else None
+   if section:
+    a,b=section['start'],section['end']
+    cut=dict(m,p=m['p'][a:b],n=m['n'][a:b],c=m['c'][a:b],surfaces=m['surfaces'][a//3:b//3])
+    for suffix in ('','-wood'):
+     draw(cut,.90,.34,Sx=560,wood=True).save(out/f'{id}-{version}{suffix}-{tag}.png',optimize=True)
+    continue
+   render=draw(m,*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
    if obj.get('onlyStudy') and (version=='trial' or obj.get('hasBefore')):
     m=obj[version]
