@@ -44,14 +44,39 @@
   }
   function fence(){
    const point=([x,z])=>local((x+4)/16,(z+13)/16),c=color('#967655');
+   const stake=config.postStyle;
+   const woods=stake?.palette?.map(rgb=>rgb.map(q=>q/255));
    for(const a of config.posts){
     const [x,z]=point(a),y=sample(x,z),h=.68+seed(...a)*.16;
-    lathe(x,z,y,[[0,.09],[.038,.115],[h-.10,.095],[h,.064]],6,[shade(c,.68),c,shade(c,1.14)],5,a[0]+a[1]);
+    if(!stake){
+     lathe(x,z,y,[[0,.09],[.038,.115],[h-.10,.095],[h,.064]],6,[shade(c,.68),c,shade(c,1.14)],5,a[0]+a[1]);
+     continue;
+    }
+    // The approved studio stake profile, opt-in by source owner. Mount the
+    // post at the surveyed footprint instead of moving the collar/rail toe.
+    const r=stake.radius,n=24,tau=Math.PI*2;
+    const rings=[[0,r*.917],[.052,r],[h-.043,r],[h,r*.84],[h+.003,r*.60],[h+.003,r*.30]];
+    const pt=(j,t)=>[x+Math.cos(t)*rings[j][1],y+rings[j][0],z+Math.sin(t)*rings[j][1]];
+    const normal=(t,d)=>{const k=Math.hypot(1,d);return [Math.cos(t)/k,d/k,Math.sin(t)/k];};
+    const vertex=(p,n,k)=>v.push(...p,...woods[k],5,...n);
+    for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){
+     const t=tau*i/n,T=tau*(i+1)/n,slope=(rings[j][1]-rings[j+1][1])/(rings[j+1][0]-rings[j][0]||1);
+     const A=pt(j,t),B=pt(j+1,t),C=pt(j+1,T),D=pt(j,T);
+     const N=j>=3?[0,1,0]:normal(t,slope),M=j>=3?[0,1,0]:normal(T,slope);
+     const color=j===0?0:j===1?(i%7===2?0:1):j===2?2:j===3?2:1;
+     for(const [p,n] of [[A,N],[B,N],[C,M],[A,N],[C,M],[D,M]])vertex(p,n,color);
+    }
+    for(const [j,sign,k] of [[0,-1,0],[rings.length-1,1,2]])for(let i=0;i<n;i++){
+     const N=[0,sign,0];
+     vertex([x,y+rings[j][0],z],N,k);
+     vertex(pt(j,tau*(i+(sign===1?1:0))/n),N,k);
+     vertex(pt(j,tau*(i+(sign===1?0:1))/n),N,k);
+    }
    }
    for(const [a,b] of config.rails){
     const p=point(a),q=point(b),aY=sample(...p),bY=sample(...q);
-    rail(p,q,aY+.44,bY+.43,.056,.096,c);
-    rail(p,q,aY+.25,bY+.25,.045,.069,shade(c,.83));
+    rail(p,q,aY+.44,bY+.43,.056,.096,woods?.[1]??c);
+    rail(p,q,aY+.25,bY+.25,.045,.069,woods?.[0]??shade(c,.83));
    }
   }
   function terrace({toe,crest,exposure,moss,gaps=[]}){

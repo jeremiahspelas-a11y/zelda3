@@ -22,5 +22,8 @@ The paired pink castle borders are permanent Rosehedges ([Nintendo Player’s Gu
 ## Castle material and reference views
 **Auto** and **3D** use the native Castle ground colors as material references, with grass shading and small beveled mint paving. **Sprites** intentionally retains the exact printed map, including silhouettes of trees and props; it is for comparison rather than the normal reconstructed view. A source-matched fitted structure owns its visual footprint once. Removing an older visual proxy does not remove ROM collision.
 
+## Castle assembly
+Use the [Castle assembly plan](live-house/overworld/CASTLE-ASSEMBLY.md) when bridging castle chunks and interiors. Match exterior thresholds and interior exits before authoring new walls; do not treat a sprite-map page or a dungeon room index as a physical floor plan.
+
 ## Editor handoff
 From the Light World map, pick a screen and open **Edit draft**. Use the registered sprite and native collision layers to line up the current kit’s ground pivots. Check the matching 3D model and export the layout draft. The build workflow reads the draft for review, samples terrain at every pivot, and checks clearances and routes before any actual map changes are committed. Placement in the editor does not change the playable build.

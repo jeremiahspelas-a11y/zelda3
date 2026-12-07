@@ -9,9 +9,12 @@ from pathlib import Path
 from collision.compile import compiler
 from overworld.east_pocket import compile_east_pocket
 import json
+import numpy as np
+from PIL import Image
 root=Path("../..").resolve()
 rom,=root.glob(".rom-verify.*/input/Zelda_Extracted_From_Upload.sfc")
-print(json.dumps(compile_east_pocket(compiler(root/"kak-source",rom),root/"kak-source")))
+art=np.asarray(Image.open(root/"kakariko-reference/private-site/dist/connected-village/world/overworld-light.png").convert("RGB"))
+print(json.dumps(compile_east_pocket(compiler(root/"kak-source",rom),root/"kak-source",art)))
 `],{cwd:dir,encoding:'utf8'}));
 const source=fs.readFileSync(dir+'overworld/east-pocket.js','utf8');
 const pocket=vm.runInNewContext(source+'\nmakeEastPocket(spec,()=>.42)',{spec});
@@ -47,16 +50,31 @@ const worldX=u=>96+(u+4)/16;
 const leftStops=fence.rails.map(([,b])=>worldX(b[0])).filter(x=>x<109);
 const rightStarts=fence.rails.map(([a])=>worldX(a[0])).filter(x=>x>109);
 assert.equal(Math.max(...leftStops),108.375);
-assert.equal(Math.min(...rightStarts),109.625);
+assert.equal(Math.min(...rightStarts),109.6875);
 assert(fence.rails.every(([a,b])=>(worldX(b[0])<108.5||worldX(a[0])>109.5)&&
  a[1]===b[1]&&[a,b].every(t=>fence.wallEnds.includes(t[0])||fence.posts.some(p=>p[0]===t[0]&&p[1]===t[1]))),
  'continuous side rails leave a full unit northbound after opening the native foliage');
-assert(fence.posts.every(([x,z])=>(z+13)/16-32===-15&&x+4>=164&&x+4<=236),
- 'every segment stays on the rear edge of the native shrub row');
+assert(fence.posts.every(([x,z])=>(z+13)/16-32===-14.15625&&x+4>=155&&x+4<=236),
+ 'every segment stays on the source wood foot centerline');
 assert.deepEqual(fence.wallEnds.map(worldX),[105.46875,111.03125]);
 assert(fence.rails[0][0][0]===fence.wallEnds[0]&&fence.rails.at(-1)[1][0]===fence.wallEnds[1]);
-assert(pocket.fenceHit(105.54,-15)&&pocket.fenceHit(110.96,-15),'timber joins support collision at both wall ends');
-assert(!pocket.fenceHit(109.25,-15,.16),'the native trimmed approach stays clear for Link');
+assert(pocket.fenceHit(105.54,-14.15625)&&pocket.fenceHit(110.96,-14.15625),'timber joins support collision at both wall ends');
+assert(!pocket.fenceHit(109.23,-14.15625,.23),'the native trimmed approach stays clear for Link');
+assert.deepEqual(fence.nativeFeet,[[164,285.5],[172,285.5],[188,285.5],[228,285.5],[236,285.5]]);
+assert.deepEqual(fence.terminals,[151.2,194,215,232]);
+assert(fence.terminals.every(x=>fence.posts.some(p=>p[0]===x)));
+assert.equal(fence.postStyle.radius,.181);
+const kit=fs.readFileSync(dir+'environment/kit.js','utf8');
+const stakes=[];
+vm.runInNewContext(kit+'\nenvironmentKit({ox:96,oz:-32},spec.fence,stakes,()=>{},null,()=>.42).fence()', {spec,stakes});
+const meshVertices=Array.from({length:stakes.length/10},(_,i)=>stakes.slice(i*10,i*10+10));
+for(const u of fence.terminals){
+ const offset=worldX(u);
+ const v=meshVertices.filter(p=>Math.abs(p[0]-offset)<.19&&Math.abs(p[2]+14.15625)<.19);
+ assert(v.length>=700,'every fence end has a complete round post');
+ assert(v.some(p=>Math.abs(p[2]+14.15625-.181)<1e-7),'uses the wider 24-side stake, not the older .115-radius post');
+ assert(v.some(p=>p[1]===.42),'each post roots directly at native terrain grade');
+}
 const legacy={posts:[[160,272],[168,272],[184,272],[176,288],[184,288]],
  rails:[[[168,272],[184,272]],[[176,288],[184,288]]]};
 const notDuplicate=vm.runInNewContext(source+'\nwithoutEastPocketFence(legacy,28,spec)',{spec,legacy});

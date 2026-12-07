@@ -22,9 +22,9 @@ const down=(s,limit,stop)=>{let p=s; const y=new Set([p.y]);
 // Probe both side runs and the original southern duplicate track. Only
 // the new beam (and the two separate original bushes) blocks the approach.
 for(const x of [105.75,106.75,107.5,110.75]){
- assert(!f.canStand(x,-15,.16),'wall-to-wall timber is physically solid');
+ assert(!f.canStand(x,-14.15625,.16),'wall-to-wall timber is physically solid');
 }
-assert(f.at(106.75,-14.45)===0x27&&!f.staticSolid(106.75,-14.45),
+assert(f.at(106.75,-14.95)===0x27&&!f.staticSolid(106.75,-14.95),
        'old sprite fence proxy is not an invisible second obstacle');
 const south=make(109.23,-13.35);
 assert(f.canStand(south.x,south.z,.23)&&f.cellarBushNear(south.x,south.z));
@@ -33,6 +33,7 @@ assert(!f.clearCellarBush(80,0),'remote clearing forbidden');
 assert(f.clearCellarBush(south.x,south.z));
 assert(f.cellarBushRemoved(109.5,-14.5)&&!f.cellarBushRemoved(108.5,-14.5));
 assert(!f.clearCellarBush(south.x,south.z),'same bush cannot be cleared twice');
+for(let z=-13.70;z>-15.25;z-=.03)assert(f.canStand(109.23,z,.23),'larger review capsule can clear the cuttable opening');
 const toward=down(south,160,p=>!!f.eastPocketEntrance(p.x,p.z));
 assert(!toward.reason&&f.eastPocketEntrance(toward.p.x,toward.p.z),'actual room threshold reachable on foot');
 assert(toward.p.y<south.y-.82&&toward.heightSteps>=6);

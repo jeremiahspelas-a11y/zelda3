@@ -117,7 +117,7 @@ def build_field(root, world):
     for codes,c in CLASSES.values():overlay[np.isin(tiles,list(codes))]=c
     Image.fromarray(overlay).resize((2048,2048),Image.Resampling.NEAREST).save(world/'light-collision-overview.png',optimize=True)
     orange_caps=compile_orange_caps(read,tiles,material)
-    east_pocket=compile_east_pocket(read,root/'kak-source')
+    east_pocket=compile_east_pocket(read,root/'kak-source',art)
     i,j=282,226  # (109,-15) lower-left registered tile of the right bush.
     assert (tiles[j:j+2,i:i+2]==0x50).all()
     east_pocket['accessBush']={'x':109.5,'z':-14.5,'cells':[v*512+u for v in (j,j+1) for u in (i,i+1)]}

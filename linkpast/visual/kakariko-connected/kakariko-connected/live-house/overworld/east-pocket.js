@@ -12,7 +12,10 @@ function makeEastPocket(spec,ground){
  const beam=(spec.fence?.rails??[]).map(([a,b])=>[ox+(a[0]+4)/16,ox+(b[0]+4)/16,oz+(a[1]+13)/16]);
  // Short wall ties occupy a bit of previously empty toe terrain. Expose
  // mesh-aligned contact for those ends; keep the native grid untouched.
- const fenceHit=(x,z,r=0)=>beam.some(([a,b,c])=>Math.hypot(Math.max(a-x,0,x-b),Math.max(0,Math.abs(z-c)-.057))<=r);
+ const radius=spec.fence?.postStyle?.radius??0;
+ const stakes=(spec.fence?.posts??[]).map(([x,z])=>[ox+(x+4)/16,oz+(z+13)/16]);
+ const fenceHit=(x,z,r=0)=>beam.some(([a,b,c])=>Math.hypot(Math.max(a-x,0,x-b),Math.max(0,Math.abs(z-c)-.057))<=r)||
+  (radius>0&&stakes.some(([a,b])=>Math.hypot(a-x,b-z)<=radius+r));
  const floor=(x,z)=>x>=a&&x<b&&z>=back&&z<lip?
   grade(x)-(1+Math.min(treadCount-1,Math.floor((lip-z)/width)))*rise:null;
  const entrance=(x,z)=>x>=a+.14&&x<=b-.14&&z>=back+.08&&z<=spec.entrance.z?
