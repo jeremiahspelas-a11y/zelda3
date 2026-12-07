@@ -599,6 +599,21 @@ window.defaultBoot=()=>{
  const S=romWorldLaunch(new URLSearchParams(location.search));
  conn.readyExplore(S.play);
 };
+window.auditConnectedWalk=tracks=>{
+ const audit={};
+ for(const [name,track] of Object.entries(tracks)){
+  let p={...walker};const screens=new Set([conn.owner(p.x,p.z)]);
+  for(const glyph of track){
+   const [a,b]={N:[0,-.25],S:[0,.25],E:[.25,0],W:[-.25,0]}[glyph];
+   const q=conn.walk(p,a,b);
+   if(q.reason||q.drop||Math.hypot(q.x-p.x-a,q.z-p.z-b)>.002)
+    throw Error(name+' route stopped at '+JSON.stringify([p,q,glyph]));
+   p=q;screens.add(conn.owner(p.x,p.z));
+  }
+  audit[name]={length:track.length,to:[Math.round(p.x*4)/4,Math.round(p.z*4)/4],screens:[...screens]};
+ }
+ return audit;
+};
 window.getDefaultBoot=()=>({p:conn.wideWorld(),cameraMode,active:!conn.indoors()});
 window.wideRoutes=W;
 window.results=results;
@@ -616,6 +631,12 @@ assert.equal(boot.p.area,44);
 assert.equal(boot.p.x,108);
 assert.equal(boot.p.z,49.5);
 assert(boot.active&&boot.p.terrain==='sprites');
+const routes=JSON.parse(fs.readFileSync('kakariko-connected/live-house/evidence/whole-world-walks.json','utf8'));
+const walked=c.window.auditConnectedWalk(routes);
+assert.deepEqual(Array.from(walked.castle.to),[96.5,18]);
+assert.deepEqual(Array.from(walked.woods.to),[62,-13]);
+assert.deepEqual(Array.from(walked.kakariko.to),[1.5,-2.75]);
+console.log('Continuous on-foot routes from the default start:',walked);
 console.log('Plain/default entry: actual asynchronous startup reaches Link’s House on foot on the ROM atlas.');
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

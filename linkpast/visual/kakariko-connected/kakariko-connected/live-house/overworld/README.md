@@ -32,3 +32,16 @@ the ground used by the released app. The loading screen hides the old camera
 until the new start position and shared atlas are ready. The overworld map
 remains available as an in-game tool; dedicated inspection links are not
 part of the default controls.
+
+**ROM world continuity pass:** The production controller replays walks from
+the main Link’s House start to the outer Castle approach, West Woods, and
+Kakariko, without changing scenes. See the [portal route audit](../evidence/PORTAL-ROUTE-AUDIT.md)
+for the original room transitions and which 3D adjacencies remain inferred.
+Preserve intentionally blocked seams and use the original route around them.
+
+The first surveyed level break is the native Zora headwater cascade on screen
+15. Its lower pool stays one plane through the next screen, 0.12 world units
+below the reconstructed stone toe. Adjacent water that is part of the same
+pool stays level. Other waterfalls still need individual traces; the ROM
+marks topology, not absolute 3D height. The existing round stake kit now
+builds the ten matched posts and visible rail beside Link’s House.

@@ -1,7 +1,7 @@
 /* Sweeper Lady: an in-place room in the unchanged village coordinate system. */
 // One scale reference for the on-screen rig, floor correction, and door checks.
-// The town keeps its adult door frame; the in-game child model is 75% of the prior pass.
-const LINK_PROFILE=Object.freeze({scale:.63,height:.945,walkHeight:.975,halfWidth:.3615,headRadius:.31875});
+// The child rig is 15% larger than the previous build. Adult doors keep their dimensions.
+const LINK_PROFILE=Object.freeze({scale:.7245,height:1.08675,walkHeight:1.12125,halfWidth:.415725,headRadius:.3665625});
 const nativeHouse=(()=>{
  const fit=SWEEPER_FIT,[main,annex]=fit.shells;
  const mid=-6.97,front=main.z1,seam=main.x1,join=fit.join;

@@ -25,9 +25,9 @@ function portrait(style,y) {
  const screen=(Y*c+Z*s)*(.46/Math.tan(Math.PI/6))/(-(Y*-s+Z*c));
  return screen;
 }
-const size=style=>portrait(style,.945)-portrait(style,0);
+const size=style=>portrait(style,1.08675)-portrait(style,0);
 assert(size(tight)>size(classic)*1.48&&size(tight)<size(classic)*1.90);
-assert(portrait(tight,.945)<.50&&portrait(tight,0)>-.65);
+assert(portrait(tight,1.08675)<.50&&portrait(tight,0)>-.65);
 const aspect=9/19.5, depth=(a.z-w.z)*Math.cos(tight.pitch);
 const linkScreenX=.5+(w.x-a.x)/(2*depth*Math.tan(Math.PI/6)*aspect);
 assert(linkScreenX>.34&&linkScreenX<.40,'shoulder places Link just left of center in portrait');
@@ -42,7 +42,7 @@ const match=app.match(/yaw=linkYaw-Math.PI;pitch=activeFollow\(\).pitch;updateGr
 assert(match,'Z center returns to the same closer follow framing');
 assert(app.includes("pitch=s?.type==='room'?-.46:activeFollow().pitch;"));
 assert(app.includes("pitch=mode==='third'?activeFollow().pitch:0"));
-assert(app.includes("else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+.84,z:walker.z}"));
+assert(app.includes("else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+.966,z:walker.z}"));
 assert(app.includes("start==='castle-hedges'"));
 assert(app.includes("start==='castle-south-gate'")&&app.includes("start==='castle-east-review'"));
 const src=app.slice(app.indexOf('const WIDE_LIGHT='),app.indexOf('const conn=(()=>{',app.indexOf('const WIDE_LIGHT=')));

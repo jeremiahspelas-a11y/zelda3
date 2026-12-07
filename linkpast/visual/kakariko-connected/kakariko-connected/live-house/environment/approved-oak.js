@@ -115,8 +115,21 @@ function approvedOakVariant(profile,seed){
 function approvedOakFit(profile,t,ground,paint=null,paintBark=null){
  const variant=approvedOakVariant(profile,t.variant%8);
  const width=t.radius/(profile.canopyWidthPx/32),height=t.height/4.50;
+ const cherry=t.family==='cherry';
+ const swell=v=>{
+  const blend=oakLimit(1-v/.94),lift=oakLimit(1-Math.abs(v-.38)/.53);
+  return cherry?1:1+.205*blend+.125*lift;
+ };
  function point([u,v,w],leaf){
-  const scale=leaf?canopyFit(t,u,w,v/4.50):1;
+  const r=Math.hypot(u,w)*width;
+  let scale=leaf?canopyFit(t,u,w,v/4.50):Math.min(swell(v),Math.max(1,(t.rootRadius??Infinity)/Math.max(.001,r)));
+  // A root cannot float over a cliff or stretch onto a distinct platform.
+  if(!leaf&&scale>1&&v<.65){
+   const base=ground(t.x+u*width,t.z+w*width);
+   const target=ground(t.x+u*width*scale,t.z+w*width*scale);
+   if(target==null||base==null||Math.abs(target-base)>.24||
+      t.rootSolid&&!t.rootSolid(t.x+u*width*scale,t.z+w*width*scale))scale=1;
+  }
   const X=t.x+u*width*scale,Z=t.z+w*width*scale;
   const base=leaf?t.y:t.y+((ground(X,Z)??t.y)-t.y)*Math.max(0,1-v/.65);
   return [X,base+v*height,Z];
@@ -126,7 +139,8 @@ function approvedOakFit(profile,t,ground,paint=null,paintBark=null){
   return {p:m.p.map(p=>point(p,leaf)),f:m.f,n:m.n.map(([x,y,z])=>{
    const n=[x/width,y/height,z/width],l=Math.hypot(...n)||1;return n.map(v=>v/l);
   }), c:m.c.map(col=>{
-   const rgb=leaf&&paint?.length?sampledLeafColor(paint,col):!leaf&&paintBark?.length?col.map((c,i)=>c*.85+paintBark[i]/255*.15):col;
+   const pink=cherry&&leaf;
+   const rgb=pink?oakMix([.45,.20,.29],[.89,.61,.69],oakLimit((col[1]-.24)*4.3)):leaf&&paint?.length?sampledLeafColor(paint,col):!leaf&&paintBark?.length?col.map((c,i)=>c*.85+paintBark[i]/255*.15):col;
    return rgb.map(c=>Math.min(1,c*(t.tint??1)));
   }),mat:m.mat};
  });

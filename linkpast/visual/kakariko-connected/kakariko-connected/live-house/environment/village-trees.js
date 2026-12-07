@@ -171,6 +171,7 @@
     if(d<4)limit=Math.min(limit,(d-.07)*.50);
    }
    a.radius=Math.max(.24,Math.min(a.radius,limit));
+   a.rootRadius=limit;
   }
   for(const [i,j] of config.canopyLinks??[]){
    const a=items[i],b=items[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
@@ -208,6 +209,8 @@
   const coreIds=new Set([24,25,32,33]);
   const ground=(x,z)=>height(Math.max(-31.79,Math.min(31.79,x)),Math.max(-31.79,Math.min(31.79,z)));
   const missing=[];
+  const blockedRoots=new Set(config.coreCells.map(v=>v.join(',')));
+  const rootSolid=(x,z)=>blockedRoots.has([Math.floor(x*2)/2,Math.floor(z*2)/2].join(','));
   const bank=new Map();
   for(const r of dimensions){
    if(!coreIds.has(r.id))continue;
@@ -216,10 +219,10 @@
     for(const [dx,dz] of [[-.5,0],[.5,0],[0,-.5],[0,.5],[-1,0],[1,0],[0,1],[0,-1]])if(y===null)y=ground(r.x+dx,r.z+dz);
     if(y===null){missing.push([r.x,r.z]);y=0;}
    }
-   const t={...r,y},key=t.family+':'+t.variant;
-   if(t.family==='oak'&&typeof APPROVED_OAK_PROFILE!=='undefined'){
+   const t={...r,y,rootSolid},key=t.family+':'+t.variant;
+   if((t.family==='oak'||t.family==='cherry')&&typeof APPROVED_OAK_PROFILE!=='undefined'){
     for(const [i,m] of approvedOakFit(APPROVED_OAK_PROFILE,t,ground).entries())
-     parts.push([i===0?'trunk':'tree canopy',m.p,m.f,i===0?[112,84,53]:[57,95,58],
+     parts.push([i===0?'trunk':'tree canopy',m.p,m.f,i===0?[112,84,53]:t.family==='cherry'?[188,111,143]:[57,95,58],
       m.c.map(rgb=>rgb.map(c=>c*255)),m.p.map(()=>m.mat),[t.x,t.y,t.z],'native-forest-render']);
     continue;
    }
@@ -252,8 +255,9 @@
   treeLayouts=new Map();
   for(const s of areaScenes){
    treeLayouts.set(s.id,atlasForestDimensions.filter(t=>t.id===s.id).map(t=>{
-    const a={...t,y:areaHeight(s,t.x,t.z)},key=t.family+':'+t.variant;
-    if((t.family!=='oak'||typeof APPROVED_OAK_PROFILE==='undefined')&&!treeAssets.has(key))
+    const rootSolid=(x,z)=>[1,2,0x27].includes(tile(s,x,z));
+    const a={...t,y:areaHeight(s,t.x,t.z),rootSolid},key=t.family+':'+t.variant;
+    if((!['oak','cherry'].includes(t.family)||typeof APPROVED_OAK_PROFILE==='undefined')&&!treeAssets.has(key))
      treeAssets.set(key,villageTreeAsset(t.family,t.variant));
     return a;
    }));
@@ -262,7 +266,7 @@
  }
  function drawSharedTrees(s,v){
   for(const t of sharedTreeLayout().get(s.id)??[]){
-   if(t.family==='oak'&&typeof APPROVED_OAK_PROFILE!=='undefined'){
+   if((t.family==='oak'||t.family==='cherry')&&typeof APPROVED_OAK_PROFILE!=='undefined'){
     appendApprovedOak(APPROVED_OAK_PROFILE,t,(x,z)=>areaHeight(s,x,z),v);continue;
    }
    const asset=treeAssets.get(t.family+':'+t.variant),h=t.height,w=t.radius/asset.radiusPerHeight;

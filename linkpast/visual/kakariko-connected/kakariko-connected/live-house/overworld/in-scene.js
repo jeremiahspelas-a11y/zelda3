@@ -39,6 +39,10 @@
     $('status').textContent='No safe ground found in this screen';
     return;
    }
+   if(start==='zora-waterfall'){
+    for(const [x,z] of [[209.25,-69.25],[209.25,-68.75],[209.25,-68.25],[206.25,-77.25]])
+     if(w.canStand(x,z,.23)&&set(null,{x,z,y:w.height(x,z)},Math.PI/2))return;
+   }
    if(start==='world-atlas'){
     const home=WIDE_LIGHT.atlasStart;
     for(const depth of [.50,.75,1,1.25,1.75])for(const dx of [0,-.25,.25,-.5,.5]){

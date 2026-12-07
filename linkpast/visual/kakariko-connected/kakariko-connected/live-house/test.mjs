@@ -55,13 +55,13 @@ const still=w.at(3,-3),actual=h.step(still,.1,0,w.step),want=w.step(still,.1,0);
 console.log('Passed: real exterior-to-interior step, blocked wall/furniture, locked secret, open/cross/return, same projection, camera clearance, scenery isolation, unchanged village walking.');
 // Physical scale regression: check the exact on-screen animation asset, not the source render alone.
 const fit=h.measure(),sp=fit.profile;
-assert.equal(fit.clearHeight,2.08);assert.equal(fit.width,1.2);assert.equal(sp.height,.945);assert.ok(sp.height/fit.clearHeight<.5);
+assert.equal(fit.clearHeight,2.08);assert.equal(fit.width,1.2);assert.equal(sp.height,1.08675);assert.equal(sp.scale,.7245);assert.ok(Math.abs(sp.height/.945-1.15)<1e-9);assert.ok(sp.height/fit.clearHeight<.53);
 assert.ok(h.doorFits(sp));assert.ok(h.doorFits(sp,.075));assert.ok(h.doorFits(sp,.13));assert.ok(!h.doorFits(sp,.25));
 assert.ok(h.doorFits({halfWidth:.27,headRadius:.14,walkHeight:1.90},.16));
 assert.ok(fit.clearHeight-1.90>=.17,'adult headroom at arch center');
 assert.match(html,/const FOLLOW_CLASSIC=Object.freeze\({boom:3.25,focus:1.02/);
 assert.match(html,/const FOLLOW_CLOSE=Object.freeze\({boom:2\.04,focus:\.76/);
-assert.match(html,/visualHeight\(walker\)\+\.84/);
+assert.match(html,/visualHeight\(walker\)\+\.966/);
 assert.ok(!h.doorFits({halfWidth:.23,headRadius:.14,walkHeight:2.09}));
 assert.ok(!h.doorFits({halfWidth:.61,headRadius:.14,walkHeight:1.35}));
 const frameBytes=()=>Buffer.from(h.frameMesh().buffer);

@@ -25,7 +25,7 @@ one("scene=null;sceneBadge.textContent=names[0];refresh();","scene=null;nativeHo
 one('   let radius=3.9;', '   const release=conn.active()?0:nativeHouse.cameraRelease(walker);\n   const boom=3.25;let radius=boom;')
 one('for(let d=.45;d<=3.9;d+=.23){','for(let d=.45;release<1&&d<=boom;d+=.23){')
 one('   eye={x:walker.x+b.back[0]*radius','   radius+=(boom-radius)*release;\n   eye={x:walker.x+b.back[0]*radius')
-one("else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+1.25,z:walker.z};","else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+.84,z:walker.z};")
+one("else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+1.25,z:walker.z};","else if(cameraMode==='fps')eye={x:walker.x,y:visualHeight(walker)+.966,z:walker.z};")
 one("if(cameraMode==='map'||!dt)return;const has=","if(cameraMode==='map'||!dt)return;const has=")
 one("(fastMode||has('shift')?4.4:2.6);if(!x&&!z&&!(up&&cameraMode==='fly')){","(fastMode||has('shift')?4.4:2.6);if(x||z)nativeHouse.stopAssist();const houseAssist=(cameraMode==='third'&&!conn.active())?nativeHouse.assistStep(walker,dt):null;if(!x&&!z&&!houseAssist&&!(up&&cameraMode==='fly')){")
 one("}const m=cameraMotion(x,z,yaw,dt,speed);if(cameraMode==='fly')","}const m=houseAssist||cameraMotion(x,z,yaw,dt,speed);if(cameraMode==='fly')")
@@ -48,7 +48,7 @@ one("uniform float linkSkin;uniform vec4 linkRoot;", "uniform float linkSkin;uni
 one("p=actorYaw((a*vec4(p,1.)).xyz)+linkRoot.xyz;", "p=actorYaw((a*vec4(p,1.)).xyz*linkWorldScale)+linkRoot.xyz;")
 one("const linkSkinLoc=gl.getUniformLocation(p,'linkSkin'),", "const linkScaleLoc=gl.getUniformLocation(p,'linkWorldScale'),linkSkinLoc=gl.getUniformLocation(p,'linkSkin'),")
 one("gl.uniform1f(linkSkinLoc,1);gl.uniform4f(linkRootLoc,walker.x,visualHeight(walker)+.014+Math.min(.19,-low),walker.z,linkYaw);", "gl.uniform1f(linkSkinLoc,1);gl.uniform1f(linkScaleLoc,LINK_PROFILE.scale);gl.uniform4f(linkRootLoc,walker.x,visualHeight(walker)+LINK_PROFILE.scale*(.014+Math.min(.19,-low)),walker.z,linkYaw);")
-one("1.50 m (4 ft 11 in) to the cap tip. A scale choice, not an official height.", "0.945 m to the cap tip in this game, a scene scale choice rather than canon. The cottage door clears 2.08 m at the arch peak.")
+one("1.50 m (4 ft 11 in) to the cap tip. A scale choice, not an official height.", "1.087 m to the cap tip in this game, a scene scale choice rather than canon. The cottage door clears 2.08 m at the arch peak.")
 one("player:{x:walker.x,y:walker.y,z:walker.z},assistComplete", "player:{x:walker.x,y:walker.y,z:walker.z},door:nativeHouse.measure(),assistComplete")
 one("else if(kind>28.5){gl_FragColor=vec4(texture2D(connSampler,(world.xz-connRect.xy)/connRect.zw).rgb,1.);return;}", "else if(kind>28.5){vec3 original=texture2D(connSampler,(world.xz-connRect.xy)/connRect.zw).rgb;gl_FragColor=vec4(original,1.);return;}")
 one("const escapeBtn=document.createElement('button');", '''const pixBtn=document.createElement('button'), outlineBtn=document.createElement('button');pixBtn.id='cottage-pixel';outlineBtn.id='cottage-outline';pixBtn.hidden=outlineBtn.hidden=true;
@@ -120,5 +120,7 @@ from overworld.castle_rooms_patch import apply as castle_rooms
 s=castle_rooms(s,out)
 from overworld.world_entry_patch import apply as world_entry
 s=world_entry(s,site)
+from overworld.link_yard_fence_patch import install as link_yard_fence
+s=link_yard_fence(s)
 out.write_text(s)
 print('Patched',out)

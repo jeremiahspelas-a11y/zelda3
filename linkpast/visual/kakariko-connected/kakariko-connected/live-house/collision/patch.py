@@ -5,6 +5,7 @@ import re
 from scipy.optimize import linear_sum_assignment
 
 from .compile import compile_collision
+from .hedge_tips import build_hedge_tip_plan, fit_hedge_tips
 
 
 def register_collision(s, out):
@@ -17,7 +18,10 @@ def register_collision(s, out):
         nonlocal s
         assert s.count(a)==1, (a[:125],s.count(a))
         s=s.replace(a,b,1)
-    data = json.JSONDecoder().raw_decode(s.split('const data=',1)[1])[0]
+    start=s.index('const data=')+len('const data=')
+    data, length = json.JSONDecoder().raw_decode(s[start:])
+    fit_hedge_tips(data['parts'],build_hedge_tip_plan(root,roms[0]))
+    s=s[:start]+json.dumps(data,separators=(',',':'),ensure_ascii=False)+s[start+length:]
     parts = data['parts']
     old = [i for i,p in enumerate(parts) if re.fullmatch(r'cuttable bush \d+', p[0]) and p[2]]
     centers = []

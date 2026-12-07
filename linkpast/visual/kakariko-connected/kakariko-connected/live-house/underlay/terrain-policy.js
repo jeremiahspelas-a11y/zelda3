@@ -4,6 +4,7 @@ function terrainUnderlayPolicy(meta) {
  const authored = new Set([
   ...meta.legacy, 19, // Sanctuary elevation and the released village modules.
   ...(meta.cave?.mouths ?? []).map(m=>m.screen),
+  ...(meta.waterfall?.screens ?? []),
   ...(meta.terrace?.screens ?? []), ...(meta.masonry?.screens ?? []),
   ...(meta.bridge?.screens ?? []),
   meta.eastExpansion?.bridge.screen, meta.eastExpansion?.mounds.screen,

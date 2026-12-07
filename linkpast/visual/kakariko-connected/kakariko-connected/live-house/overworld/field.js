@@ -16,6 +16,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const moatFenceCells=new Set(meta.moatFence?.cells??[]);
  const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
  const castleFeet=vestibuleData?.footprint?meta.castleFootprints:null;
+ const waterDrop=typeof makeZoraDrop==='function'?makeZoraDrop(meta.waterfall,X,Z):null;
  const sourceLower=meta.masonry?.lower;
  const castleLower=castleFeet?.plinths&&sourceLower?{...sourceLower,pillars:castleFeet.plinths.map(p=>p.axis),fittedPlinths:castleFeet.plinths}:sourceLower;
  const castleFront=typeof makeCastleFront==='function'?makeCastleFront(castleLower):null;
@@ -27,7 +28,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const cell=(i,j)=>i<0||j<0||i>=N||j>=N?255:bytes[j*N+i];
  const feature=(i,j)=>i<0||j<0||i>=N||j>=N?0:bytes[P*5+j*N+i];
  const deckAt=(i,j)=>feature(i,j)===8||ramparts?.isPaving?.(i,j)===true;
- const waterAt=(i,j)=>{const level=bytes[P*4+j*N+i];return level?level*.02-1:null;};
+ const waterAt=(i,j)=>{const fit=waterDrop?.override(i,j);if(fit!=null)return fit;const level=bytes[P*4+j*N+i];return level?level*.02-1:null;};
  const at=(x,z)=>cell(...grid(x,z));
  const idAt=(x,z)=>x<X||z<Z||x>=X+256||z>=Z+256?-1:Math.floor((z-Z)/32)*8+Math.floor((x-X)/32);
  const legacy=(x,z)=>old.has(idAt(x,z));
@@ -235,9 +236,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  }
  const castleExteriorBase=(i,j)=>vestibule?.owns(X+(i+.5)*.5,Z+(j+.5)*.5)?vestibule.roof:null;
  function mesh(s,put,detail=put,plateOnly=false){
+  waterDrop?.render(s.id,detail);
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
-   if(eastPocket?.owns(i,j)||vestCell(i,j))continue;
+   if(waterDrop?.replaceCell(i,j,put)||eastPocket?.owns(i,j)||vestCell(i,j))continue;
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;

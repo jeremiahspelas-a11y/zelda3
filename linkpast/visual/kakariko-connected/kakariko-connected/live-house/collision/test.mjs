@@ -53,7 +53,24 @@ for(const i of audit.owners){
  removed.add(i);if(w.hit(x,z,y))other.push([x,z,w.hit(x,z,y)]);
  removed.delete(i);
 }
-assert.equal(other.length,10,'track existing hedge overlaps for a separate pass');
+const fixedTips=[[20,-24,-10],[21,-15,-9],[11,16,-4]];
+for(const [number,x,z] of fixedTips){
+ const hedge=partData.find(p=>p[0]==='hedge continuous '+number);
+ assert(Math.min(...hedge[1].map(p=>p[2]))===z,'visual end moves to native hedge cap');
+ for(const b of [z-1.5,z-.5]){
+  const i=audit.owners.find(i=>partData[i][6][0]===x+.5&&partData[i][6][2]===b);
+  const y=w.height(x+.5,b);
+  assert(i!==undefined&&w.hit(x+.5,b,y)===partData[i][0],'only source bush occupies the middle opening');
+  const start=w.at(x-.3,b);assert(start);
+  assert.equal(w.step(start,1.6,0).reason,partData[i][0],'the intact bush, not a false hedge, blocks the lane');
+  removed.add(i);assert.equal(w.hit(x+.5,b,y),null,'cutting the actual bush opens the gap');
+  const crossed=w.step(start,1.6,0);
+  assert(!crossed.reason&&Math.abs(crossed.x-x-1.3)<1e-7,'Link walks through after cutting in every registered lane');
+  removed.delete(i);
+ }
+ assert.equal(w.hit(x+.5,z+.45,w.height(x+.5,z+.45)),hedge[0], 'adjoining permanent hedge remains solid');
+}
+assert.equal(other.length,6,'track only the three unverified corner overlaps for a separate pass');
 assert.ok(other.every(p=>p[2].startsWith('hedge continuous')));
 let checked=0;
 for(const i of audit.owners){
@@ -71,4 +88,4 @@ for(const i of audit.owners){
  }
 }
 assert.ok(checked>50,checked);
-console.log('169 matched bush anchors and colliders. Walk/cut/walk confirmed at '+checked+' approach locations; 10 hedge overlaps flagged.');
+console.log('169 matched bush anchors and colliders. Walk/cut/walk confirmed at '+checked+' approach locations; 3 native hedge interruptions repaired and remaining corners flagged.');
