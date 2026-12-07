@@ -146,4 +146,24 @@ for(const [x,z] of frontPlan.pillars){
  assert(front.hitColumn(x,z+.45)&&f.staticSolid(x,z+.45),'exposed curved front of pillar is solid');
  assert(!front.hitColumn(x,z+.63),'column collider follows the exposed curve');
 }
+const gatehouse=[],roof=[],pillars=new Map(frontPlan.pillars.map(([x])=>[x,{min:Infinity,max:-Infinity}]));
+for(const s of f.segments.filter(w=>w.id===27||w.id===28)){
+ drawCastleMasonry(s,m,f,(q,n,c,k)=>{
+   const cx=q.reduce((a,v)=>a+v[0],0)/4,cz=q.reduce((a,v)=>a+v[2],0)/4;
+   if(k===48)gatehouse.push(...q);
+   if(k===46&&n[1]===1&&Math.abs(cx-96)<.03&&cz<-14.75&&cz>-15.85&&c[0]>.85)
+    roof.push(...q);
+   for(const [x,z] of frontPlan.pillars)if(Math.abs(cx-x)<.75&&Math.abs(cz-z)<.5){
+    assert(k===46&&c[0]>c[1]&&c[1]>c[2],'full-height columns have only limestone; no green marks');
+    const p=pillars.get(x);for(const v of q){p.min=Math.min(p.min,v[1]);p.max=Math.max(p.max,v[1]);}
+   }
+ });
+}
+assert(gatehouse.length>220,'portcullis bars, teeth, guides and ties were emitted');
+const centerBars=gatehouse.filter(([x])=>Math.abs(x-96)<1.35),level=f.height(96,-15.3);
+assert(Math.max(...centerBars.map(p=>p[2]))-Math.min(...centerBars.map(p=>p[2]))<.12,'grille occupies one plane in the middle of the gatehouse');
+assert(centerBars.every(p=>p[2]<-15.2&&p[2]>-15.5&&p[1]-level>=1.78),'raised grille clears Link and does not block entry');
+assert(roof.length>0&&Math.max(...roof.map(p=>p[1]))>level+2.45,'light cap projects over the full-depth gatehouse');
+assert([...pillars.values()].every(r=>r.max-r.min>=2.53),'all four pillars rise from the foot to their cap');
+assert(f.castleFrontEntrance(96,-15.30),'existing Castle Central entry remains available under raised grille');
 console.log({nativeMasonryCaps:caps,frontAndLowerDoorFaces:faces,centerlineSpanningComponents:seams,outerRampartEdges:ramp.rimEdgeCount,roundedRailCapPieces:railCaps,pavingFaces,centralCarvedCells:carved,landingAt:landing.z,gateStopsAt:q.z});

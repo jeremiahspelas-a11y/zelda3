@@ -29,26 +29,24 @@ function drawCastleMasonry(s,plan,field,put){
    box(a-.037,y+spring-.13,z-.48,.62,.13,.80,trim);
   }
  }
- // Paired round stone corbels at the green emblems, found in the registered sprite.
+ // Original symmetrical axes remain registered. The user requested
+ // full-height stone supports here, so no inset green panels or emblems.
  for(const [x,z] of plan.lower?.pillars??plan.corbels){
   if(field.idAt(x,z)!==s.id)continue;
-  const y=field.height(x,z)??0;
-  const rings=[[0,.67],[.19,.74],[.23,.74],[.32,.64],[.40,.61],[1.12,.59],[1.21,.65],
-   [1.34,.73],[1.43,.79],[1.78,.78],[1.95,.73],[2.08,.65],[2.16,.58],[2.26,.49],[2.34,.43]];
-  const at=(k,[h,r])=>[x+r*Math.cos(k),y+h,z+Math.min(.56,r*.72)*Math.sin(k)];
+  const y=field.height(x,z)??0, inner=Math.abs(x-plan.lower.x)<6;
+  const h=inner?2.94:2.57;
+  const rings=[[0,.69],[.08,.74],[.24,.74],[.29,.69],[.38,.62],[.47,.59],
+   [h-.58,.565],[h-.44,.59],[h-.37,.64],[h-.29,.72],[h-.16,.74],[h-.08,.74],[h,.675]];
+  const at=(k,[v,r])=>[x+r*Math.cos(k),y+v,z+Math.min(.53,r*.72)*Math.sin(k)];
   for(let i=0;i<rings.length-1;i++)for(let k=0;k<20;k++){
    const a=k*Math.PI/10,b=(k+1)*Math.PI/10,mid=(a+b)*.5;
-   const inset=i===4&&k>=1&&k<=8&&k%3!==0&&Math.sin(mid)>.57;
-   const c=inset?[.30,.43,.24]:i===0||i===2||i===8||i===11?trim:i===3?shadow.map(v=>v*1.47):stone;
-   put([at(a,rings[i]),at(a,rings[i+1]),at(b,rings[i+1]),at(b,rings[i])],[Math.cos(mid),0,Math.sin(mid)],c,inset?5:46);
+   const c=i===0||i===2||i>=8?trim:i===3?stone.map(v=>v*.92):stone;
+   put([at(a,rings[i]),at(a,rings[i+1]),at(b,rings[i+1]),at(b,rings[i])],[Math.cos(mid),0,Math.sin(mid)],c,46);
   }
-  const accent=[.35,.51,.28];
-  for(let j=0;j<12;j++){
-   const a=j*Math.PI/6,b=(j+1)*Math.PI/6,v=.14,u=.072;
-   const mark=t=>[x+v*Math.cos(t),y+2.17+.16*Math.sin(t),z+.305];
-   const edge=t=>[x+u*Math.cos(t),y+2.17+.086*Math.sin(t),z+.377];
-   put([mark(a),mark(b),edge(b),edge(a)],[0,0,1],accent,46);
-   put([[x,y+2.17,z+.389],edge(a),edge(b),edge(b)],[0,0,1],[.25,.39,.20],5);
+  const cap=[x,y+h,z];
+  for(let k=0;k<20;k++){
+   const a=at((k+1)*Math.PI/10,rings.at(-1)),b=at(k*Math.PI/10,rings.at(-1));
+   put([cap,a,b,b],[0,1,0],trim,46);
   }
  }
  if(s.id===35){
@@ -73,45 +71,67 @@ function drawCastleMasonry(s,plan,field,put){
    box(u-.085,y+3.19,front+.225,.17,.22,.10,[.34,.51,.26],45);
   }
  }else if(s.id===27&&plan.lower.bounds){
-  const front=makeCastleFront(plan.lower),{x,foot,landing,back,bounds:[L,R],treads,rise}=plan.lower;
+  const {x,foot,landing,back,bounds:[L,R],treads,rise}=plan.lower;
   const base=field.height(x,foot+.015)??0, mat=rise*treads, y=base+mat;
   const run=(foot-landing)/treads;
   for(let i=0;i<treads;i++){
    const a=foot-(i+1)*run;
    box(L,base-.05,a,R-L,.05+rise*(i+1),run,stone,46);
   }
-  // Upper inset floor, with an actual opening in front of it rather than a
-  // tinted panel; the back is only the unbuilt exterior threshold, not a room.
   box(L,base-.025,back,R-L,mat+.025,landing-back,[33/255,107/255,123/255],47);
-  const mouth=plan.lower.cut+.025, radius=(R-L)/2, spring=1.16;
-  const crown=a=>spring+.37*Math.sin(a);
+  // Keep the existing open three-unit travel lane. Deep cheeks and a real
+  // barrel vault conceal raw masonry cuts on both sides, not the doorway.
+  const mouth=plan.lower.cut+.36,radius=(R-L)/2,spring=1.67,arcRise=.50;
+  const rear=back+.014, port=(mouth+rear)*.5, T=y+spring+arcRise+.20;
+  const capstone=[.90,.85,.72],jamb=[.74,.68,.57],wall=[.54,.48,.39];
+  const crown=a=>spring+arcRise*Math.sin(a);
   for(const k of [-1,1]){
-   const a=k<0?L-.77:R;
-   box(a,base-.025,mouth-.38,.77,y+spring-base+.025,Math.max(.46,landing-mouth+.38),stone);
-   box(a-.022,base-.027,landing+.032,.814,.20,.94,trim);
-   box(a,base+.19,landing+.03,.77,.21,.92,stone);
-   box(a-.021,base+.39,landing+.022,.812,.12,.95,trim);
-   // Deep, shadowed side walls are visible through the recess.
-   box(k<0?L-.014:R,y,back,.014,spring+.39,mouth-back,shadow);
+   const edge=k<0?L:R,a=edge-(k<0?.90:0);
+   box(a,base-.025,rear,.90,y+spring-base+.025,mouth-rear+.035,jamb,46);
+   box(a-.025,base-.027,landing+.035,.95,.22,.93,capstone,46);
+   box(a,base+.19,landing+.035,.90,.20,.90,jamb,46);
+   box(a-.022,base+.39,landing+.025,.944,.12,.94,trim,46);
+   // Stone lining and matching narrow cut channels for the overhead iron.
+   const z=port-.063;
+   for(const [f,b] of [[rear,z],[z+.126,mouth+.015]])
+    box(k<0?L-.018:R,y,f,.018,spring,b-f,wall,46);
+   box(k<0?L-.055:R,y+1.28,z,.05,spring-.96,.126,[.26,.24,.21],46);
+   box(k<0?L-.022:R,y+1.53,z+.018,.022,.55,.024,[.26,.28,.28],48);
   }
   const frame=(a,r,h,Z)=>[x+Math.cos(a)*r,y+crown(a)+h,Z];
-  const rear=back+.013,T=y+spring+.53;
-  // Keep the support above the lintel closed without closing the arch below.
-  for(let j=0;j<18;j++){
-   const a=j*Math.PI/18,b=(j+1)*Math.PI/18;
-   const outer=a=>frame(a,radius+.17,.14,mouth),inner=a=>frame(a,radius,0,mouth);
-   put([inner(a),outer(a),outer(b),inner(b)],[0,0,1],trim.map(c=>c*(j%3===2?.94:1)),46);
-   put([frame(a,radius,0,rear),inner(a),inner(b),frame(b,radius,0,rear)],[0,-1,0],shadow,46);
+  for(let j=0;j<20;j++){
+   const a=j*Math.PI/20,b=(j+1)*Math.PI/20;
+   const outer=a=>frame(a,radius+.21,.145,mouth+.035),inner=a=>frame(a,radius,0,mouth+.035);
+   put([inner(a),outer(a),outer(b),inner(b)],[0,0,1],capstone.map(c=>c*(j%3===2?.93:1)),46);
+   const mid=(a+b)*.5,n=[-Math.cos(mid)*.35,-Math.sin(mid),0],len=Math.hypot(...n);
+   for(const [A,B,c] of [[mouth+.035,port,[.52,.47,.39]],[port,rear,[.41,.37,.31]]]) {
+    put([frame(a,radius,0,B),frame(a,radius,0,A),frame(b,radius,0,A),frame(b,radius,0,B)],
+        n.map(v=>v/len),c,46);
+   }
    const tip=o=>[o[0],T,o[2]],A=outer(a),B=outer(b);
-   put([A,tip(A),tip(B),B],[0,0,1],stone,45);
+   put([A,tip(A),tip(B),B],[0,0,1],jamb,45);
   }
-  box(L-.17,T-.025,back-.005,R-L+.34,.17,mouth-back+.025,trim);
-  box(L,y-.005,rear,R-L,spring+.34,.022,[.11,.087,.065],45);
-  // Compact carved crest above the architectural opening, not a solid door.
-  for(const k of [-1,1]){
-   put([[x,y+1.62,mouth+.016],[x+k*.29,y+1.78,mouth+.016],[x+k*.50,y+1.7,mouth+.016],[x+k*.24,y+1.57,mouth+.016]],
-       [0,0,1],[.30,.43,.25],46);
+  // Pale coping carries over the arch and ties its crown into the flanking
+  // stonework. Separate mouldings are architectural, not a door panel.
+  box(L-.92,T-.025,rear-.030,R-L+1.84,.17,mouth-rear+.13,capstone,46);
+  box(L-1.03,T+.107,rear-.055,R-L+2.06,.087,mouth-rear+.22,[.94,.90,.80],46);
+  box(x-.14,y+spring+arcRise+.08,mouth+.042,.28,.16,.062,jamb,46);
+  // Portcullis halfway back: raised teeth and visible ties; all of the
+  // central lane stays physically clear beneath it.
+  const gate=[.26,.29,.30],cross=[.30,.33,.34],bottom=1.79;
+  for(let i=0;i<=12;i++){
+   const u=L+.11+i*(R-L-.22)/12;
+   const upper=spring+arcRise*Math.sqrt(Math.max(0,1-((u-x)/radius)**2))-.027;
+   box(u-.023,y+bottom+.082,port-.042,.046,Math.max(.025,upper-bottom-.082),.084,gate,48);
+   for(const k of [-1,1]){
+    const z=port+k*.044,A=[u-.030,y+bottom+.094,z],B=[u+.03,y+bottom+.094,z],C=[u,y+bottom,z];
+    put(k>0?[A,C,B,B]:[A,B,C,C],[0,0,k],gate,48);
+   }
   }
+  for(const h of [bottom+.112,bottom+.184])
+   box(L+.09,y+h,port-.052,R-L-.18,.032,.104,cross,48);
+  // The dark depth remains an exterior portal: A still loads native room 97.
+  box(L,y-.005,rear,R-L,spring+.45,.023,[.11,.087,.065],45);
  }
 }
 

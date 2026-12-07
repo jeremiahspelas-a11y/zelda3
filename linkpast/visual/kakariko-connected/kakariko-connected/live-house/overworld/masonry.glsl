@@ -34,3 +34,9 @@ else if(kind>46.5&&kind<47.5){
   t=mix(.72,.89+.12*tileTone+.11*filteredNoise(u*28.),joints);
   col*=mix(vec3(.87,.95,1.04),vec3(1.04,1.02,.93),noise(u*.69));
 }
+else if(kind>47.5&&kind<48.5){
+  // Dark worn iron, distinct from the stone courses and cobalt paving.
+  float mill=filteredNoise(world.xz*38.+vec2(world.y*3.,world.y*21.));
+  t=.84+.19*mill;
+  col=mix(col,col*vec3(1.08,1.04,.98),.35*noise(world.xz*5.3));
+}
