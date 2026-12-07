@@ -130,5 +130,14 @@ from overworld.world_buildings_patch import apply as world_buildings
 s=world_buildings(s)
 from overworld.ornament_patch import apply as registered_ornaments
 s=registered_ornaments(s)
+from overworld.cottage_shell_patch import apply as cottage_shells
+s=cottage_shells(s)
+from prop_interaction_patch import apply as prop_interaction, apply_actor as native_carry_tracks
+s=prop_interaction(s)
+actor=out.parent/'young/actor.js'
+actor.write_text(native_carry_tracks(actor.read_text()))
+from rom_drop_patch import apply as rom_drops
+rom,=here.parent.parent.glob('.rom-verify.*/input/Zelda_Extracted_From_Upload.sfc')
+s=rom_drops(s,rom)
 out.write_text(s)
 print('Patched',out)

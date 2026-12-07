@@ -1,0 +1,62 @@
+[
+  {
+    "id": "lumberjack",
+    "screen": 2,
+    "entry": 107,
+    "room": 287,
+    "doorTile": [
+      21,
+      14
+    ],
+    "spawn": [
+      120,
+      472
+    ],
+    "orientation": "south"
+  },
+  {
+    "id": "coven",
+    "screen": 22,
+    "entry": 76,
+    "room": 265,
+    "doorTile": [
+      12,
+      20
+    ],
+    "spawn": [
+      120,
+      472
+    ],
+    "orientation": "south"
+  },
+  {
+    "id": "link-home",
+    "screen": 44,
+    "entry": 1,
+    "room": 260,
+    "doorTile": [
+      11,
+      15
+    ],
+    "spawn": [
+      376,
+      472
+    ],
+    "orientation": "south"
+  },
+  {
+    "id": "lake-cottage",
+    "screen": 53,
+    "entry": 101,
+    "room": 290,
+    "doorTile": [
+      5,
+      12
+    ],
+    "spawn": [
+      120,
+      472
+    ],
+    "orientation": "south"
+  }
+]

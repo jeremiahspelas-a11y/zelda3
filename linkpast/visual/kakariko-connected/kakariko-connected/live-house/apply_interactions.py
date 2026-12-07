@@ -1,0 +1,25 @@
+"""Apply only this release's append-only transforms to a recovered private Site checkout."""
+import argparse
+from pathlib import Path
+from overworld.cottage_shell_patch import apply as apply_cottages
+from overworld.cottage_rom import extract as check_cottages
+from prop_interaction_patch import apply as apply_props,apply_actor
+from rom_drop_patch import apply as apply_drops
+import json
+
+def apply(site,rom):
+    top=Path(__file__).resolve().parent
+    assert check_cottages(rom)==json.loads((top/'overworld/cottage-rom.json').read_text())
+    html=site/'index.html'
+    actor=site/'young/actor.js'
+    after=apply_drops(apply_props(apply_cottages(html.read_text())),rom)
+    new_actor=apply_actor(actor.read_text())
+    if after!=html.read_text():html.write_text(after)
+    if new_actor!=actor.read_text():actor.write_text(new_actor)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('site',type=Path)
+    p.add_argument('rom',type=Path)
+    a=p.parse_args()
+    apply(a.site,a.rom)
