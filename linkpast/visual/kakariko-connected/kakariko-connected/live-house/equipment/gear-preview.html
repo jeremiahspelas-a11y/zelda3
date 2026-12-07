@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uncle’s sword and shield</title>
+<style>
+html,body{margin:0;background:#202824;color:#f6ebd7;font:16px system-ui;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+header{position:fixed;z-index:2;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));pointer-events:none}
+h1{font-size:1.1em;margin:0 0 4px}p{margin:0}
+nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{min-height:48px;padding:.6em 1.1em;color:inherit;background:#344539;border:1px solid #98aa98;border-radius:12px;font:inherit}
+</style>
+<script type="importmap">{"imports":{"three":"../young/vendor/three.module.min.js"}}</script>
+<header><h1>Uncle’s sword and shield</h1><p role="status" id="hint">Loading the 3D models…</p></header>
+<nav><button id="front" disabled>Front</button><button id="rear" disabled>Shield straps</button></nav>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from '../young/vendor/GLTFLoader.js';
+const hint=document.getElementById('hint');
+try{
+ const renderer=new T.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setClearColor(0x202824);
+ document.body.append(renderer.domElement);
+ const cvs=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,15),group=new T.Group();
+ scene.add(group,new T.HemisphereLight(0xffede2,0x99bddb,2.5));
+ for(const [c,i,p] of [[0xffebd5,4,[2,3,4]],[0xb7d1ff,2.4,[-2,2,-3]]]){
+  const l=new T.DirectionalLight(c,i);l.position.set(...p);scene.add(l);
+ }
+ const loader=new GLTFLoader(),[shield,sword]=await Promise.all(['uncle-shield.glb','uncle-sword.glb'].map(p=>loader.loadAsync(p)));
+ group.add(shield.scene,sword.scene);shield.scene.position.x=-.285;sword.scene.position.x=.31;sword.scene.position.y=-.14;
+ let yaw=.10,pitch=.08;
+ function render(){
+  const aspect=innerWidth/innerHeight,r=aspect<1?Math.min(5.3,2.45/aspect):2.55;
+  camera.position.set(r*Math.sin(yaw)*Math.cos(pitch),.025+r*Math.sin(pitch),r*Math.cos(yaw)*Math.cos(pitch));
+  camera.lookAt(0,.025,0);camera.aspect=aspect;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight,false);renderer.render(scene,camera);
+ }
+ let drag;
+ cvs.onpointerdown=e=>{drag=[e.clientX,e.clientY];cvs.setPointerCapture(e.pointerId)};
+ cvs.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.009;pitch=Math.max(-1.1,Math.min(1.1,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];render()};
+ cvs.onpointerup=cvs.onpointercancel=cvs.onlostpointercapture=()=>{drag=null};
+ for(const [id,y,p] of [['front',.10,.08],['rear',2.94,.12]]){
+  const b=document.getElementById(id);b.disabled=false;b.onclick=()=>{yaw=y;pitch=p;render()};
+ }
+ addEventListener('resize',render);render();
+ hint.textContent='Drag to rotate. Separate props, not yet attached to the character.';
+ document.documentElement.dataset.ready='true';
+}catch(error){hint.textContent='The 3D models couldn’t open in this browser.';console.error(error)}
+</script>
