@@ -14,6 +14,7 @@ from overworld.yard_geometry_only_patch import apply as yard_geometry_only
 from overworld.link_hill_contact_patch import apply as hill_contact
 from overworld.ledge_rocks_patch import apply as fit_ledge_rocks
 from overworld.layered_cliffs_patch import apply as layered_cliffs
+from overworld.yard_strata_patch import apply as yard_strata
 from overworld.recessed_mounds_patch import apply as recessed_mounds
 from overworld.rounded_cliffs_patch import apply as round_cliffs
 from overworld.nearby_mesas_patch import apply as nearby_mesas
@@ -30,6 +31,7 @@ def apply(site,rom):
     actor=site/'young/actor.js'
     after=apply_culling(apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom)))
     after=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(round_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(move_sword(polish_motion(apply_shore(after,site/'world'))))))))))))))
+    after=yard_strata(after)
     new_actor=move_sword_actor(polish_actor(apply_sword_actor(apply_actor(actor.read_text()))))
     if after!=html.read_text():html.write_text(after)
     if new_actor!=actor.read_text():actor.write_text(new_actor)
