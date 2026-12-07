@@ -35,5 +35,5 @@ for(const room of shells.limits){
  assert(door>back);
  console.log(room.model.id,room.binding,origin);
 }
-assert(src.includes('if(shell){drawCottageRoom(gl,attr,restore,shell);'));
+assert(src.includes('drawCottageRoom(gl,attr,restore,shell);return true;'));
 console.log('Fourth-wall cutaways, four native door IDs and exact physical round trips passed.');
