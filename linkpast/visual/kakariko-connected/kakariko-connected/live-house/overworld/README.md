@@ -45,3 +45,7 @@ below the reconstructed stone toe. Adjacent water that is part of the same
 pool stays level. Other waterfalls still need individual traces; the ROM
 marks topology, not absolute 3D height. The existing round stake kit now
 builds the ten matched posts and visible rail beside Link’s House.
+
+**Aerial review:** The main game has **Fly**, with a separate camera, rise/lower
+controls, and full Light World bounds. It streams around the camera rather
+than around Link. **Back to Link** restores the walking view without teleporting.

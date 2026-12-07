@@ -122,5 +122,7 @@ from overworld.world_entry_patch import apply as world_entry
 s=world_entry(s,site)
 from overworld.link_yard_fence_patch import install as link_yard_fence
 s=link_yard_fence(s)
+from play.flight_patch import apply as whole_world_flight
+s=whole_world_flight(s)
 out.write_text(s)
 print('Patched',out)
