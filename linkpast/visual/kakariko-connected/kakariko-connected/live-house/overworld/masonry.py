@@ -176,7 +176,22 @@ def compile_castle_ramparts(art,tiles,material,atlas,terrace,bridge):
     assert len(supports)>600 and len(rim_edges)>300
     screens=sorted({(j//64)*8+i//64 for i,j in supports})
     assert screens==terrace['screens']
+    # Two transverse traces on each matching exterior wall. The 2D
+    # projection includes its own heavy wall shoulder, so use the measured
+    # base:crown proportion (8:12), not its full sprite width, on our existing
+    # quarter-unit guide. The crown's extra width projects out over the wall.
+    traces=[]
+    for y in (v+328,v+520):
+        for side in (-1,1):
+            x=u+192
+            xs=[x+n if side<0 else 2*(u+512)-1-x-n for n in range(27)]
+            col=[tuple(art[y,k]) for k in xs]
+            assert col[:8]==[(57,49,41),(165,156,123)]+[(123,115,90)]*6
+            assert col[15:]==[(231,214,198)]+[(255,255,247)]*10+[(231,214,198)]
+            traces.append([int(xs[0]),int(y),side])
+    profile=dict(basePixels=8,crownPixels=12,traces=traces,footWidth=.25,crownWidth=.375)
     return dict(owner=terrace['owner'],screens=screens,capHeight=bridge['capHeight'],
+                 edgeFaces=rim_edges,profile=profile,
                 supports=sorted(j*512+i for i,j in supports),
                 pinholes=sorted(j*512+i for i,j in pinholes),
                 rails=sorted(z*1024+x for x,z in rim),

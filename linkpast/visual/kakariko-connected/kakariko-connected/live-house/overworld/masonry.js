@@ -1,6 +1,7 @@
 // Exterior fitting only. The registered front grille is a native solid edge.
 function drawCastleMasonry(s,plan,field,put){
  const stone=[.68,.61,.47],trim=[.87,.78,.60],shadow=[.34,.31,.24];
+ if(field.castleLower)plan={...plan,lower:field.castleLower};
  // Put the frontispiece once, in the western render cell along the centerline.
  // Its faces are owned by the same native Castle region on both sides of x=96.
  if(![27,28,35].includes(s.id))return;
@@ -17,6 +18,11 @@ function drawCastleMasonry(s,plan,field,put){
  for(const [x,z] of plan.lower?.pillars??plan.corbels){
   if(field.idAt(x,z)!==s.id)continue;
   const y=field.height(x,z)??0, inner=Math.abs(x-plan.lower.x)<6;
+  const plinth=plan.lower.fittedPlinths?.find(p=>p.axis[0]===x);
+  if(plinth){const [,front]=plinth.front,w=plinth.width;
+   box(x-w/2,y-.04,front-1.0,w,.20,1.0,stone,46);
+   box(x-w/2+.035,y+.154,front-.96,w-.07,.075,.924,trim,46);
+  }
   const h=inner?2.94:2.57;
   const rings=[[0,.69],[.08,.74],[.24,.74],[.29,.69],[.38,.62],[.47,.59],
    [h-.58,.565],[h-.44,.59],[h-.37,.64],[h-.29,.72],[h-.16,.74],[h-.08,.74],[h,.675]];
@@ -190,7 +196,19 @@ function makeCastleRamparts(plan,height){
   if(!screens.has(s))screens.set(s,[]);
   screens.get(s).push([i,j]);
  }
- const top=height+plan.capHeight;
+ // The old storage (microcell coverage) still drives all collision. Only
+ // the certified outer normals influence the sculpted crown toward open air.
+ const edges=new Map(), P=(i,j)=>j*1025+i;
+ const measured=plan.profile&&plan.edgeFaces;
+ if(measured)for(const [i,j,a,b] of plan.edgeFaces){
+  const x=2*i+(a>0?2:0),z=2*j+(b>0?2:0);
+  for(let k=0;k<=2;k++){
+   const key=P(x+(b?k:0),z+(a?k:0)),v=edges.get(key)??[0,0];
+   edges.set(key,[Math.max(-1,Math.min(1,v[0]+a)),Math.max(-1,Math.min(1,v[1]+b))]);
+  }
+ }
+ const top=height+plan.capHeight,inner=.036;
+ const crown=measured?plan.profile.crownWidth-plan.profile.footWidth+inner:0;
  const isSupport=(i,j)=>i>=0&&i<512&&j>=0&&j<512&&supports.has(j*512+i);
  const isRailCell=(i,j)=>i>=0&&i<512&&j>=0&&j<512&&railCells.has(j*512+i);
  const isPaving=(i,j)=>isSupport(i,j)||(i>=0&&i<512&&j>=0&&j<512&&pinholes.has(j*512+i));
@@ -208,25 +226,30 @@ function makeCastleRamparts(plan,height){
  const topAt=(x,z,i,j)=>isPaving(i,j)?(hitRail(x,z)?top:height):null;
  // One consistent bevel at every grid corner, including render buffers.
  // Shrink only the exposed outline (not each block), leaving no cap cracks.
- function point(i,j,h,inset){
+ function point(i,j,h,inset,flange=0){
   const nw=+railAt(i-1,j-1),ne=+railAt(i,j-1),sw=+railAt(i-1,j),se=+railAt(i,j);
   const dx=Math.sign(ne+se-nw-sw),dz=Math.sign(sw+se-nw-ne);
-  return [i*.25-32+dx*inset,h,j*.25-128+dz*inset];
+  const [ox,oz]=edges.get(P(i,j))??[0,0];
+  return [i*.25-32+(ox?ox*flange:dx*inset),h,j*.25-128+(oz?oz*flange:dz*inset)];
  }
  function draw(s,put){
   for(const [i,j] of screens.get(s.id)??[]){
    const b=i+1,d=j+1;
    const c=[.79,.73,.62],stone=[.67,.62,.53],round=[.75,.69,.58],m=46;
-   put([point(i,j,top,.036),point(i,d,top,.036),point(b,d,top,.036),point(b,j,top,.036)],[0,1,0],c,m);
+   put([point(i,j,top,inner,crown),point(i,d,top,inner,crown),point(b,d,top,inner,crown),point(b,j,top,inner,crown)],[0,1,0],c,m);
    const edges=[[-1,0,i,j,i,d],[1,0,b,d,b,j],[0,-1,b,j,i,j],[0,1,i,d,b,d]];
    for(const [u,v,X,Z,A,B] of edges){
     if(railAt(i+u,j+v))continue;
-    const rings=[[height,0],[top-.080,0],[top-.027,.011],[top,.036]];
+    const rings=measured?[[height,0,0],[height+.055,0,.031],[height+.086,0,.033],
+      [top-.112,0,.038],[top-.071,.006,.122],[top-.031,.018,crown+.018],[top,inner,crown]]:
+      [[height,0,0],[top-.080,0,0],[top-.027,.011,0],[top,inner,0]];
     for(let k=1;k<rings.length;k++){
-     const [lo,a]=rings[k-1],[hi,b]=rings[k],slant=k===1?0:k===2?.29:.70;
-     const n=Math.hypot(1,slant);
-     put([point(X,Z,lo,a),point(A,B,lo,a),point(A,B,hi,b),point(X,Z,hi,b)],
-         [u/n,slant/n,v/n],k===1?stone:round,m);
+     const [lo,a,c0]=rings[k-1],[hi,b,c1]=rings[k];
+     const q=[point(X,Z,lo,a,c0),point(A,B,lo,a,c0),point(A,B,hi,b,c1),point(X,Z,hi,b,c1)];
+     const g=q[1].map((v,i)=>v-q[0][i]),f=q[3].map((v,i)=>v-q[0][i]);
+     const n=[g[1]*f[2]-g[2]*f[1],g[2]*f[0]-g[0]*f[2],g[0]*f[1]-g[1]*f[0]];
+     const norm=Math.hypot(...n);
+     if(norm>1e-9)put(q,n.map(v=>v/norm),k===1?stone:round,m);
     }
    }
   }

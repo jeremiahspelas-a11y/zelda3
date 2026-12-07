@@ -64,6 +64,13 @@
     const door=w.castleUpper?.doors.find(d=>d.id===id);
     if(door&&w.canStand(door.x,door.z+1.25,.23)&&set(null,{x:door.x,z:door.z+1.25,y:w.castleUpper.y},0))return;
    }
+   if(start==='castle-footprints-ramparts'){
+    for(const [x,z] of [[78.5,.75],[78.5,-.25],[78.5,-4]])
+      if(w.canStand(x,z,.25)&&w.height(x,z)===WIDE_LIGHT.terrace.height&&set(null,{x,z,y:w.height(x,z)},0))return;
+   }
+   if(start==='castle-footprints'){
+    for(const z of [-8,-7,-6])if(w.canStand(96,z,.23)&&set(null,{x:96,z,y:w.height(96,z)},0))return;
+   }
    if(start==='west-terrace'){
     const [x,z]=WIDE_LIGHT.terrace.landings[0].foot;
     for(const front of [z+.50,z])if(w.canStand(x,front,.26)&&w.height(x,front)===WIDE_LIGHT.terrace.height&&set(null,{x,z:front,y:w.height(x,front)},Math.PI))return;

@@ -1,9 +1,9 @@
 // Reconstruction behind the three native raised landings, not transplanted
 // dungeon rooms. A single half-unit layout drives both rendering and collision.
-function makeCastleUpper(terrace){
+function makeCastleUpper(terrace,footprint=null){
  if(!terrace?.landings)return null;
  const y=terrace.height,top=y+2.75,ceiling=y+2.31,rim=.18;
- const doors=terrace.landings.map(d=>{const [x,z]=d.foot;return {id:d.id,x,z:Math.round((z-.75)*2)/2};});
+ const doors=terrace.landings.map(d=>{const [x,z]=d.foot;const [X,Z]=footprint?.upper.find(v=>v.id===d.id)?.front??[x,Math.round((z-.75)*2)/2];return {id:d.id,x:X,z:Z};});
  const regions=[[80.5,111,-32,-30],[80.5,85,-30,-28],[106.5,111,-30,-28],[93.5,98,-30,-25]];
  const occupied=(x,z)=>regions.some(([l,r,n,s])=>x>=l&&x<r&&z>=n&&z<s);
  function blocked(x,z){

@@ -31,6 +31,25 @@ high masonry, capped turrets and a central crest. No geometry is placed
 across either lower gate. The gatehouse entry-hall preview is preserved
 and is not yet connected to the upper gallery by an interior stair.
 
+## Footprint-first review
+`?play=light-world&start=castle-footprints` starts in the courtyard with the
+original registered atlas drawn directly onto the ground of all four Castle
+chunks. The nearest matching textures outside the Castle and the separate
+3D terrain toggle are unchanged. Raw source silhouettes in this view are
+reference marks, not extra props or collision. The companion
+`castle-footprints-ramparts` start shows the wider parapet coping.
+
+Measure the lowest dark stone row along each front plinth (32 px wide), not
+the rounded upper medallion. Its front boundary is row 288, z=-14. The
+front column relief and rectangular plinth now sit on that edge. The three
+upper entrances use the centers of the 48-pixel cobalt openings at the
+base of the doorway graphics, whose contacts are x=83,109,96; the actual
+arch openings are still narrower than their flanking paving mouths.
+The front stair toe, south bridge span, five native timber footings and
+four reconstructed oak root anchors retain their registered locations.
+The rampart coping uses a measured 8:12 base-to-crown ratio and widens
+toward the drop, not the walkway. The native collision source is unchanged.
+
 ## Verified source register
 
 - Castle owner 27 spans exterior render screens **27, 28, 35, 36**. At 16 source

@@ -11,11 +11,13 @@ def apply(s):
     one("let atlasOn=new URLSearchParams(location.search).get('overlay')==='1';const readyAtlases=new Set();",
         """const overlayQuery=new URLSearchParams(location.search).get('overlay');
  const underlayPolicy=terrainUnderlayPolicy(WIDE_LIGHT);
+ let castleRaster=overlayQuery===null&&(new URLSearchParams(location.search).get('start')??'').startsWith('castle-footprints');
  let atlasOn=overlayQuery==='1', autoTerrain=overlayQuery!=='0'&&!atlasOn;
  const readyAtlases=new Set();""")
     one("function changeAtlas(on){atlasOn=on;atlasOff.hidden=!on;dirty=true;}",
         """function changeAtlas(on,automatic=false){atlasOn=on;autoTerrain=automatic;atlasOff.hidden=!on;dirty=true;}
  function cycleTerrain(){
+  if(castleRaster){castleRaster=false;changeAtlas(false);return;}
   if(!wideLight){changeAtlas(!atlasOn);return;}
   if(atlasOn)changeAtlas(false);
   else if(autoTerrain)changeAtlas(true);
@@ -24,7 +26,7 @@ def apply(s):
     one("btn('Sprite underlay','Show or hide the registered sprite underlay',()=>{changeAtlas(!atlasOn);syncExplore(true);});",
         "btn('Terrain: Auto','Cycle terrain: Auto, Sprites, 3D',()=>{cycleTerrain();syncExplore(true);});")
     one("  const tilesLabel=atlasOn?'Sprite underlay: on':'Sprite underlay';",
-        "  const tilesLabel=wideLight?(atlasOn?'Terrain: Sprites':autoTerrain?'Terrain: Auto':'Terrain: 3D'):(atlasOn?'Sprite underlay: on':'Sprite underlay');")
+        "  const tilesLabel=wideLight?(atlasOn?'Terrain: Sprites':castleRaster?'Terrain: Castle Sprites':autoTerrain?'Terrain: Auto':'Terrain: 3D'):(atlasOn?'Sprite underlay: on':'Sprite underlay');")
     one("const on=allowed&&atlasOn;",
         "const on=allowed&&(atlasOn||!!wideLight&&autoTerrain);")
     one("gl.uniform1f(state,readyAtlases.has(image)?1:0);",
@@ -40,11 +42,12 @@ def apply(s):
     one("""if(atlasOn){
     const u=gl.getUniformLocation(program,'wideGroundUnderlay');
     gl.uniform1f(u,1);gl.drawArrays(gl.TRIANGLES,0,groundCount);gl.uniform1f(u,0);""",
-        """if(atlasOn||(autoTerrain&&underlayPolicy.fallback(s.id))){
+        """const castleBase=castleRaster&&WIDE_LIGHT.castleFootprints.screens.includes(s.id);
+   if(atlasOn||(autoTerrain&&underlayPolicy.fallback(s.id))||castleBase){
     if(!atlasOn){
      gl.uniform2f(tileLoc,s.ox,s.oz);
-     gl.uniform4f(edgeLoc,...underlayPolicy.edges(s.id));
-     gl.uniform4f(cornerLoc,...underlayPolicy.corners(s.id));
+     gl.uniform4f(edgeLoc,...(castleBase?[0,0,0,0]:underlayPolicy.edges(s.id)));
+     gl.uniform4f(cornerLoc,...(castleBase?[0,0,0,0]:underlayPolicy.corners(s.id)));
     }
     gl.uniform1f(u,1);gl.drawArrays(gl.TRIANGLES,0,groundCount);gl.uniform1f(u,0);""")
     one("uniform float worldAtlasOn,wideGroundUnderlay;",
@@ -77,5 +80,5 @@ if(N.y>.43&&(referenceMode&&(wideGroundUnderlay>.5||(kind>14.5&&kind<15.5)||(kin
     one("gl_FragColor=vec4(clamp(lit,0.,1.),1.);", "gl_FragColor=vec4(mix(clamp(lit,0.,1.),spriteTint.rgb,spriteTint.a),1.);")
     one("mapUI.visit.href='?play=light-world&screen='+pick.id+'&overlay=1';",
         "mapUI.visit.href='?play=light-world&screen='+pick.id+(atlasOn?'&overlay=1':autoTerrain?'':'&overlay=0');")
-    one("coverage:64}),tickAir", "coverage:64,terrain:atlasOn?'sprites':autoTerrain?'auto':'3d',spriteFallback:64-underlayPolicy.authored.size}),tickAir")
+    one("coverage:64}),tickAir", "coverage:64,terrain:atlasOn?'sprites':castleRaster?'castle-sprites':autoTerrain?'auto':'3d',spriteFallback:64-underlayPolicy.authored.size}),tickAir")
     return s

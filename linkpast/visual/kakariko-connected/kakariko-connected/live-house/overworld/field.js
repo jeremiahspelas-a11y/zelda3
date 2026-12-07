@@ -15,7 +15,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  if(bytes.length!==P*6)throw Error('Light World field has the wrong size');
  const moatFenceCells=new Set(meta.moatFence?.cells??[]);
  const {origin:[X,Z]}=meta,terraceHeight=meta.terrace?.height??1.92;
- const castleFront=typeof makeCastleFront==='function'?makeCastleFront(meta.masonry?.lower):null;
+ const castleFeet=vestibuleData?.footprint?meta.castleFootprints:null;
+ const sourceLower=meta.masonry?.lower;
+ const castleLower=castleFeet?.plinths&&sourceLower?{...sourceLower,pillars:castleFeet.plinths.map(p=>p.axis),fittedPlinths:castleFeet.plinths}:sourceLower;
+ const castleFront=typeof makeCastleFront==='function'?makeCastleFront(castleLower):null;
  const ramparts=typeof makeCastleRamparts==='function'?makeCastleRamparts(meta.ramparts,terraceHeight):null;
  const cap=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{const u=cap(t);return u*u*(3-2*u);};
@@ -79,7 +82,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  }
  const eastPocket=typeof makeEastPocket==='function'?makeEastPocket(meta.eastPocket,baseHeight):null;
  const vestibule=vestibuleData&&typeof makeCastleVestibule==='function'?makeCastleVestibule(meta.masonry?.lower,vestibuleData,baseHeight):null;
- const castleUpper=vestibuleData?.upper&&typeof makeCastleUpper==='function'?makeCastleUpper(meta.terrace):null;
+ const castleUpper=vestibuleData?.upper&&typeof makeCastleUpper==='function'?makeCastleUpper(meta.terrace,castleFeet):null;
  const [cellarBush,clearedCellar]=[meta.eastPocket?.accessBush,new Set()];
  const cellarBushNear=(x,z)=>cellarBush&&!clearedCellar.size&&Math.hypot(x-cellarBush.x,z-cellarBush.z)<1.22;
  function clearCellarBush(x,z){
@@ -176,6 +179,10 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const vestCell=(i,j)=>{const x=X+(i+.5)*.5,z=Z+(j+.5)*.5;return vestibule?.owns(x,z)||castleUpper?.occupied(x,z);};
  function castleStoneAt(i,j){
   if(vestCell(i,j))return false;
+  // A half-cell behind the sprite toe becomes a real rounded relief. The
+  // native collision stays solid; remove just the 3D proxy obscuring it.
+  if(castleFeet?.plinths.some(({front:[x,z]})=>Math.abs(X+(i+.5)*.5-x)<1.001&&
+      Z+(j+.5)*.5>=z-.5&&Z+(j+.5)*.5<z))return false;
   if(castleGateThroat(i,j))return false;
   if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
   if(castleFront?.carve(i,j))return false;
@@ -300,5 +307,5 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   if(eastPocket?.owns(i,j))return eastPocket.top(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {castleExteriorBase,castleUpper,castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {castleLower,castleFeet,castleExteriorBase,castleUpper,castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }
