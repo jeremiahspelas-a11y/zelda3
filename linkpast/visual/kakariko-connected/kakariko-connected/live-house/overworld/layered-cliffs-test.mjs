@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const site=process.argv[2],src=fs.readFileSync(site+'/index.html','utf8');
 const bytes=new Uint8Array(fs.readFileSync(site+'/world/light-field.bin'));
 const slice=src.slice(src.indexOf('const WIDE_LIGHT='),src.indexOf('const conn=(()=>{'));
-const expose=slice.replace('return {inside,grade,face,emit,wall,intersects};','return {inside,grade,face,emit,wall,intersects,lower:P,upper:U};');
+const expose=slice.replace(/return \{inside,grade,face,emit,wall,intersects(,contact)?\};/,'return {inside,grade,face,emit,wall,intersects$1,lower:P,upper:U};');
 const {w,make,courses,specs}=vm.runInNewContext(expose+
  '\n({w:makeWideLight(WIDE_LIGHT,bytes),make:makeLinkSouthMesa,courses:LAYERED_CLIFF_COURSES,specs:[LINK_HILL_CLIFF,LINK_SOUTH_MESA,...NEARBY_MESAS,...EXTRA_RECESSED_MOUNDS]})',{bytes});
 assert.equal(specs.length,6);
