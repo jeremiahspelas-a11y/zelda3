@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {approvedBushMesh} from '../approved-bush.mjs';
 import {gallery} from './gallery.mjs';
 import {sanctuaryModel,palaceModel,watergateModel,sluiceModel} from './threshold-kit.mjs';
 const r='kakariko-connected/live-house/environment/',src=r+'asset-studio/';
 const site='kakariko-reference/private-site/dist/connected-village/';
-const app=fs.readFileSync(site+'index.html','utf8');
+const originalGame=fs.readFileSync(site+'index.html');
+const app=originalGame.toString('utf8');
 const props=JSON.parse(app.match(/const ROM_PROP=(.*);/)[1]);
 const wide=JSON.parse(app.match(/const WIDE_LIGHT=(.*);/)[1]);
 const data=JSON.parse(app.slice(app.indexOf('const data=')+11).split(';const material=')[0]);
@@ -22,11 +24,11 @@ function stream(v,dx=0,dz=0){
 }
 function snap(x){return Math.round(x*10000)/10000;}
 const read=n=>fs.readFileSync(r+n,'utf8');
-const kits=vm.runInNewContext([read('rom-props.js'),read('kit.js'),read('radial-oak.js'),
+const kits=vm.runInNewContext([read('rom-props.js'),read('kit.js'),read('radial-oak.js'),read('approved-oak.js'),
  read('kit.js').replace('function environmentKit','function studioFenceKit')
  .replace('rail(p,q,aY+.44,bY+.43,.056,.096,c);','rail(p,q,aY+.43,bY+.43,.062,.115,c);')
  .replace('    rail(p,q,aY+.25,bY+.25,.045,.069,shade(c,.83));',''),
- '({environmentKit,studioFenceKit,radialOakStudy,castleOakPlacement,romPropDraw})'].join('\n'));
+ '({environmentKit,studioFenceKit,radialOakStudy,castleOakPlacement,promotedOakGeometry,romPropDraw})'].join('\n'));
 function emit(fn){
  const v=[];
  const put=(q,n,c,m)=>{for(const i of [0,1,2,0,2,3])v.push(...q[i],...(Array.isArray(c[0])?c[i]:c),m,...(Array.isArray(n[0])?n[i]:n));};
@@ -39,7 +41,7 @@ function meshNormals(p){const n=[];for(let i=0;i<p.length;i+=9){
  const N=[b*f-c*e,c*d-a*f,a*e-b*d],L=Math.hypot(...N)||1;
  for(let q=0;q<3;q++)n.push(...N.map(v=>snap(v/L)));
  }return n;}
-const model=props.models.bush,b0=fromModel(model);
+const model=props.models.bush,b0=fromModel(props.classicBush??model);
 const [bushX,bushZ,bushSize]=props.sources.bush;
 // Read the exact 16x16 source crop during build. Dark areas inside the
 // silhouette are gaps/shading between lobes, not missing plant material.
@@ -51,137 +53,7 @@ const stamp=JSON.parse(execFileSync('python',['-c',
 const greens=[...new Map(stamp.filter(([r,g,b])=>g>r+35&&g>b+35)
  .map(rgb=>[rgb.join(','),rgb])).values()].sort((a,b)=>a[1]-b[1]);
 assert.equal(greens.length,2,'expected the two original leaf colors');
-function spriteBush(){
- const n=64,cx=8,cz=8.5,px=(x,z)=>stamp[Math.max(0,Math.min(15,z))*16+Math.max(0,Math.min(15,x))];
- const tau=Math.PI*2,angles=Array.from({length:n},(_,k)=>k*tau/n);
- const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
- const raw=angles.map(a=>{
-  let last=0;
-  for(let r=.25;r<12;r+=.10){
-   const x=Math.floor(cx+r*Math.cos(a)),z=Math.floor(cz+r*Math.sin(a));
-   if(x>=0&&x<16&&z>=0&&z<16&&px(x,z)[1]>85)last=r;
-  }
-  return last;
- });
- const edge=angles.map((_,k)=>[-3,-2,-1,0,1,2,3].reduce((v,d)=>v+(4-Math.abs(d))*raw[(k+d+n)%n],0)/16/16);
- // Centers of the four directional leaf masses, traced in sprite pixels.
- // Opposite backs are inferred, but take their bearings from the same motif.
- const leaves=[[4.5,6],[11.5,6],[4.5,10.2],[11.5,10.2]].map(([x,z])=>Math.atan2(z-cz,x-cx));
- // The little green tips on either shoulder of each primary mass get
- // their own shallow lobes, but share edges with the main surface.
- const offsets=[[.31,-.34],[.29,-.35],[.32,-.33],[.35,-.30]];
- const sprays=leaves.flatMap((a,k)=>offsets[k].map((d,j)=>[a+d,.79+.12*Math.sin(k*3.1+j*1.7),k,j]));
- const p=[],f=[],c=[];
- function add(x,y,z,r,a,t,lobe){
-  const u=cx+Math.cos(a)*r*16,v=cz+Math.sin(a)*r*16;
-  // A one-pixel-wide filter preserves the broad green and shadow pattern
-  // while avoiding a checkerboard of jagged pixel edges on rotating faces.
-  let ink=0,sum=0;
-  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
-   const sx=Math.floor(u)+i,sz=Math.floor(v)+j;
-   const q=px(sx,sz),w=Math.exp(-.85*((u-sx-.5)**2+(v-sz-.5)**2));
-   ink+=w*(q[1]>140?1:q[1]>85?.55:0);sum+=w;
-  }
-  const q=ink/sum,lit=clamp(.01+.82*q+.13*t+.18*lobe);
-  const color=[22+56*lit,50+114*lit,29+48*lit];
-  p.push([x,y,z]);c.push(color.map(Math.round));
- }
- // One skin from the ground contact through the rounded shoulder and
- // projecting lip, then back to the taller central leaf. No separate blades.
- const rings=[
-  [.63,-.03,0,0],[.78,.015,.03,0],[.89,.095,.05,.025],[.99,.191,.07,.055],
-  [.99,.283,.10,.072],[.90,.374,.12,.13],[.78,.469,.13,.15],[.63,.561,.105,.13],
-  [.49,.625,.071,.09],[.34,.679,.04,.065],[.22,.753,.017,.023],[.11,.785,.005,.006]
- ];
- for(const [j,[rad,y,push,relief]] of rings.entries())for(const [k,a] of angles.entries()){
-  const t=j/(rings.length-1);
-  const lobe=Math.max(...leaves.map(b=>Math.pow(Math.max(0,Math.cos(a-b)),44)));
-  const small=Math.max(...sprays.map(([b,w,i,j])=>{
-   const tier=Math.exp(-((t-(.38+.16*j+.027*Math.sin(i*1.9)))**2)/.045);
-   return w*tier*Math.pow(Math.max(0,Math.cos(a-b+(t-.42)*.13)),96);
-  }));
-  const flare=1+.225*Math.sin(Math.PI*t)**1.35;
-  const r=rad*(.61*edge[k]+.39*.47)*flare+push*(lobe-.28)+.174*small*Math.sin(Math.PI*t);
-  const rise=relief*(lobe-.29)+.116*small*Math.sin(Math.PI*t);
-  add(r*Math.cos(a),y+rise,r*Math.sin(a),r/flare,a,t,clamp(lobe+.98*small));
- }
- for(let j=0;j<rings.length-1;j++)for(let k=0;k<n;k++){
-  const a=j*n+k,b=j*n+(k+1)%n;f.push([a,a+n,b+n],[a,b+n,b]);
- }
- const ground=p.length;add(0,-.03,0,0,0,0,0);
- const top=p.length;add(0,.795,0,0,0,1,1);
- const end=(rings.length-1)*n;
- for(let k=0;k<n;k++){const next=(k+1)%n;f.push([ground,k,next],[top,end+next,end+k]);}
- // The cached in-game normal builder expects consistently wound indexed faces.
- const edges=new Map();
- for(const face of f)for(let k=0;k<3;k++){
-  const a=face[k],b=face[(k+1)%3],key=[Math.min(a,b),Math.max(a,b)].join(':');
-  const [count,balance]=edges.get(key)??[0,0];edges.set(key,[count+1,balance+Math.sign(a-b)]);
- }
- assert([...edges.values()].every(([n,b])=>n===2&&b===0),'closed single mesh');
- return {p,f,c,mat:model.mat};
-}
-function layeredBush(){
- const m=spriteBush();
- // Retain the stamp's original green family on the planted inner cushion.
- // It's narrowed to sit behind the tiers instead of capping their edges.
- m.p=m.p.map(([x,y,z])=>[x*.64,y<=0?y:y*.87,z*.64]);
- m.c=m.c.map(()=>greens[0]);
- const steps=12,ribs=[0,.76,1.40,Math.PI/2,1.74,2.38,Math.PI,3.93,4.71,5.50],arc=ribs.length,tau=Math.PI*2,seeds=[];
- function leaf(a,r,y,L,W,drop,arch,light,curl){
-  const start=m.p.length;
-  const radial=[Math.cos(a),Math.sin(a)],side=[-radial[1],radial[0]];
-  function add(t,b,end=false){
-   const swell=end?0:Math.sin(Math.PI*t)**1.15*(1.17-.28*t);
-   const cross=Math.cos(b),up=Math.sin(b);
-   const s=W*swell*cross+curl*t*t;
-   const R=r+t*L,Y=y-drop*t**1.36+arch*Math.sin(Math.PI*t)+
-    (.031+.012*light)*swell*up-.045*cross*cross*swell+
-    .009*swell*Math.max(0,up)*Math.exp(-140*cross*cross);
-   m.p.push([R*radial[0]+s*side[0],Y,R*radial[1]+s*side[1]]);
-   const vein=Math.exp(-140*cross*cross)*Math.max(0,up)*Math.sin(Math.PI*t)**.35;
-   const v=(.18+.66*t+.13*vein-.075*Math.abs(cross))*light*(up<0?.69:1);
-   m.c.push(greens[v>.56?1:0]);
-  }
-  add(0,0,true);
-  for(let i=1;i<steps;i++)for(let j=0;j<arc;j++)add(i/steps,ribs[j]);
-  const end=m.p.length;add(1,0,true);
-  for(let j=0;j<arc;j++){
-   const k=(j+1)%arc;
-   m.f.push([start,start+1+j,start+1+k]);
-   for(let i=0;i<steps-2;i++){
-    const p=start+1+i*arc+j,q=start+1+i*arc+k;
-    m.f.push([p,p+arc,q+arc],[p,q+arc,q]);
-   }
-   m.f.push([end,end-arc+k,end-arc+j]);
-  }
-  let vol=0;
-  for(let i=m.f.length-(steps-1)*2*arc;i<m.f.length;i++){
-   const [a,b,c]=m.f[i].map(k=>m.p[k]);
-   vol+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
-  }
-  assert(vol>0,'leaf closed with outward winding');seeds.push(start);
- }
- // The picture reads as a four-point crown above smaller interleaved
- // leaves. Side leaves hang downward like shingles; no flat cards.
- const tiers=[
-  [9,.28,.142,.30,.335,.139,.285,.055,.62],
-  [9,.47,.118,.43,.453,.164,.269,.065,.73],
-  [8,.17,.085,.565,.500,.162,.217,.078,.85],
-  [8,.392,.058,.688,.466,.133,.125,.066,.92],
-  [4,0,.018,.766,.527,.173,.108,.058,1.14],
-  [4,Math.PI/4,.018,.802,.374,.122,.088,.048,1.18]
- ];
- for(const [row,[count,shift,r,y,L,W,drop,arch,light]] of tiers.entries())for(let j=0;j<count;j++){
-  const seed=(j+1)*7.74+row*13.51,main=row>=4;
-  leaf(j*tau/count+shift+(main?0:.043*Math.sin(seed)),r,y+.009*Math.cos(seed),
-   L*(1+.038*Math.sin(seed*2.2)),W*(1+.055*Math.sin(seed)),drop,arch,
-   light*(1+.065*Math.cos(seed*1.57)),main?.008*Math.sin(seed):.042*Math.sin(seed));
- }
- assert.equal(seeds.length,42);
- return m;
-}
-const bush=fromModel(layeredBush());
+const bush=fromModel(approvedBushMesh(stamp,greens,model.mat));
 const cfg={posts:[[-20,-13],[-4,-13],[12,-13]],rails:[[[-20,-13],[-4,-13]],[[-4,-13],[12,-13]]]};
 const fence=which=>emit((v,put)=>kits[which]({ox:0,oz:0},cfg,v,put,null,()=>0).fence());
 const fenceCrop=[142,2703,184,2724];
@@ -635,15 +507,7 @@ const beforeRails=watergateModel(watergatePalette,{rails:false});beforeRails.n=m
 const sluice=sluiceModel(sluicePalette);sluice.n=meshNormals(sluice.p);
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
 const tree=emit((v,put)=>kits.radialOakStudy(wide.radialOak,0,0,0,()=>0,put,'even',place.seed));
-const treeTrial=structuredClone(tree);
-for(let i=0;i<treeTrial.p.length;i+=3){
- const [x,y,z]=tree.p.slice(i,i+3);
- // Canopy study only: round the crown through its shoulder without
- // touching the accepted trunk and eight roots.
- const w=Math.max(0,Math.min(1,(y-1.9)/1.4));
- const b=.075*Math.sin(Math.PI*.75*w);
- treeTrial.p[i]=snap(x*(1+b));treeTrial.p[i+1]=snap(y+.18*w*w);treeTrial.p[i+2]=snap(z*(1+b));
-}
+const treeTrial=emit((v,put)=>kits.promotedOakGeometry(wide.radialOak,0,0,0,()=>0,put,place.seed));
 
 const dims=m=>[0,1,2].map(k=>{
  let a=Infinity,b=-Infinity;for(let i=k;i<m.p.length;i+=3){a=Math.min(a,m.p[i]);b=Math.max(b,m.p[i]);}
@@ -724,3 +588,5 @@ for(const f of ['index.html','viewer.mjs','door-families.html'])fs.copyFileSync(
 execFileSync('python',[src+'wood.py',out],{stdio:'inherit'});
 try{execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});}finally{fs.rmSync(out+'watergate-comparison.tmp.json',{force:true});}
 console.log(Object.entries(B).map(([k,a])=>[k,a.dim,a.trialDim]));
+
+assert(fs.readFileSync(site+'index.html').equals(originalGame),'building the studio cannot change the existing game');

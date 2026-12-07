@@ -1,6 +1,7 @@
 """Build closed 3D models and placement records from verified private ROM stamps."""
 from pathlib import Path
 import json
+import subprocess
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter1d, binary_fill_holes
@@ -46,7 +47,15 @@ def compile_props(root,world):
             mask=(blue>red+10)&(green>blue+5)
         models[name]=mesh(name,kind,image,mask)
         sources[name]=[px,pz,len(image)]
-    return dict(models=models,sources=sources,screens=screens,counts=counts)
+    classic_bush=models['bush']
+    stamp=catalog['bush'][2].reshape(-1,3).tolist()
+    greens=sorted({tuple(rgb) for rgb in stamp if rgb[1]>rgb[0]+35 and rgb[1]>rgb[2]+35}, key=lambda rgb:rgb[1])
+    assert len(greens)==2
+    module=(Path(__file__).resolve().parent/'approved-bush.mjs').as_uri()
+    node=f'import fs from "node:fs";import {{approvedBushMesh}} from "{module}"; const [stamp,greens]=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(approvedBushMesh(stamp,greens,8,"game")));'
+    models['bush']=json.loads(subprocess.check_output(['node','--input-type=module','-e',node],
+                             input=json.dumps([stamp,greens]),text=True))
+    return dict(models=models,classicBush=classic_bush,sources=sources,screens=screens,counts=counts)
 
 def mesh(name,kind,image,mask):
     size=len(image)

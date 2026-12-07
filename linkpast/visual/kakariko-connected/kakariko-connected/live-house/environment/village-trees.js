@@ -217,6 +217,12 @@
     if(y===null){missing.push([r.x,r.z]);y=0;}
    }
    const t={...r,y},key=t.family+':'+t.variant;
+   if(t.family==='oak'&&typeof APPROVED_OAK_PROFILE!=='undefined'){
+    for(const [i,m] of approvedOakFit(APPROVED_OAK_PROFILE,t,ground).entries())
+     parts.push([i===0?'trunk':'tree canopy',m.p,m.f,i===0?[112,84,53]:[57,95,58],
+      m.c.map(rgb=>rgb.map(c=>c*255)),m.p.map(()=>m.mat),[t.x,t.y,t.z],'native-forest-render']);
+    continue;
+   }
    if(!bank.has(key))bank.set(key,treeModel(t.family==='cherry',(t.variant-.5)*.71));
    const model=bank.get(key);
    for(let i=0;i<2;i++){
@@ -247,7 +253,8 @@
   for(const s of areaScenes){
    treeLayouts.set(s.id,atlasForestDimensions.filter(t=>t.id===s.id).map(t=>{
     const a={...t,y:areaHeight(s,t.x,t.z)},key=t.family+':'+t.variant;
-    if(!treeAssets.has(key))treeAssets.set(key,villageTreeAsset(t.family,t.variant));
+    if((t.family!=='oak'||typeof APPROVED_OAK_PROFILE==='undefined')&&!treeAssets.has(key))
+     treeAssets.set(key,villageTreeAsset(t.family,t.variant));
     return a;
    }));
   }
@@ -255,6 +262,9 @@
  }
  function drawSharedTrees(s,v){
   for(const t of sharedTreeLayout().get(s.id)??[]){
+   if(t.family==='oak'&&typeof APPROVED_OAK_PROFILE!=='undefined'){
+    appendApprovedOak(APPROVED_OAK_PROFILE,t,(x,z)=>areaHeight(s,x,z),v);continue;
+   }
    const asset=treeAssets.get(t.family+':'+t.variant),h=t.height,w=t.radius/asset.radiusPerHeight;
    for(const [p,col,mat,[nx,ny,nz]] of asset.mesh){
     const a=t.angle+t.twist*p[1],c=Math.cos(a),s=Math.sin(a);

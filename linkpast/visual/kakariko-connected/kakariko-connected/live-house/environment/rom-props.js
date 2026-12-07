@@ -31,12 +31,12 @@ function romPropNormalsFor(model){
  }
  romPropNormals.set(model,normals);return normals;
 }
-function romPropDraw(model,x,y,z,out){
+function romPropDraw(model,x,y,z,out,scale=1){
  if(!model||!Number.isFinite(y))return;
  const N=romPropNormalsFor(model);
  for(const t of model.f)for(const i of t){
   const [u,v,w]=model.p[i];
-  out.push(x+u,y+v,z+w,...model.c[i].map(k=>k/255),model.mat,...N[i]);
+  out.push(x+u*scale,y+v*scale,z+w*scale,...model.c[i].map(k=>k/255),model.mat,...N[i]);
  }
 }
 function romPropForArea(bundle,s,record){

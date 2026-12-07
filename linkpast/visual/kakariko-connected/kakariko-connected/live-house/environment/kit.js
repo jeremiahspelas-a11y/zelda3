@@ -87,6 +87,9 @@
   }
   function lowShrub(x,z){
    const y=sample(x,z),k=seed(x-s.ox,z-s.oz);
+   if(typeof ROM_PROP_MODE!=='undefined'&&ROM_PROP_MODE){
+    romPropDraw(ROM_PROP.models.bush,x,y,z,v,.53+.11*k);return;
+   }
    const green=['#344a35','#496a43','#6b8851'].map(color);
    lathe(x,z,y,[[.02,.15],[.15,.26],[.28+k*.09,.24], [.47+k*.11,.08]],7,green,33,Math.floor(k*300));
   }

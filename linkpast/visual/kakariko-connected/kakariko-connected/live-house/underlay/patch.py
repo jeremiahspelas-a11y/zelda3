@@ -86,9 +86,22 @@ def apply(s,out):
      const primary=x===radial.placement[0]&&z===radial.placement[1];
      if(registered&&(['radial','radial-writhe','radial-outer','radial-smooth','radial-join','radial-cap','radial-taper','radial-knots'].includes(radialMode)||primary&&['radial-umbrella','radial-swell','radial-v1'].includes(radialMode))){
       const {x:bx,z:bz,seed}=castleOakPlacement(registered);
+      const render=(q,n,col,k)=>{
+       for(const i of [0,1,2,0,2,3])vtx(...q[i],col[i],k,...n[i]);
+      };
+      if(radialMode==='radial'){
+       promotedOakGeometry(radial,bx,wideLight.height(bx,bz),bz,wideLight.height,render,seed);
+       continue;
+      }
       radialOakStudy(radial,bx,wideLight.height(bx,bz),bz,wideLight.height,(q,n,col,k)=>{
        for(const i of [0,1,2,0,2,3])vtx(...q[i],col[i],k,...n[i]);
       },radialMode==='radial-v1'?'v1':radialMode==='radial-swell'?'swell':radialMode==='radial-umbrella'?'umbrella':radialMode==='radial-knots'?'knots':radialMode==='radial-taper'?'taper':radialMode==='radial-cap'?'cap':radialMode==='radial-join'?'join':radialMode==='radial-smooth'?'smooth':radialMode==='radial-outer'?'outer':radialMode==='radial-writhe'?'writhe':'even',seed);
+      continue;
+     }
+     if(family==='oak'&&radialMode==='radial'){
+      const t={x,z,y:wideLight.height(x,z),variant,radius:1.65+(variant%5)*.035,
+       height:3.49+(variant%7)*.10,crowns:[]};
+      appendApprovedOak(APPROVED_OAK_PROFILE,t,wideLight.height,v,fit);
       continue;
      }
      const rootMap=s.id===27&&family==='oak'&&fit?.[0].length?treeRootMap(fit):null;

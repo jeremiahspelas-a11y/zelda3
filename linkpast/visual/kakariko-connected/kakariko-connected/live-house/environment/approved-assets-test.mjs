@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+import {approvedBushMesh} from './approved-bush.mjs';
+
+const repo='kakariko-reference/private-site',rel='dist/connected-village/';
+const app=fs.readFileSync(repo+'/'+rel+'index.html','utf8');
+const wide=JSON.parse(app.match(/const WIDE_LIGHT=(.*);/)[1]);
+const forest=JSON.parse(app.match(/const NATIVE_FOREST=(.*);/)[1]);
+const props=JSON.parse(app.match(/const ROM_PROP=(.*);/)[1]);
+const prefix='kakariko-connected/live-house/';
+const box=[...props.sources.bush];
+const stamp=JSON.parse(execFileSync('python',['-c',
+ 'from PIL import Image; import sys,json;x,z,w=map(int,sys.argv[2:]); print(json.dumps(list(Image.open(sys.argv[1]).convert("RGB").crop((x,z,x+w,z+w)).get_flattened_data())))',
+ repo+'/'+rel+'world/overworld-light.png',...box],{encoding:'utf8'}));
+const greens=[...new Map(stamp.filter(([r,g,b])=>g>r+35&&g>b+35).map(x=>[String(x),x])).values()].sort((a,b)=>a[1]-b[1]);
+const mesh=approvedBushMesh(stamp,greens,8,'game'),high=approvedBushMesh(stamp,greens);
+assert.deepEqual(mesh,props.models.bush,'the game catalog is built from the shared studio bush recipe');
+assert(mesh.f.length<.16*high.f.length&&mesh.f.length<1150,'budget for repeated bush instances');
+assert(mesh.c.every(c=>greens.some(k=>String(k)===String(c))));
+assert(Math.max(...mesh.p.map(v=>v[1]))>.80&&Math.max(...mesh.p.map(v=>Math.abs(v[0])))<=.501);
+assert.notDeepEqual(props.models.dryBush.c,mesh.c,'dry bushes keep their native variant');
+const oakCount=forest.trees.filter(t=>t[3]==='oak').length+
+  Object.values(wide.trees).flat().filter(t=>t[2]==='oak').length;
+assert(oakCount>=700);
+const ctx=vm.createContext({wide});
+const names=['environment/radial-oak.js','environment/approved-oak.js','environment/village-trees.js','overworld/tree-fit.js'];
+const {geometry,variant,fit,spokes}=vm.runInContext(names.map(n=>fs.readFileSync(prefix+n,'utf8')).join('\n')+
+ '\n({geometry:promotedOakGeometry,variant:approvedOakVariant,fit:approvedOakFit,spokes:evenOakRootProfile})',ctx);
+const profile=wide.radialOak;
+const model=variant(profile,1);
+assert.equal(model,variant(profile,1),'reuse the indexed asset for matching world seeds');
+assert.notDeepEqual(model[0].p,variant(profile,2)[0].p,'visible asymmetry is seeded, not random per load');
+const n=model.reduce((v,m)=>v+m.f.length,0);
+assert(n<1600);
+const rays=spokes(profile.tips,1);
+const wood=model[0].p;
+for(const {a,r} of rays){
+ const err=Math.min(...wood.filter(v=>v[1]<.05).map(([x,y,z])=>Math.hypot(x-r*Math.cos(a),z-r*Math.sin(a))));
+ assert(err<.025,'all eight low-poly feet follow the original root sweep');
+}
+const t={x:20,z:30,y:1.3,radius:1.7,height:3.5,variant:1,crowns:[]};
+const fitted=fit(profile,t,(x,z)=>1.3+.17*(x-20));
+assert(fitted.flatMap(m=>m.p).every(v=>v.every(Number.isFinite)));
+assert(fitted[0].p.some(v=>v[0]<19&&v[1]<1.3),'root ends follow local ground');
+const faces=[];
+geometry(profile,0,0,0,()=>0,(q,n,c,m)=>faces.push([q,n,c,m]),3);
+const vertices=m=>new Set(faces.filter(f=>f[3]===m).flatMap(f=>f[0].map(String)));
+const bark=vertices(5),cap=vertices(8);
+assert([...bark].filter(v=>cap.has(v)).length>=72,'new crown remains welded to the existing trunk loop');
+assert(app.includes('appendApprovedOak(APPROVED_OAK_PROFILE,t,wideLight.height,v,fit)'));
+assert(app.includes('appendApprovedOak(APPROVED_OAK_PROFILE,t,(x,z)=>areaHeight(s,x,z),v)'));
+assert(app.includes('approvedOakFit(APPROVED_OAK_PROFILE,t,ground).entries()'));
+assert(app.includes("if(family==='oak'&&radialMode==='radial')"));
+assert(app.includes('romPropDraw(ROM_PROP.models.bush,x,y,z,v,.53+.11*k)'));
+const before=execFileSync('git',['-C',repo,'show','4d3afed:'+rel+'world/light-field.bin'],{maxBuffer:4*1024*1024});
+assert.deepEqual(fs.readFileSync(repo+'/'+rel+'world/light-field.bin'),before);
+console.log({oakCount,oakTriangles:n,bushes:props.counts.bush,studioBushTriangles:high.f.length,worldBushTriangles:mesh.f.length,nativeTerrainAndCollisionUnchanged:true});

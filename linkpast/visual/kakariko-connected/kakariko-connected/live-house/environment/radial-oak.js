@@ -32,8 +32,8 @@ function castleOakPlacement({base:[px,pz]}){
 }
 // Shared Castle West oak. Native bark tips and crown profile are generated
 // privately from one registered tree stamp. Root depth on the back is inferred.
-function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0,woodOnly=false){
- const N=72, tau=2*Math.PI;
+function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0,woodOnly=false,game=false){
+ const N=game?24:72, tau=2*Math.PI;
  const even=style==="even", writhe=style==="writhe", outer=style==="outer"||writhe||even, rounded=style==="smooth"||outer, joined=style==="join"||rounded, fused=style==="cap"||joined, tapered=style==="taper"||fused, varied=style==="knots"||tapered, umbrella=style==="umbrella"||varied;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
@@ -191,7 +191,13 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0,woodOnl
    [.38,1.023,.079],[.455,1.010,.025],...rings.filter(r=>r[0]>=.50).map(([h,b])=>[h,b,0])];
   if(outer&&!isLeaf)rings=[...rings.filter(([h])=>h<=2.36),[2.55,.30,0],[2.743,.286,0]];
   if(outer&&isLeaf)rings=rings.slice(1);
-  if(varied&&!isLeaf){
+  if(game){
+   // Keep the tapered collar, every root-sweep stage, and the rim/center.
+   // Only decimate intermediate surface rings.
+   rings=rings.filter(([h],i)=>!i||i===rings.length-1||
+    (isLeaf?i%2===0:h<.38?i%2===0:i%2===1));
+  }
+  if(varied&&!isLeaf&&!game){
    // Add subdivisions for the bark eyes without duplicating the runtime asset.
    rings=rings.flatMap((a,i)=>{
     if(!i)return [a];
@@ -307,7 +313,7 @@ function radialOakStudy(profile,x,y,z,ground,put,style="umbrella",seed=0,woodOnl
   if(outer&&isLeaf){angles=neck.angles;M=angles.length;}
   const offset=pts.length;
   for(const [row,[h,b,amount,edge=0]] of rings.entries())for(let i=0;i<M;i++){
-   const a=angles?angles[i]:tau*i/M;
+   const a=angles?angles[i]:tau*i/M+(game&&even?evenRoots[0].a:0);
    const flex=varied&&!isLeaf?smooth((h-.055)/.36):0;
    const k=varied&&!isLeaf?knots(a,h):[0,0,0];
    const ripple=old?0:(.011*Math.cos(6*a+h*2.8)+.009*Math.sin(a*11-h*3.9));
