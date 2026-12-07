@@ -24,12 +24,16 @@ assert(Math.abs(room.x-(plan.L+90*plan.unitX))<1e-8,'The door stays on the sprit
 assert(!q.blocked(room,room.x,room.door-.12,.145));
 for(const p of plan.sources){
  assert(p.l>=plan.L&&p.r<=plan.R&&p.n>=plan.N&&p.f<=plan.F);
- assert(q.blocked(room,(p.l+p.r)/2,(p.n+p.f)/2,.145),p.kind);
+ assert(q.blocked(room,(p.l+p.r)/2,(p.n+p.contactEnd)/2,.145),p.kind);
 }
 const b=bounds(model,model.parts.find(p=>p.kind==='bed'));
 assert(b.size[2]>1.10,'Bed accommodates the 1.087-unit avatar');
 for(const p of model.parts){
  const {lo,hi}=bounds(model,p);
+ if(p.kind==='hearth'&&hi[1]>room.y+3.5){
+  assert(lo[2]<room.back&&hi[1]<room.y+4.0,p.kind);
+  continue;
+ }
  assert(lo[0]>=plan.L-.01&&hi[0]<=plan.R+.01&&lo[2]>=plan.N-.01&&hi[2]<=plan.F+.01,p.kind);
  assert(hi[1]<=room.y+1.84,p.kind);
 }

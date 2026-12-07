@@ -25,10 +25,23 @@ function linkHomePlan(p){
   // Hearth remains seated below the room header. Other vertical scales
   // use the geometric mean, as a single sprite cannot define real height.
   const vertical=kind==='hearth'?Math.min(sy,1.80/1.75):kind==='shelf'?Math.min(sy,1.80/1.46):sy;
-  const contactEnd=wall?Math.max(f+(kind==='hearth'?.12*sz:0),n+.322*sz):f;
+  const contactEnd=kind==='hearth'?N+.17:wall?Math.max(f,n+.322*sz):f;
   return {kind,l,n,r,f,contactEnd,shape:{l:a,n:b,r:c,f:d},sx,sz,sy:vertical};
  });
  const plan={L,R,N,F,sources,unitX,unitZ};linkHomePlans.set(p,plan);return plan;
+}
+// One registration drives the hole in the wall, the masonry and the rear collider.
+function linkHomeHearth(p){
+ const plan=linkHomePlan(p),{l,r}=plan.sources.find(x=>x.kind==='hearth');
+ return {l,r,x:(l+r)*.5,inner:plan.N+.010,rear:plan.N-.64,lip:plan.N+.17,
+         openingL:l+.126,openingR:r-.126,lintel:p.y+.73,top:p.y+3.89};
+}
+function linkHomeCutaway(p,actor,eye,inside,angle,mode){
+ if(mode==='fly'||mode==='map')return null;
+ if(inside)return cottageCutWall(linkHomePlan(p),[eye.x,eye.y,eye.z]);
+ if(angle>.84&&eye.z>p.door-.12&&actor.z>=p.door-.015&&actor.z<p.door+1.60&&
+    Math.abs(actor.x-p.x)<1.12)return 'south';
+ return null;
 }
 function linkHomeFurniture(p){
  const {L,R,N,F,sources}=linkHomePlan(p),y=p.y+.006,v=[],parts=[];
@@ -135,21 +148,53 @@ function linkHomeFurniture(p){
    }
   }
   if(kind==='hearth'){
-   const back=N+.052,face=f;
-   block(l-.04,r+.04,back,face+.12,y,y+.111,stone,0,.040);
-   block(l,r,back,back+.085,y+.11,y+1.73,ash,0);
-   for(const [a,b] of [[l,l+.131],[r-.131,r]]){
-    for(let j=0;j<8;j++){
-     const Y=y+.105+j*.178;
-     block(a,b,back,face,Y,Y+.171,shade(stone,.88+(j%3)*.10),0,.021);
-    }
+   const h=linkHomeHearth(p),{x:X,inner,rear,lip,openingL,openingR,lintel,top}=h;
+   const L=h.l,R=h.r,w=.105;
+   // The firebox sits BEHIND the interior plaster. Only the curved stone
+   // hearth slab and narrow mantle project into the living space.
+   block(L-.032,R+.032,rear,inner-.035,y-.26,y-.012,shade(stone,.84),0,.023);
+   block(L-.042,R+.042,rear,lip,y-.024,y+.109,shade(stone,1.05),0,.036);
+   const brick=[.52,.365,.305],soot=[.145,.102,.09];
+   block(L,R,rear,rear+w,y+.075,lintel,shade(brick,.69),0);
+   block(openingL,openingR,rear+w-.006,rear+w+.016,y+.11,lintel-.007,soot,0);
+   for(let j=0;j<4;j++){
+    const Y=y+.108+j*.146,H=Math.min(lintel,Y+.143),C=shade(brick,.88+(j%3)*.095);
+    for(const [a,b] of [[L,openingL],[openingR,R]])block(a,b,rear,inner+.042,Y,H,C,0,.013);
    }
-   block(l-.045,r+.045,back,face+.045,y+.63,y+.77,stone,0,.032);
-   block(l+.04,r-.04,back,face-.12,y+.756,y+1.75,shade(stone,.90),0,.026);
-   block(l+.143,r-.138,back+.06,face-.08,y+.113,y+.140,ash,0);
-   const X=(l+r)*.5,Z=face-.147;
-   lathe(X,Z,y+.15,[[0,.091],[.011,.153],[.139,.159],[.160,.164],[.164,.128],[.143,.127],[.07,0]],iron);
-   lathe(X,Z,y+.11,[[0,.11],[.034,.12],[.069,.08],[.115,.047],[.076,0]], [1,.40,.12],59);
+   block(L-.047,R+.047,rear,inner+.105,lintel-.065,lintel+.045,stone,0,.026);
+   const z=inner-.176;
+   for(const [dx,dz] of [[-.078,-.035],[.08,-.03],[.01,.041]])
+    lathe(X+dx,z+dz,y+.105,[[0,.055],[.025,.061],[.081,.034],[.115,0]],[1,.39+dz,.12],59,8);
+   lathe(X,z,y+.162,[[0,.076],[.03,.126],[.145,.142],[.169,.164],[.175,.155],[.175,.122],[.148,.119],[.09,0]],iron,0,12);
+   // Laid brick courses rise continuously from the rear wall to an open flue
+   // above the roof. The chimney is visible from the rear and outside.
+   const startY=lintel+.032,stemL=X-.237,stemR=X+.237,stemRear=rear+.049,stemFront=inner-.175;
+   const capY=top-.138,total=Math.ceil((capY-startY)/.159);
+   for(let j=0;j<total;j++){
+    const a=j/total,b=(j+1)/total,Y=startY+(capY-startY)*a,H=startY+(capY-startY)*b-.005;
+    const f=Math.min(1,a*3.9),l=L+(stemL-L)*f,r=R+(stemR-R)*f;
+    const n=rear+(stemRear-rear)*f,z=inner-.030+(stemFront-inner+.030)*f;
+    const split=l+(r-l)*(j%2?.37:.62),C=shade(brick,.88+(j*7%5)*.047);
+    // Continuous recessed mortar laminae join the coursed brick faces
+    // without sealing the flue or letting daylight through the joints.
+    const mortar=shade(brick,.68);
+    block(l+.008,r-.008,n+.009,n+.059,Y-.006,H+.006,mortar,0,.003);
+    block(l+.008,r-.008,z-.059,z-.010,Y-.006,H+.006,mortar,0,.003);
+    block(l+.010,l+.059,n+.05,z-.05,Y-.006,H+.006,mortar,0,.003);
+    block(r-.059,r-.010,n+.05,z-.05,Y-.006,H+.006,mortar,0,.003);
+    for(const [A,B] of [[l,split-.004],[split+.004,r]]){
+     block(A,B,n,n+.067,Y,H,C,0,.011);
+     block(A,B,z-.068,z,Y,H,shade(C,1.06),0,.011);
+    }
+    block(l,l+.072,n+.066,z-.067,Y,H,shade(C,.90),0,.012);
+    block(r-.072,r,n+.066,z-.067,Y,H,C,0,.012);
+   }
+   for(const [a,b,n,f] of [[stemL-.067,stemR+.067,stemRear-.062,stemRear+.080],
+     [stemL-.067,stemR+.067,stemFront-.080,stemFront+.062],
+     [stemL-.067,stemL+.083,stemRear+.080,stemFront-.080],
+     [stemR-.083,stemR+.067,stemRear+.080,stemFront-.080]])block(a,b,n,f,capY-.015,top,stone,0,.019);
+   parts.push({kind,start,count:v.length/10-start});
+   continue;
   }
   // Scale every vertex from the same authored footprint and keep normals
   // correct under the nonuniform stretch. Cloth, rim trim and hardware follow.
@@ -164,7 +209,9 @@ function linkHomeFurniture(p){
  }
  // Trim and side grilles are upright wall fixtures, not floor decals.
  const trimStart=v.length/10;
- block(L+.03,R-.03,N+.019,N+.093,y+.085,y+.18,dark);
+ const hearth=linkHomeHearth(p);
+ block(L+.03,hearth.l,N+.019,N+.093,y+.085,y+.18,dark);
+ block(hearth.r,R-.03,N+.019,N+.093,y+.085,y+.18,dark);
  for(const X of [L+.024,R-.075]){
   block(X,X+.053,N+.025,F-.025,y+.08,y+.171,dark);
   const mid=(N+F)*.5,bot=y+.56;

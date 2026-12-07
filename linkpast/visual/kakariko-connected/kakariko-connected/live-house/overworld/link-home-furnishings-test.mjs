@@ -24,7 +24,7 @@ for(const a of model.parts){
 assert(plan.sources.filter(p=>p.kind==='shelf'||p.kind==='hearth').every(p=>p.n===plan.N),'Fixtures anchor to the north wall');
 assert(!blocked(room,room.x,room.door-.3,.145),'Flush walk line into the room');
 for(const a of plan.sources.filter(p=>!['shelf'].includes(p.kind)))
- assert(blocked(room,(a.l+a.r)/2,(a.n+a.f)/2,.145),a.kind);
+ assert(blocked(room,(a.l+a.r)/2,(a.n+a.contactEnd)/2,.145),a.kind);
 const outdoor=get(' function renderOutdoor(gl',' let linkHomeGL');
 assert(outdoor.includes('drawWideLight')&&outdoor.includes('drawLinkHomeFloor')&&outdoor.includes('drawLinkHomeFurnishings'));
 const roomRender=get(' function render(gl,program,attr,restore){\n  const shell',' const worldTextures=');
