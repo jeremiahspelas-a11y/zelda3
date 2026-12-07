@@ -43,6 +43,8 @@ node kakariko-connected/live-house/overworld/castle-rampart-width-test.mjs
 node kakariko-connected/live-house/overworld/stitched-atlas-test.mjs
 node kakariko-connected/live-house/play/world-launch-test.mjs
 node kakariko-connected/live-house/play/world-flight-test.mjs
+node kakariko-connected/live-house/play/world-culling-test.mjs
+node kakariko-connected/live-house/play/world-culling-runtime-test.mjs
 node kakariko-connected/live-house/overworld/waterfall-test.mjs
 node kakariko-connected/live-house/overworld/link-yard-fence-test.mjs
 node kakariko-connected/live-house/evidence/portal-route-audit.mjs

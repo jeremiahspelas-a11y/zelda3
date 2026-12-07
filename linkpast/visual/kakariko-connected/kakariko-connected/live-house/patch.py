@@ -142,5 +142,7 @@ s=rom_drops(s,rom)
 from combat.sword_variation_patch import apply as sword_variation,actor as sword_actor
 s=sword_variation(s)
 actor.write_text(sword_actor(actor.read_text()))
+from play.world_culling_patch import apply as layered_culling
+s=layered_culling(s)
 out.write_text(s)
 print('Patched',out)

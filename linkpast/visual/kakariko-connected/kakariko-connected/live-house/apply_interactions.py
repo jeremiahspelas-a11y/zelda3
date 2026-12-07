@@ -5,6 +5,7 @@ from overworld.cottage_shell_patch import apply as apply_cottages
 from overworld.cottage_rom import extract as check_cottages
 from prop_interaction_patch import apply as apply_props,apply_actor
 from rom_drop_patch import apply as apply_drops
+from play.world_culling_patch import apply as apply_culling
 from combat.sword_variation_patch import apply as apply_sword,actor as apply_sword_actor
 import json
 
@@ -13,7 +14,7 @@ def apply(site,rom):
     assert check_cottages(rom)==json.loads((top/'overworld/cottage-rom.json').read_text())
     html=site/'index.html'
     actor=site/'young/actor.js'
-    after=apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom))
+    after=apply_culling(apply_sword(apply_drops(apply_props(apply_cottages(html.read_text())),rom)))
     new_actor=apply_sword_actor(apply_actor(actor.read_text()))
     if after!=html.read_text():html.write_text(after)
     if new_actor!=actor.read_text():actor.write_text(new_actor)

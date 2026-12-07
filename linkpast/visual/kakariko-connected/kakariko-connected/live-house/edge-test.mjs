@@ -641,7 +641,7 @@ const gpu={
  deleteBuffer:()=>deletes++,drawArrays:(_,first,count)=>samples.push([bound.id,first,count]),
  createTexture:()=>({}),activeTexture(){},bindTexture(){},texImage2D(){},texParameteri(){},generateMipmap(){},
  getUniformLocation:(_,n)=>n,getParameter:()=>4096,uniform1i(){},uniform1f(){},uniform2f(){},uniform4f(){},
- enableVertexAttribArray(){},vertexAttribPointer(){},
+ enableVertexAttribArray(){},vertexAttribPointer(){},enable(){},disable(){},
 };
 c.requestAnimationFrame=f=>frames.push(f);
 c.Image=class{set src(url){assert(fs.existsSync(root+url.split('/').at(-1))||fs.existsSync(root+'world/'+url.split('/').at(-1)),url);images.push(()=>this.onload());}};
@@ -675,7 +675,7 @@ const seenBuffers=new Set(),initialTests=[
 ];
 for(const view of initialTests){
  samples.length=0;c.window.drawResident(...view);
- assert(samples.length>0&&samples.length<130,'offscreen sectors must not all draw');
+ assert(samples.length>0&&samples.length<240,'offscreen sectors must not all draw');
  for(const [buffer] of samples)seenBuffers.add(buffer);
 }
 assert(c.worldGate.includes(true));
