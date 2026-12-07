@@ -48,4 +48,11 @@ for row in (3779,3787,3795):
         points=[x for x in range(lo,hi) if im.getpixel((x,row))==light]
         assert len(points)>=6
         rosettes.append([min(points),max(points)+1,row+.5])
-print(json.dumps(dict(mouth=mouth,rims=rims,railBands=rail_bands,upper=upper,lower=lower,lowerBands=lower_bands,rosettes=rosettes)))
+# Use the exact blue water swatches sampled from this Light World crop.
+# A scan from the stone edge out distinguishes left and right shore.
+waters={(57,99,165),(57,99,173),(90,132,198)}
+sample_rows=(3768,3778,3789,3815,3829,3861,3869,3879,3884)
+banks=[]
+for columns in (range(1888,1871,-1),range(1951,1968)):
+    banks.append([[y,next((x+.5 for x in columns if im.getpixel((x,y)) in waters),None)] for y in sample_rows])
+print(json.dumps(dict(banks=banks,mouth=mouth,rims=rims,railBands=rail_bands,upper=upper,lower=lower,lowerBands=lower_bands,rosettes=rosettes)))

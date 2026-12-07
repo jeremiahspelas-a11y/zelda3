@@ -205,7 +205,7 @@ const cutawayView=()=>active==='watergate'&&version==='trial'&&mode==='inside';
 function look(name){
  mode=name;
  const p=data[active].angle*Math.PI/180;
- [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61]})[name];
+ [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[active==='watergate'&&version==='trial'?-.65:.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61]})[name];
  if(cutawayView()){yaw=.34;pitch=.90;}
  for(const k of cams)$(k).setAttribute('aria-pressed',String(k===name));
  $('side').disabled=false;

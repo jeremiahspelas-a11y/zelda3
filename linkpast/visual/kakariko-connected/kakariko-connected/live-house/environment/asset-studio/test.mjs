@@ -357,6 +357,22 @@ for(const z of [-3.6,-2.7,-1.8,-.95]){
 }
 assert(fs.statSync(rel+'watergate-roof-seam.png').size>10_000);
 assert(fs.statSync(rel+'watergate-roof-check.png').size>10_000);
+const grade=wm.siteGrade;
+assert(grade.raisedBy>.09&&grade.raisedBy<.11,'a small rise relative to flanking terrain, not a new stair');
+assert(grade.grade-grade.channel>.20&&grade.channel>grade.bed,'the channel is below dry grade and above the bed');
+const wetSides=new Set(),drySides=new Set();
+for(let i=grade.start;i<grade.end;i+=9){
+ const part=wm.surfaces[i/3],ys=[wm.p[i+1],wm.p[i+4],wm.p[i+7]];
+ if(part===12){
+  for(const y of ys)assert(Math.abs(y-grade.channel)<.00011,'no raised water slab');
+  wetSides.add(Math.sign(wm.p[i]));
+ }
+ if(part===9&&ys.every(y=>Math.abs(y-grade.grade)<.00011))drySides.add(Math.sign(wm.p[i]));
+}
+assert.deepEqual([...wetSides].sort(),[-1,1]);
+assert(drySides.has(-1)&&drySides.has(1),'each side has modeled dry ground above water');
+assert(wm.sourceTrace.banks[0].find(([r,x])=>x)[0]<wm.sourceTrace.banks[1].find(([r,x])=>x)[0],
+ 'east and west wet reaches are offset as in the sprite, not mirrored blue strips');
 const W=wm.fit;
 assert.equal(W.anchors.length,18);
 assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');

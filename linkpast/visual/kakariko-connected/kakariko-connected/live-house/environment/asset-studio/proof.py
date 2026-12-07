@@ -166,6 +166,7 @@ for count,(id,obj) in enumerate(study.items()):
     for suffix in ('','-wood'):
      draw(cut,.90,.34,Sx=560,wood=True).save(out/f'{id}-{version}{suffix}-{tag}.png',optimize=True)
     continue
+   if id=='watergate' and version=='trial' and tag=='orbit':view=(.49,-.65)
    render=draw(m,*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
    if obj.get('onlyStudy') and (version=='trial' or obj.get('hasBefore')):

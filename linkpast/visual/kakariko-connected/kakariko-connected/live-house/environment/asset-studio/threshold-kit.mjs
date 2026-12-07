@@ -792,7 +792,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   // For the untraced comparison model retain the original stair slope.
   const edge=border-.145,rear=back-.329,turn=.36;
   // All of the causeway, box, and rails bear on one raised dressed
-  // stone platform. The water meets its foot, not a floating tray edge.
+  // stone platform. Its foot continues below the channel surface.
   const base=masonry?masonry.footing.y0+.015:-.196,deckTop=walkTop-.002,rearEdge=rear-.157,frontEdge=end+.065;
   const platformStart=p.length;
   if(interior){
@@ -873,11 +873,58 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
    }
   }
  }
- // Presentation-only water and a low plinth. The source evidence keeps
- // the real shore mask separate from this isolated geometry study.
- if(!rails)bevelBox(-2.68,-.22,5.36,.05,back-.20,foot+.08,.012,shadow,green);
- const waterTop=masonry?lowerGround-.042:-.120;
- for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,waterTop-.051,w,.051,back-(rails?.57:.20),foot+.08,water,12);
+ // Keep the registered asset in its own coordinates. Lower the surrounding
+ // grade relative to the masonry, leaving the engraved approach and stairs
+ // unchanged. The original water colors identify opposite, offset banks;
+ // the sprite cannot tell us the vertical drop, which is a studio choice.
+ let siteGrade=null;
+ if(masonry&&descending&&trace?.banks){
+  const start=p.length;
+  const grade=lowerGround-.10,channel=grade-.22,bed=channel-.14;
+  const limit=2.68;
+  const z0=platform.rear-.018,z1=masonry.apron.z1+.19;
+  const dirt=[83,94,57],bankFace=[56,101,59];
+  const shoreCol=shore.map((v,i)=>v*.84+dirt[i]*.16);
+  // Bury the existing foundation along both flanks without filling the
+  // chamber or obstructing the mouth. A level water plane never climbs it.
+  for(const side of [-1,1]){
+   box(side<0?-border+.004:border-.18,bed,.176,platform.base-bed+.036,
+       platform.rear+.002,platform.front-.002,green,13);
+  }
+  box(-border+.004,bed,2*border-.008,platform.base-bed+.036,
+      platform.rear+.002,platform.rear+.195,green,13);
+  for(const [j,s] of [-1,1].entries()){
+   const measured=trace.banks[j].map(([row,px])=>[z(row,grade),px===null?limit:Math.max(border,Math.min(limit,Math.abs(x(px))))]);
+   const sections=[[z0,limit],...measured.filter(([Z])=>Z>z0&&Z<z1),[z1,limit]];
+   const edge=(xx,yy,zz)=>[s*xx,yy,zz];
+   for(let i=1;i<sections.length;i++){
+    const [A,a]=sections[i-1],[B,b]=sections[i];
+    const surface=(u,v,r,t,y,color,kind)=>{
+     if(u===r&&v===t)return;
+     const P=edge(u,y,A),Q=edge(v,y,B),R=edge(t,y,B),S=edge(r,y,A);
+     const up=(a,b,c)=>s>0?tri(a,b,c,color,kind):tri(a,c,b,color,kind);
+     if(v!==t)up(P,Q,R);
+     if(u!==r)up(P,R,S);
+    };
+    surface(border,border,a,b,grade,shoreCol,9);
+    if(a!==limit||b!==limit){
+     surface(a,b,limit,limit,channel,water,12);
+     quad(edge(a,grade,A),edge(b,grade,B),edge(b,channel-.012,B),edge(a,channel-.012,A),bankFace,9);
+    }
+   }
+  }
+  // A dry apron runs into the existing bottom tread; only the landscape
+  // grades down beside it, never the steps or the door threshold.
+  const near=masonry.apron.z1-.018;
+  quad([-border,grade,near],[-border,grade,z1],[border,grade,z1],[border,grade,near],shoreCol,9);
+  quad([masonry.apron.x0,lowerGround,near],[masonry.apron.x0,grade,z1],
+       [masonry.apron.x1,grade,z1],[masonry.apron.x1,lowerGround,near],shore,9);
+  siteGrade={start,end:p.length,grade,channel,bed,raisedBy:lowerGround-grade};
+ }else{
+  if(!rails)bevelBox(-2.68,-.22,5.36,.05,back-.20,foot+.08,.012,shadow,green);
+  const waterTop=masonry?lowerGround-.042:-.120;
+  for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,waterTop-.051,w,.051,back-(rails?.57:.20),foot+.08,water,12);
+ }
  mark('roof back',ledge?ledgeTop:deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
  mark('left deck edge',ledge?ledgeTop:deck);mark('right deck edge',ledge?ledgeTop:deck);
  mark('left approach',rails?walkTop+.188:.269);mark('right approach',rails?walkTop+.188:.269);mark('patterned paving',walkTop+.033);
@@ -951,5 +998,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,interior,rearClosure,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[joined?4:2][0][0]-roofTiers[crown?16:joined?5:3][0][0],crown,panel,shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,stairs:rails?{upper,lower,masonry}:null,rail,platform,interior,rearClosure,siteGrade,sourceTrace:trace,roof:ledge?{outerHeight:ledgeTop,centerHeight:centerTop,sections:roofTiers.map(loop=>loop.length),ledgeAcross:roofTiers[joined?4:2][0][0]-roofTiers[crown?16:joined?5:3][0][0],crown,panel,shell:roofShell,seat:joined?roofSeat:null,wallTop}:null,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }
