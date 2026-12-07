@@ -139,5 +139,8 @@ actor.write_text(native_carry_tracks(actor.read_text()))
 from rom_drop_patch import apply as rom_drops
 rom,=here.parent.parent.glob('.rom-verify.*/input/Zelda_Extracted_From_Upload.sfc')
 s=rom_drops(s,rom)
+from combat.sword_variation_patch import apply as sword_variation,actor as sword_actor
+s=sword_variation(s)
+actor.write_text(sword_actor(actor.read_text()))
 out.write_text(s)
 print('Patched',out)

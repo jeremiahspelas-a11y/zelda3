@@ -18,6 +18,7 @@ node kakariko-connected/live-house/overworld/world-buildings-test.mjs
 node kakariko-connected/live-house/overworld/ornament-test.mjs
 node kakariko-connected/live-house/overworld/cottage-shell-test.mjs
 node kakariko-connected/live-house/rom-drop-test.mjs
+node kakariko-connected/live-house/combat/sword-variation-test.mjs
 python kakariko-connected/live-house/prop_interaction_test.py kakariko-reference/private-site/dist/connected-village
 node kakariko-connected/live-house/environment/smithy-water-test.mjs
 node kakariko-connected/live-house/edge-test.mjs
@@ -63,6 +64,7 @@ node kakariko-connected/live-house/combat/test.mjs
 node young-link-import/web/equipment-test.mjs
 node young-link-import/web/actor-smoke.mjs
 node young-link-import/web/prop-actor-smoke.mjs
+node young-link-import/web/sword-actor-smoke.mjs
 node kakariko-connected/live-house/environment/village-trees-test.mjs
 python kakariko-connected/release/production-gate.py --board
 printf '\nData and movement gates passed. Inspect the changed module in browser and approve the appearance before publishing.\n'
