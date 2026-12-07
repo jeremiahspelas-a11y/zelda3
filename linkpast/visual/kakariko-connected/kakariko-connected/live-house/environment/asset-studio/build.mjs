@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {gallery} from './gallery.mjs';
 import {sanctuaryModel,palaceModel,watergateModel,sluiceModel} from './threshold-kit.mjs';
 const r='kakariko-connected/live-house/environment/',src=r+'asset-studio/';
 const site='kakariko-reference/private-site/dist/connected-village/';
@@ -624,6 +625,8 @@ const sluicePalette=sourcePalette('Sluice',site+'asset-studio/watergate-sluice-s
 });
 const watergate=watergateModel(watergatePalette);watergate.n=meshNormals(watergate.p);
 const formerWatergate=watergateModel(watergatePalette,{full:false});formerWatergate.n=meshNormals(formerWatergate.p);
+const unweathered=watergateModel(watergatePalette,{worn:false});unweathered.n=meshNormals(unweathered.p);
+
 const sluice=sluiceModel(sluicePalette);sluice.n=meshNormals(sluice.p);
 const record=wide.radialOak.instances[0],place=kits.castleOakPlacement(record);
 const tree=emit((v,put)=>kits.radialOakStudy(wide.radialOak,0,0,0,()=>0,put,'even',place.seed));
@@ -656,9 +659,9 @@ B.palace={name:'Hyrule Castle door',ref:'Identical sprite at the West, Central, 
  crop:palaceCrop,at:[26,32],angle:35,hinge:{degrees:84},onlyStudy:true,base:palace,trial:palace,
  note:'The native animation leaves a remnant at each side before the doorway clears. This study interprets it as two inward-opening green leaves, with the raised pale heraldic ribs and carved stone surround kept in 3D.'};
 B.watergate={name:'Watergate exterior',ref:'Light World area 59 · original Watergate entrance (78)',palette:Object.values(watergatePalette),
- crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',lengthProof:'watergate-length-check.png',
+ crop:watergateCrop,at:[47.5,80.5],angle:58,onlyStudy:true,hasBefore:true,base:formerWatergate,trial:watergate,fitProof:'watergate-proportion-check.png',detailProof:'watergate-detail-check.png',lengthProof:'watergate-length-check.png',weatherProof:'watergate-weather-check.png',
  evidence:'watergate-native-states.png',
- note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. Width, roof and arch are unchanged. Operate the separate Interior sluice study to see what moves.'};
+ note:'The exterior opening is always open. This fit pins the roof, medallions, hood, threshold and approach to their sprite positions. The full southern approach now includes the last carved paver, the two parapet ends and the stairs down to the ground. Rounded stone corners, pitted faces and a hint of moss soften the masonry without changing the footprint, roof or arch. Operate the separate Interior sluice study to see what moves.'};
 B.sluice={name:'Interior sluice',ref:'Room 267 · native Water Gate Large object',palette:Object.values(sluicePalette),
  sourceImage:'watergate-sluice-sprite.png',crop:[0,0,96,48],at:[48,43],angle:55,hinge:{motion:'slide',distance:1.10},onlyStudy:true,base:sluice,trial:sluice,
  evidence:'watergate-native-states.png',
@@ -710,7 +713,9 @@ ${dim(x(H.trimFace),x(H.leafFace),240)}${dim(x(H.leafBack),x(H.trimBack),240)}
 </g></svg>`;
 fs.writeFileSync(out+'door-depth.svg',depthDiagram);
 fs.writeFileSync(out+'studio.json',JSON.stringify(index));
+fs.writeFileSync(out+'gallery.html',fs.readFileSync(src+'gallery.html','utf8').replace('<!-- GENERATED STUDIO CARDS -->',gallery(index)));
+if(!process.env.STUDIO_PROOF_ONLY||process.env.STUDIO_PROOF_ONLY.split(',').includes('watergate'))fs.writeFileSync(out+'watergate-comparison.tmp.json',JSON.stringify(unweathered));
 for(const f of ['index.html','viewer.mjs','door-families.html'])fs.copyFileSync(src+f,out+f);
 execFileSync('python',[src+'wood.py',out],{stdio:'inherit'});
-execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});
+try{execFileSync('python',[src+'proof.py',out,site+'world/overworld-light.png'],{stdio:'inherit'});}finally{fs.rmSync(out+'watergate-comparison.tmp.json',{force:true});}
 console.log(Object.entries(B).map(([k,a])=>[k,a.dim,a.trialDim]));

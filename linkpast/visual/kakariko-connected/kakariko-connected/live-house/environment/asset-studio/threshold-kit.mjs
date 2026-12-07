@@ -390,7 +390,7 @@ export const WATERGATE_SURVEY={
   ['left approach',1888.5,3858.5],['right approach',1950.5,3858.5],
   ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
-export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true}={}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true,worn=full}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -400,6 +400,45 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  const front=z(3824.5,clear),lipFront=z(3818.5,hood),frontDeck=z(3811.5,deck),back=z(3760.5,deck);
  const border=x(1950.5),rim=.875;
  const throat=(a,r,h)=>[r*Math.cos(a),spring+h*Math.sin(a)];
+ // A genuine rounded stone shell, with quarter-circle rollovers
+ // around both horizontal and vertical arrises, inside the same box.
+ // Keep the older study byte-for-byte reproducible when worn is false.
+ function stone(X,Y,W,H,z0,z1,bevel,col,edge=col){
+  if(!worn){bevelBox(X,Y,W,H,z0,z1,bevel,col,edge);return;}
+  const r=Math.min(bevel*1.52,H*.33,W*.22,(z1-z0)*.22);
+  const levels=[];
+  for(let j=0;j<=2;j++){
+   const a=j*Math.PI/4;
+   levels.push([Y+r*(1-Math.cos(a)),r*(1-Math.sin(a))]);
+  }
+  for(let j=2;j>=0;j--){
+   const a=j*Math.PI/4;
+   levels.push([Y+H-r*(1-Math.cos(a)),r*(1-Math.sin(a))]);
+  }
+  const ring=([y,q])=>{
+   const left=X+q,right=X+W-q,near=z0+q,far=z1-q;
+   const rad=Math.min(r*1.28,(right-left)*.45,(far-near)*.45);
+   const centers=[[right-rad,far-rad],[left+rad,far-rad],[left+rad,near+rad],[right-rad,near+rad]];
+   return centers.flatMap(([x,z],k)=>Array.from({length:3},(_,j)=>{
+    const a=k*Math.PI/2+j*Math.PI/4;
+    return [x+Math.cos(a)*rad,y,z+Math.sin(a)*rad];
+   }));
+  };
+  const bands=levels.map(ring);
+  for(let k=0;k<bands.length-1;k++){
+   const Q=bands[k],P=bands[k+1];
+   const tone=k===0||k===bands.length-2?edge:col;
+   for(let j=0;j<P.length;j++){
+    const q=(j+1)%P.length;quad(Q[j],P[j],P[q],Q[q],tone,13);
+   }
+  }
+  for(const [l,cap] of [[0,bands[0]],[1,bands.at(-1)]]){
+   const mid=[X+W/2,l?Y+H:Y,(z0+z1)/2];
+   for(let j=0;j<cap.length;j++){
+    const q=(j+1)%cap.length;tri(mid,cap[l?q:j],cap[l?j:q],col,13);
+   }
+  }
+ }
  const survey=new Map(F.landmarks.map(row=>[row[0],row.slice(1)])),anchors=[];
  const mark=(name,y)=>{const [px,py]=survey.get(name);const xyz=[x(px),y,z(py,y)];anchors.push({name,xyz,pixel:[px,py]});return xyz};
  // Full-width roof supports outside the actual passage. The roof recedes
@@ -408,7 +447,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   const side=sign<0?-border:half;
   for(let row=0;row<4;row++)for(let j=0;j<7;j++){
    const dz=(frontDeck-back)/7;
-   bevelBox(side,.09+row*.49,border-half,.486,back+j*dz+.008,back+(j+1)*dz-.008,.02,(row+j)%5===0?green:mint,light);
+   stone(side,.09+row*.49,border-half,.486,back+j*dz+.008,back+(j+1)*dz-.008,.02,(row+j)%5===0?green:mint,light);
   }
   // Trace the stone shoulders separately from the wider roof footprint.
   box(sign<0?-outer:half,.128,outer-half,1.095,frontDeck,front+.008,mint,6);
@@ -448,12 +487,12 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  };
  level(cap,deck-.166,deck,mint);
  const panelLeft=x(1906.5),panelRight=x(1932.5);
- bevelBox(panelLeft,deck,panelRight-panelLeft,.044,z(3774.5,deck+.044),roofEnd,.013,green,mint);
+ stone(panelLeft,deck,panelRight-panelLeft,.044,z(3774.5,deck+.044),roofEnd,.013,green,mint);
  for(const sign of [-1,1]){
   for(let j=0;j<7;j++){
    const a=3764.5+j*6,b=a+5.8,R=sign<0?-border:.94;
    const chamfer=j===0?.072:0;
-   bevelBox(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
+   stone(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
   }
  }
  box(-.033,deck+.044,.066,.028,z(3775.5,deck+.071),z(3806.2,deck+.071),light);
@@ -470,10 +509,10 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // paving between the wider side strips of the approach.
  const threshold=z(3838.5,floor);
  box(-half,-.08,2*half,.08+floor,back-.026,threshold-.38,shadow);
- bevelBox(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
+ stone(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
  for(let j=0;j<4;j++){
   const top=floor-.023*j, start=3838.5+1.95*j;
-  bevelBox(-half,-.079,2*half,.079+top,z(start,top),z(start+2.12,top),.009,j%2?mint:green,light);
+  stone(-half,-.079,2*half,.079+top,z(start,top),z(start+2.12,top),.009,j%2?mint:green,light);
  }
  const walkTop=.058,walkEnd=full?3887.8:3877.5,footRow=full?3903.5:3877.5;
  const end=z(walkEnd,walkTop),foot=full?z(footRow,-.086):end,pavers=full?5:4;
@@ -481,7 +520,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  for(let i=0;i<pavers;i++){
   const Z=z(i===4?3880.35:3846.8+i*7.8,walkTop);
   const floorWidth=x(1926.5)-x(1912.5);
-  bevelBox(-floorWidth/2,walkTop-.01,floorWidth,.029,Z,Z+.535,.009,mint,light);
+  stone(-floorWidth/2,walkTop-.01,floorWidth,.029,Z,Z+.535,.009,mint,light);
   box(-.343,walkTop+.02,.686,.012,Z+.145,Z+.423,green);
   box(-.245,walkTop+.032,.49,.005,Z+.225,Z+.34,mint);
  }
@@ -489,11 +528,11 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   const xx=sign<0?-border:border-rim;
   box(xx,-.147,rim,.172,frontDeck,end,green);
   const X=sign<0?-border+rim:half, W=border-rim-half;
-  bevelBox(X,-.14,W,.24,z(3820.5,.10),z(3845.5,.10),.015,green,mint);
+  stone(X,-.14,W,.24,z(3820.5,.10),z(3845.5,.10),.015,green,mint);
   for(let k=0;k<(full?9:8);k++){
    const a=3818.5+k*7.7;if(a>=(full?3880.5:3877))break;
    const Z0=z(a,.269),Z1=z(Math.min(a+7.5,full?3880.5:3878),.269);
-   bevelBox(xx,.016,rim,.253,Z0,Z1,.024,k%3?mint:light,light);
+   stone(xx,.016,rim,.253,Z0,Z1,.024,k%3?mint:light,light);
   }
  }
  // The old inspection crop stopped before the last tile and landing.
@@ -504,19 +543,19 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(let i=0;i<4;i++){
    const y=.052-.046*i, start=3887.8+3.89*i;
    const Z0=z(start,y),Z1=z(i===3?footRow:start+4.05,y);
-   bevelBox(-.834,-.153,1.668,y+.153,Z0,Z1,.012,i%2?mint:light,green);
+   stone(-.834,-.153,1.668,y+.153,Z0,Z1,.012,i%2?mint:light,green);
    box(-.817,y-.044,1.634,.015,Z1+.001,Z1+.004,mixWater(mint,shadow,.47));
   }
   function mixWater(a,b,w){return a.map((p,i)=>p*(1-w)+b[i]*w);}
   for(const sign of [-1,1]){
    const x0=sign<0?-border:border-rim;
    const z0=z(3880.4,.269),z1=z(3901.8,.23);
-   bevelBox(x0,-.15,rim,.375,z0,z1,.043,green,mint);
-   bevelBox(x0+.018,.196,rim-.036,.076,z0-.018,z(3887.2,.271),.028,light,mint);
+   stone(x0,-.15,rim,.375,z0,z1,.043,green,mint);
+   stone(x0+.018,.196,rim-.036,.076,z0-.018,z(3887.2,.271),.028,light,mint);
    const xc=x0+rim*.5;
    for(let j=0;j<3;j++){
     const start=z(3887.5+j*4.15,.227);
-    bevelBox(xc-.286,.212,.572,.022,start,start+.275,.010,mint,light);
+    stone(xc-.286,.212,.572,.022,start,start+.275,.010,mint,light);
     box(xc-.168,.234,.336,.006,start+.104,start+.183,mixWater(green,shadow,.45));
    }
    box(x0+.014,stoneGround-.054,rim-.028,.036,z1-.007,z1+.018,shadow);
@@ -533,6 +572,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
  // Finishing pass only: preserve every vertex in the registered base.
  // Dark teal mortar backs the open block joints; charcoal is restricted
  // to blind grooves and arrises rather than covering the mint faces.
+ if(worn)for(let i=0;i<surfaces.length;i++)if(surfaces[i]===6)surfaces[i]=13;
  const detailStart=p.length;
  const mix=(a,b,k)=>a.map((v,i)=>v*(1-k)+b[i]*k);
  const mortar=mix(green,shadow,.54),soft=mix(green,shadow,.26);
@@ -599,5 +639,5 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
+ return {p,c,surfaces,detailStart,worn,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }

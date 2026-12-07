@@ -141,10 +141,21 @@ const woodMaterial=new T.ShaderMaterial({
    base=paint*(1.+.065*fleck);
    gloss=pow(sat(dot(N,H)),36.)*.084;
   }
-  if(part>11.5){
+  if(part>11.5&&part<12.5){
    float wave=.55*sin(p.x*14.+p.z*5.)+.45*sin(p.x*5.-p.z*17.);
    base=paint*(1.+.17*wave);
    gloss=pow(sat(dot(N,H)+wave*.045),32.)*.16;
+  }
+  if(part>12.5){
+   // Pores and low-frequency runoff break up large flat faces. The
+   // sprite's stone tones remain the base; moss is mostly near the foot.
+   float mottled=.5+.25*sin(p.x*9.+p.z*5.+sin(p.y*11.))+.21*sin(p.z*14.-p.y*7.+p.x*4.);
+   float pores=sin(p.x*124.+p.z*69.)*sin(p.y*154.-p.x*97.+p.z*22.);
+   float speck=smoothstep(.35,.94,pores)*(1.-smoothstep(.2,.8,fwidth(pores)));
+   float damp=smoothstep(.55,1.,mottled)*(1.-smoothstep(.15,.92,p.y))*.33;
+   base=paint*(.91+.16*mottled-.11*speck);
+   base=mix(base,base*vec3(.67,.96,.61),damp);
+   gloss=pow(micro,17.)*.022;
   }
   vec3 lit=base*(.53+diffuse)+vec3(1.,.89,.71)*gloss;
   gl_FragColor=vec4(lit,1.);
@@ -257,6 +268,7 @@ async function show(id,v,keep=false){
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+(a.sourceImage??id+'.png');$('origin').textContent=a.ref;
+ $('weatherProof').hidden=!a.weatherProof;if(a.weatherProof)$('weatherProof').href='./'+a.weatherProof;
  $('lengthProof').hidden=!a.lengthProof;if(a.lengthProof)$('lengthProof').href='./'+a.lengthProof;
  $('detailProof').hidden=!a.detailProof;if(a.detailProof)$('detailProof').href='./'+a.detailProof;
  $('fitProof').hidden=!a.fitProof;if(a.fitProof)$('fitProof').href='./'+a.fitProof;

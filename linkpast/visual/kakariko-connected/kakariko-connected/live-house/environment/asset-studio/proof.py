@@ -60,6 +60,13 @@ def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  wave=.55*np.sin(x*14+z*5)+.45*np.sin(x*5-z*17)
  base[watery]=(paint*(1+.17*wave)[:,None])[watery]
  gloss[watery]=(sat(face@H+wave*.045)**32*.16)[watery]
+ worn=region==13
+ mottled=.5+.25*np.sin(x*9+z*5+np.sin(y*11))+.21*np.sin(z*14-y*7+x*4)
+ pores=np.sin(x*124+z*69)*np.sin(y*154-x*97+z*22)
+ speck=smooth(.35,.94,pores)*.75
+ damp=smooth(.55,1,mottled)*(1-smooth(.15,.92,y))*.33
+ base[worn]=(paint*(.91+.16*mottled-.11*speck)[:,None]*(1+damp[:,None]*(np.array([.67,.96,.61])-1)))[worn]
+ gloss[worn]=(micro**17*.022)[worn]
  lit=base*(.53+diffuse)[:,None]+np.array([1.,.89,.71])*gloss[:,None]
  return np.where(lit<=.0031308,lit*12.92,1.055*np.maximum(lit,0)**(1/2.4)-.055)*255
 
@@ -279,3 +286,14 @@ if (out/'watergate-geometry.json').exists():
    picture=draw(model[v],.26,.98,Sx=410,wood=True,registration=(38,205,223))
    ruler.paste(picture,(X,35))
   ruler.save(out/'watergate-length-check.png',optimize=True)
+
+
+plain=out/'watergate-comparison.tmp.json'
+if plain.exists():
+ current=json.loads((out/'watergate-geometry.json').read_text())['trial']
+ former=json.loads(plain.read_text())
+ board=Image.new('RGB',(840,460),'#17251f');d=ImageDraw.Draw(board)
+ for i,(name,mesh) in enumerate((('Earlier stone finish',former),('Rounded and weathered',current))):
+  x=i*420;d.text((x+14,12),name,font=font,fill='#fff3d7')
+  board.paste(draw(mesh,.38,.61,Sx=420,wood=True),(x,36))
+ board.save(out/'watergate-weather-check.png',optimize=True)

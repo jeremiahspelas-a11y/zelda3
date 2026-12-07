@@ -203,6 +203,20 @@ assert.equal(wm.fit.approachEndRow,3903.5);
 assert(wm.fit.frontToBack/short.fit.frontToBack>1.25&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
 assert(fs.statSync(rel+'watergate-detail-check.png').size>10_000);
 assert(fs.statSync(rel+'watergate-length-check.png').size>10_000);
+const galleryHTML=fs.readFileSync(rel+'gallery.html','utf8');
+const galleryCards=[...galleryHTML.matchAll(/<li class="card"><a href="\.\/\?asset=([^&]+)&amp;view=orbit"/g)].map(m=>m[1]);
+assert.deepEqual(galleryCards.sort(),Object.keys(data).sort(),'gallery renders every 3D asset exactly once');
+for(const m of galleryHTML.matchAll(/(?:href|src)="([^"#]+)"/g)){
+ const relative=m[1].split('?')[0];
+ if(!relative||relative==='./')continue;
+ assert(fs.existsSync(rel+relative),'live gallery destination or preview exists: '+relative);
+}
+assert(wm.worn&&wm.surfaces.includes(13)&&!short.surfaces.includes(13));
+assert(wm.p.length/9<25_000&&fs.statSync(rel+'watergate-geometry.json').size<6_600_000,'rounded geometry stays within phone budget');
+assert(fs.statSync(rel+'watergate-weather-check.png').size>10_000);
+const priorRounded=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
+ '29d3aa68f5c25b6fab64f292f2cbf92a8b80636d:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:9*1024*1024})).trial;
+assert.deepEqual(wm.fit,priorRounded.fit,'all measurements and original anchor positions stay fixed');
 const W=wm.fit;
 assert.equal(W.anchors.length,18);
 assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');
@@ -368,6 +382,7 @@ for(const ready of [true,false]){
  assert.equal(get('fitProof').href,'./watergate-proportion-check.png');
  assert.equal(get('detailProof').href,'./watergate-detail-check.png');
  assert.equal(get('lengthProof').href,'./watergate-length-check.png');
+ assert.equal(get('weatherProof').href,'./watergate-weather-check.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();
