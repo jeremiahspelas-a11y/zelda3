@@ -16,12 +16,14 @@ node kakariko-connected/live-house/environment/approved-assets-test.mjs
 node kakariko-connected/live-house/environment/smithy-water-test.mjs
 node kakariko-connected/live-house/edge-test.mjs
 node kakariko-connected/live-house/test.mjs
+node kakariko-connected/live-house/play/follow-camera-test.mjs
 node kakariko-connected/live-house/collision/test.mjs
 node kakariko-connected/live-house/well/test.mjs
 node kakariko-connected/live-house/overworld/test.mjs
 node kakariko-connected/live-house/overworld/terrain-tree-test.mjs
 node kakariko-connected/live-house/overworld/radial-oak-test.mjs
 node kakariko-connected/live-house/overworld/oak-collision-test.mjs
+node kakariko-connected/live-house/overworld/rose-hedges-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
 node kakariko-connected/live-house/overworld/masonry-test.mjs

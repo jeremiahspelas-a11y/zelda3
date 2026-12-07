@@ -123,8 +123,10 @@
   if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
   if(!wideLight?.isWide(x,z))return null;
   const h=wideLight.height(x,z);
+  const hedge=wideLight.hedgeTop?.(x,z);
+  if(hedge!=null&&y<hedge+.08)return true;
   const cap=wideLight.bridgeRole(x,z)==='parapet'?h+wideLight.bridgeSpec(x,z).capHeight:wideLight.castleWallTop(x,z);
-  return h===null||(cap!==null?y<cap+.06:(y<h+.54&&wideLight.staticSolid(x,z))||(y<h+1.55&&wideLight.oakHit(x,z)));
+  return h===null||y+.50<h+.09||(cap!==null?y<cap+.06:(y<h+.54&&wideLight.staticSolid(x,z))||(y<h+1.55&&wideLight.oakHit(x,z)));
  }
  function drawWideLight(gl,attr,restore){
   if(!wideLight)return;

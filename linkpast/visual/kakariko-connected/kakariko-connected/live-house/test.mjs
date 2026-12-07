@@ -59,7 +59,8 @@ assert.equal(fit.clearHeight,2.08);assert.equal(fit.width,1.2);assert.equal(sp.h
 assert.ok(h.doorFits(sp));assert.ok(h.doorFits(sp,.075));assert.ok(h.doorFits(sp,.13));assert.ok(!h.doorFits(sp,.25));
 assert.ok(h.doorFits({halfWidth:.27,headRadius:.14,walkHeight:1.90},.16));
 assert.ok(fit.clearHeight-1.90>=.17,'adult headroom at arch center');
-assert.match(html,/const boom=3.25/);
+assert.match(html,/const FOLLOW_CLASSIC=Object.freeze\({boom:3.25,focus:1.02/);
+assert.match(html,/const FOLLOW_CLOSE=Object.freeze\({boom:2.72,focus:.90/);
 assert.match(html,/visualHeight\(walker\)\+\.84/);
 assert.ok(!h.doorFits({halfWidth:.23,headRadius:.14,walkHeight:2.09}));
 assert.ok(!h.doorFits({halfWidth:.61,headRadius:.14,walkHeight:1.35}));

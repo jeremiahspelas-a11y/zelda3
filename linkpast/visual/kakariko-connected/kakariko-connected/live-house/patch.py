@@ -112,5 +112,7 @@ from underlay.terrain_patch import apply as terrain_base
 s=terrain_base(s)
 from environment.approved_asset_patch import apply as shared_assets
 s=shared_assets(s)
+from play.follow_camera_patch import apply as close_camera
+s=close_camera(s)
 out.write_text(s)
 print('Patched',out)

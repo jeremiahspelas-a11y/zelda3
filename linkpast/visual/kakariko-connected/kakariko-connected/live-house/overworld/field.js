@@ -75,22 +75,26 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   const y=v>=u?h*(1-v)+vertex(i,j+1)*(v-u)+q*u:h*(1-u)+vertex(i+1,j)*(u-v)+q*v;
   return shallow(cell(i,j))?waterAt(i,j)-.10:y;
  }
+ const roses=typeof makeRoseHedges==='function'&&meta.roseHedges?makeRoseHedges(meta.roseHedges,X,Z,height):null;
+ const hedgeTop=(x,z)=>roses?.top(x,z)??null;
+ const roseHit=(x,z,r=0)=>roses?.hit(x,z,r)??false;
  const oak=oakMode==='radial'&&meta.radialOak?makeCastleOakCollision(meta.radialOak,height):null;
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
   const [i,j]=grid(x,z),k=cell(i,j);
   if(ramparts?.isSupport(i,j))return true;
+  if(roses?.has(i,j))return roseHit(x,z);
   return solid(k)&&!(k!==255&&oak?.legacyCells.has(j*N+i));
  }
  const staticBlocked=(x,z)=>deep(at(x,z))||staticSolid(x,z);
  function canStand(x,z,r=.16){
-  return !oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
+  return !roseHit(x,z,r)&&!oakHit(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>!staticBlocked(x+dx,z+dz));
  }
  function step(p,dx,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));let q=p;
   for(let i=0;i<n;i++){
    const x=q.x+dx/n,z=q.z+dz/n,k=at(x,z);
-   if(!canStand(x,z))return {...q,reason:deep(k)?'Deep water · swimming not wired':oakHit(x,z,.16)?'Oak trunk or roots':'Native wall, bank or blocked edge'};
+   if(!canStand(x,z))return {...q,reason:deep(k)?'Deep water · swimming not wired':oakHit(x,z,.16)?'Oak trunk or roots':roseHit(x,z,.16)?'Rosehedge':'Native wall, bank or blocked edge'};
    const y=height(x,z);
    if(y===null||Math.abs(y-q.y)>(stairs(k)?.34:.24))return {...q,reason:'Grade or cliff'};
    q={x,y,z};
@@ -103,6 +107,22 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   const grass=[.29,.43,.24],stone=[.45,.39,.30],water=[.15,.35,.47];
   const c=deep(k)||shallow(k)?water:solid(k)?stone:grass,blend=deep(k)||shallow(k)?.15:.35;
   return c.map((v,p)=>v*(1-blend)+Math.min(.75,bytes[t+p]/255)*blend);
+ }
+ function roseFloor(i,j){
+  // Pink ink and dark decorative edging do not get baked into the soil
+  // under the 3D hedge. Extend surrounding grass instead of a painted strip.
+  const near=[0,0,0];let total=0;
+  for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){
+   if(!dx&&!dz)continue;
+   const u=i+dx,v=j+dz,k=cell(u,v),f=feature(u,v);
+   if((k!==0&&k!==0x48)||(f!==0&&f!==1))continue;
+   const p=P+3*(v*N+u);
+   if(bytes[p+1]<=bytes[p]+22||bytes[p+1]<=bytes[p+2]+28)continue;
+   const w=1/(dx*dx+dz*dz),c=color(u,v,0);
+   for(let a=0;a<3;a++)near[a]+=w*c[a];
+   total+=w;
+  }
+  return total?near.map(c=>c/total):[.29,.45,.245];
  }
  const segments=meta.names.map((name,id)=>({id,name,ox:X+id%8*32,oz:Z+Math.floor(id/8)*32,type:'wide',base:{image:'full-light-'+id}}));
  function surface(i,j){
@@ -181,6 +201,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
    const eastWater=eastChannel.has(j*N+i),mound=eastMoundCells.has(j*N+i);
    const f0=feature(i,j),castle=castleStoneAt(i,j),tree=f0===5,fitted=f0===7||eastBushCells.has(j*512+i)||eastRails.has(j*N+i)||ruinPillars.has(j*N+i)||visualPropCells?.has(j*N+i)||mound,deck=f0===8;
+   const hedge=roses?.has(i,j)||f0===6;
    const key=j*N+i,stoneRail=stoneRails.has(key),underStone=stoneChannel.has(key),stoneWalk=stoneDeck.has(key);
    const fence=moatFenceCells.has(key)||routeFences.has(key);
    const styled=routeWet.has(key);
@@ -195,21 +216,9 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
    }
    const bridge=bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5);
    const col=(tree||fitted||fence||detailed&&solid(k)&&!ledge)?color(i,j,0):c;
-   const surfaceColor=stoneWalk?[.48,.67,.555]:mound?[.52,.39,.24]:deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
+   const surfaceColor=hedge?roseFloor(i,j):stoneWalk?[.48,.67,.555]:mound?[.52,.39,.24]:deck?[.23,.40,.42]:f0===2?[.52,.39,.24]:f0===4?[.55,.66,.55]:col;
    if(!styled&&eastWater)put(floor.map(([x,y,z])=>[x,meta.eastExpansion.bridge.water[2],z]),[0,1,0],color(i,j,8),6);
-   if((!wet||!styled)&&!eastWater)put(floor,[0,1,0],surfaceColor,stoneWalk?2:mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
-   if(f0===6){
-    // Raised clipped flowering hedge from the native courtyard footprint.
-    const [a,,,b]=floor,z=a[2]+.25,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
-    const r=.255,ht=.70,petals=[.62,.31,.42],dark=[.44,.21,.28];
-    const point=(k,h,s)=>[x+Math.cos(k*Math.PI/4)*r*s,y+h,z+Math.sin(k*Math.PI/4)*r*s];
-    for(let k=0;k<8;k++){
-     const mid=(k+.5)*Math.PI/4,n=[Math.cos(mid),.08,Math.sin(mid)];
-     detail([point(k,0,.76),point(k,.46,1),point(k+1,.46,1),point(k+1,0,.76)],n,dark,8);
-     detail([point(k,.46,1),point(k,.60,.67),point(k+1,.60,.67),point(k+1,.46,1)],n,petals,8);
-     detail([point(k,.60,.67),[x,y+ht,z],[x,y+ht,z],point(k+1,.60,.67)],[0,1,0],petals,8);
-    }
-   }
+   if((!wet||!styled)&&!eastWater)put(floor,[0,1,0],surfaceColor,hedge?0:stoneWalk?2:mound?9:wet?6:pit(k)?11:solid(k)&&!detailed&&!tree&&!fitted&&!fence?11:f0===1||tree||fitted||fence?1:f0===2?9:f0===4||deck?2:0);
    if(castle&&!stoneRail){
     const h=wallLevel(i,j);
     detail(floor.map(([x,y,z])=>[x,h,z]),[0,1,0],[.84,.77,.61],45);
@@ -234,17 +243,18 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
      if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&f0!==6&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!hedge&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
    }
   }
+  roses?.draw(s,detail);
   ramparts?.draw(s,detail);
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }
