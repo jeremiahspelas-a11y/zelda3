@@ -32,6 +32,6 @@ assert.deepEqual([...outcomes].sort((a,b)=>a-b),[0,216,217,227],'four original o
 assert.deepEqual([...fixed].sort((a,b)=>a-b),[0,220],'bombs are not rerolled into other collectible types');
 const special=spec.entries.find(e=>e[1]>=128)[0];
 assert.equal(rules.reveal((special%256)*16,Math.floor(special/256)*16,0),null);
-assert(html.includes('spawnOriginalDrop(o,now);propHeld=o;')&&html.includes('spawnOriginalDrop(o,now);propPieces='));
+assert(html.includes('spawnOriginalDrop(o,now);propHeld=o;')&&(html.includes('spawnOriginalDrop(o,now);propPieces=')||html.includes('spawnOriginalDrop(o,now);addPropBreak(o,linkYaw,now,')));
 assert(html.includes('ensureWideMesh(gl,wideLight.segments[id])'),'a lifted native prop may not shut off resident outdoor draw');
 console.log('Direct ROM opcode execution, 147 anchored secrets, all four random outcomes, fixed drops, special-route guard and same-chunk rebuild passed.');
