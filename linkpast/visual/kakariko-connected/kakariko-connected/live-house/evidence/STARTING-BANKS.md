@@ -1,4 +1,6 @@
 # Starting-area terrain and mobile sword
+
+The southern terrain description below records the retired first pass. See [South of Link’s House](LINK-SOUTH-MESA.md) for the corrected, higher cliff.
 - Light World screen 44 is the first pass. The source atlas shows the house on a low yard bank, the lower road, and the opposite bank beyond it. The atlas traces orients and shapes each 3D side; the original 8px collision classes identify the terrain faces and retain the legal corridor. The yard rises about 0.91 world units; the south basin dips at most 0.67. These heights are authored visual estimates, not extracted ROM elevation fields.
 - The existing terrain draws the bank mesh and supplies the same elevations to walking, houses, bush placement, and fences. Old tile-proxy walls are omitted only where replaced. Tested the original northwest/south access pattern and side blockers; both screen edges and the original tile bytes remain unchanged.
 - Ordinary grounded strikes use original leg cycles weighted by the resulting walk motion, with the original upper-body strike and contact markers. Directional aim and the three-hit queue remain. Jump slash, spin, lift and throw retain their separate animation rules.
