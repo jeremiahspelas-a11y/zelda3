@@ -124,5 +124,7 @@ from overworld.link_yard_fence_patch import install as link_yard_fence
 s=link_yard_fence(s)
 from play.flight_patch import apply as whole_world_flight
 s=whole_world_flight(s)
+from play.residency_patch import apply as whole_world_residency
+s=whole_world_residency(s)
 out.write_text(s)
 print('Patched',out)

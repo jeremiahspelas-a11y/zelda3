@@ -14,7 +14,7 @@ const root=fs.readFileSync(base+'index.html','utf8');
 const html=fs.readFileSync(base+'connected-village/index.html','utf8');
 assert(root.includes("new URL('./connected-village/',location.href)")&&!root.includes('Kakariko'));
 assert(html.includes("const requestedPlay = romWorldLaunch(new URLSearchParams(location.search)).play"));
-assert(html.includes("romWorldFinish?.(true)")&&html.includes("if(global&&ready&&stitchedAtlas&&cameraMode!=='map')"));
+assert(html.includes("romWorldFinish?.(true)")&&html.includes("if(global&&ready&&stitchedAtlas&&worldIsResident()&&cameraMode!=='map')"));
 assert(html.includes('[-32,-128,256,256]:ATLAS_BOX'));
 assert(html.includes("atlasOn=overlayQuery==='1'||(overlayQuery===null&&stitchedAtlas)"));
 assert(html.includes("if(start==='world-atlas'&&!query.has('screen'))throw"));

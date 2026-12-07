@@ -16,7 +16,7 @@ const src=html.slice(html.indexOf('const CONNECTED_WORLD='),html.indexOf('functi
 const art=html.slice(html.indexOf('/* ALttP tree kit:'),html.indexOf(' // V32: split actual sill boxes'));
 const setup=[
  'treeArtStatus=fitAtlasForest(parts,NATIVE_FOREST,buildWalkWorld(parts,new Set()).height,atlasForestDimensions);liveVillageTrees=villageTreeParts(parts);const walkWorld=buildWalkWorld(parts,new Set());alignNativeBushes(data.parts,bushPlans,walkWorld.height);',
- "let joy={x:0,z:0},walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
+ "let joy={x:0,z:0},walker={x:3,y:0,z:-3}, cameraMode='map', yaw=0, pitch=0, eye={x:0,y:0,z:0}, linkYaw=0, linkMoving=false,linkMotionTime=0,dirty;",
  'function cameraMotion(x,z,y,dt,s){return {dx:x*dt*s,dz:z*dt*s};} function setCameraMode(m){cameraMode=m;} function clearCameraInput(){} function updateGroundCamera(){}',
  'const btnThird=new (document.body.constructor)();'
 ].join('\n');
@@ -623,6 +623,7 @@ window.results=results;
 const follow=html.slice(html.indexOf('const FOLLOW_CLASSIC='),html.indexOf('function updateGroundCamera(){'));
 vm.runInContext(fs.readFileSync('kakariko-connected/live-house/play/world-launch.js','utf8')+'\n'+fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+follow+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:(bytes,vestibule)=>wideLight=bytes?makeWideLight(WIDE_LIGHT,bytes,legacyGround,null,null,vestibule):null,testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
+vm.runInContext(html.slice(html.indexOf('const ROM_PROP='),html.indexOf('const data=')),c);
 c.window.defaultBoot();
 await new Promise(r=>setImmediate(r));
 const boot=c.window.getDefaultBoot();
@@ -631,6 +632,58 @@ assert.equal(boot.p.area,44);
 assert.equal(boot.p.x,108);
 assert.equal(boot.p.z,49.5);
 assert(boot.active&&boot.p.terrain==='sprites');
+// Exercise the real outdoor resource builders and renderer with a recording WebGL sink.
+const frames=[],images=[],areaUploads=[],samples=[];
+let bound=null,id=0,deletes=0;
+const gpu={
+ createBuffer:()=>({id:id++}),bindBuffer:(_,b)=>{bound=b;},
+ bufferData:(_,d)=>{areaUploads.push(d.byteLength);bound.bytes=d.byteLength;},
+ deleteBuffer:()=>deletes++,drawArrays:(_,first,count)=>samples.push([bound.id,first,count]),
+ createTexture:()=>({}),activeTexture(){},bindTexture(){},texImage2D(){},texParameteri(){},generateMipmap(){},
+ getUniformLocation:(_,n)=>n,getParameter:()=>4096,uniform1i(){},uniform1f(){},uniform2f(){},uniform4f(){},
+ enableVertexAttribArray(){},vertexAttribPointer(){},
+};
+c.requestAnimationFrame=f=>frames.push(f);
+c.Image=class{set src(url){assert(fs.existsSync(root+url.split('/').at(-1))||fs.existsSync(root+'world/'+url.split('/').at(-1)),url);images.push(()=>this.onload());}};
+c.authorGPU=gpu;
+c.worldGate=[];
+c.window.romWorldFinish=ok=>c.worldGate.push(ok);
+vm.runInContext(`
+ window.drawResident=(x,y,z,pitch,yaw)=>{
+  cameraMode='fly';eye={x,y,z};
+  const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const b={right:[c,0,-s],up:[s*sp,cp,c*sp],back:[s*cp,-sp,c*cp]};
+  conn.bindAtlasOverlay(authorGPU,0,true);
+  conn.renderOutdoor(authorGPU,0,[[0,0,3],[1,12,3],[2,24,1],[3,28,3]],()=>{},worldView([x,y,z],b,.577,1.03,true,420));
+ };
+ window.isResident=conn.worldIsResident;
+`,c);
+c.window.drawResident(108,11,54,-.3,0);
+assert(!c.window.isResident()&&!samples.length&&!c.worldGate.includes(true),'world must stay hidden until all scenery is ready');
+const startedWarm=Date.now();
+while(frames.length)frames.shift()();
+const measuredWarmMs=Date.now()-startedWarm;
+assert(!c.window.isResident()&&!c.worldGate.includes(true),'all legacy material textures must also finish');
+while(images.length)images.shift()();
+assert(c.window.isResident(),'every outdoor mesh and legacy texture must be resident');
+const uploadsAtStart=areaUploads.length;
+assert.equal(uploadsAtStart,61,'60 individual sectors plus the mountain mouth; four Kakariko sectors are in the main scene buffer');
+const seenBuffers=new Set(),initialTests=[
+ [108,11,54,-.3,0],[108,11,54,-.3,Math.PI],
+ [96,90,0,-Math.PI/2,0],[-31,90,-127,-.85,-2.4],
+ [223,90,127,-.9,.78],[159,45,-99,-.65,-1.2]
+];
+for(const view of initialTests){
+ samples.length=0;c.window.drawResident(...view);
+ assert(samples.length>0&&samples.length<130,'offscreen sectors must not all draw');
+ for(const [buffer] of samples)seenBuffers.add(buffer);
+}
+assert(c.worldGate.includes(true));
+assert(seenBuffers.size>=34,'views should see many different resident buffers; got '+seenBuffers.size);
+assert.equal(areaUploads.length,uploadsAtStart,'turning or traversing must never upload more scenery');
+assert.equal(deletes,0,'camera motion must never evict scenery');
+const totalMeshBytes=areaUploads.reduce((a,b)=>a+b,0);
+console.log('Outdoor residency:',{uploadsAtStart,totalMeshBytes,visibleAcrossViews:seenBuffers.size,measuredWarmMs});
 const routes=JSON.parse(fs.readFileSync('kakariko-connected/live-house/evidence/whole-world-walks.json','utf8'));
 const walked=c.window.auditConnectedWalk(routes);
 assert.deepEqual(Array.from(walked.castle.to),[96.5,18]);
