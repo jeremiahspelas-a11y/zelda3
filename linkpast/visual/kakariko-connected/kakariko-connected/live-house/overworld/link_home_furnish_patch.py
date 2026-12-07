@@ -3,20 +3,24 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 
 def apply(s):
+    art=(HERE/'link_home_furnishings.js').read_text()
+    collision='''
+function linkHomeFloorBlocked(room,x,z,r){
+ return linkHomePlan(room).sources.some(p=>
+     x+r>p.l&&x-r<p.r&&z+r>p.n&&z-r<p.contactEnd);
+}
+'''
     if 'const LINK_HOME_FURNISHINGS=' in s:
-        return s
+        a=s.index('// Hand-traced from the lit native room.')
+        b=s.index('function makeCottageShells(',a)
+        return s[:a]+art+collision+s[b:]
     def one(a,b):
         nonlocal s
         assert s.count(a)==1,(a[:115],s.count(a))
         s=s.replace(a,b,1)
     a=s.index('const LINK_HOME_TABLE_FEET=')
     b=s.index('function makeCottageShells(',a)
-    s=s[:a]+(HERE/'link_home_furnishings.js').read_text()+'''
-function linkHomeFloorBlocked(room,x,z,r){
- return linkHomePlan(room).sources.some(p=>p.kind!=='shelf'&&
-     x+r>p.l&&x-r<p.r&&z+r>p.n&&z-r<p.f+(p.kind==='hearth'?.12:0));
-}
-'''+s[b:]
+    s=s[:a]+art+collision+s[b:]
     one(" const image='r260-link-home.png',rect=", " const image='link-home-floorboards.png',rect=")
     one("ensureAreaTexture(gl,'r260-link-home.png',false,true);", "ensureAreaTexture(gl,'link-home-floorboards.png',false,true);")
     one('    for(const building of SPRITE_BUILDINGS)if(building.screen===s.id)emitSpriteBuilding(building,wideLight.height,put);',

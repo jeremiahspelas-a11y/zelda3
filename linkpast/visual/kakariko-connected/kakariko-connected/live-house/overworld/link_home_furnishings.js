@@ -6,16 +6,29 @@ const LINK_HOME_FURNISHINGS=[
  ['table',[312,430,340,450]], ['chest',[448,432,465,444]],
  ['shelf',[363,320,407,331]], ['hearth',[426,320,453,345]]
 ];
+// Inner edge of the sprite skirting, not the outside of the full crop.
+// x=384 stays centered on the physical door. z=472 ends where the floor
+// meets the threshold. Wall art above z=344 represents vertical faces.
+const LINK_HOME_USABLE_FLOOR=[294,344,474,472];
 const linkHomePlans=new WeakMap();
 function linkHomePlan(p){
  if(linkHomePlans.has(p))return linkHomePlans.get(p);
  const L=p.x0+.245,R=p.x1-.245,N=p.back+.255,F=p.door-.044;
- const toWorld=(x,z)=>[L+(x-272)/224*(R-L),N+(z-320)/176*(F-N)];
- const sources=LINK_HOME_FURNISHINGS.map(([kind,[a,b,c,d]])=>{
-  const [l,n]=toWorld(a,b),[r,f]=toWorld(c,d);
-  return {kind,l,n,r,f};
+ const [u0,v0,u1,v1]=LINK_HOME_USABLE_FLOOR;
+ const unitX=(R-L)/(u1-u0),unitZ=(F-N)/(v1-v0);
+ const sx=224/(u1-u0),sz=176/(v1-v0),sy=Math.sqrt(sx*sz);
+ const old=(u,v)=>[L+(u-272)/224*(R-L),N+(v-320)/176*(F-N)];
+ const sources=LINK_HOME_FURNISHINGS.map(([kind,[u,v,U,V]])=>{
+  const wall=kind==='shelf'||kind==='hearth',l=L+(u-u0)*unitX,r=L+(U-u0)*unitX;
+  const n=wall?N:N+(v-v0)*unitZ,f=n+(V-v)*unitZ;
+  const [a,b]=old(u,v),[c,d]=old(U,V);
+  // Hearth remains seated below the room header. Other vertical scales
+  // use the geometric mean, as a single sprite cannot define real height.
+  const vertical=kind==='hearth'?Math.min(sy,1.80/1.75):kind==='shelf'?Math.min(sy,1.80/1.46):sy;
+  const contactEnd=wall?Math.max(f+(kind==='hearth'?.12*sz:0),n+.322*sz):f;
+  return {kind,l,n,r,f,contactEnd,shape:{l:a,n:b,r:c,f:d},sx,sz,sy:vertical};
  });
- const plan={L,R,N,F,sources};linkHomePlans.set(p,plan);return plan;
+ const plan={L,R,N,F,sources,unitX,unitZ};linkHomePlans.set(p,plan);return plan;
 }
 function linkHomeFurniture(p){
  const {L,R,N,F,sources}=linkHomePlan(p),y=p.y+.006,v=[],parts=[];
@@ -60,7 +73,8 @@ function linkHomeFurniture(p){
    block(x-w*.56,x+w*.56,z-w*.56,z+w*.56,y+.025,y+.09,oak);
   }
  }
- for(const {kind,l,n,r,f} of sources){
+ for(const placement of sources){
+  const {kind,shape:{l,n,r,f},sx,sz,sy}=placement;
   const start=v.length/10,x=(l+r)/2,z=(n+f)/2,width=r-l,depth=f-n;
   if(kind==='table'||kind==='stool'){
    const stool=kind==='stool',h=stool?.36:.67;
@@ -136,6 +150,15 @@ function linkHomeFurniture(p){
    const X=(l+r)*.5,Z=face-.147;
    lathe(X,Z,y+.15,[[0,.091],[.011,.153],[.139,.159],[.160,.164],[.164,.128],[.143,.127],[.07,0]],iron);
    lathe(X,Z,y+.11,[[0,.11],[.034,.12],[.069,.08],[.115,.047],[.076,0]], [1,.40,.12],59);
+  }
+  // Scale every vertex from the same authored footprint and keep normals
+  // correct under the nonuniform stretch. Cloth, rim trim and hardware follow.
+  for(let k=start*10;k<v.length;k+=10){
+   v[k]=placement.l+(v[k]-l)*sx;
+   v[k+1]=y+(v[k+1]-y)*sy;
+   v[k+2]=placement.n+(v[k+2]-n)*sz;
+   const X=v[k+7]/sx,Y=v[k+8]/sy,Z=v[k+9]/sz,W=Math.hypot(X,Y,Z)||1;
+   v[k+7]=X/W;v[k+8]=Y/W;v[k+9]=Z/W;
   }
   parts.push({kind,start,count:v.length/10-start});
  }
