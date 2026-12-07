@@ -237,7 +237,7 @@ for name,box in {
 if (out/'watergate-geometry.json').exists():
  models=json.loads((out/'watergate-geometry.json').read_text())
  source=Image.open(out/'watergate.png').convert('RGB')
- k=3; canvas=390
+ k=3; canvas=max(390,source.height*k+32)
  left=(canvas-source.width*k)//2; top=(canvas-source.height*k)//2
  origin=study['watergate']['at']
  reg=(48,left+origin[0]*k,top+origin[1]*k)
@@ -267,3 +267,15 @@ if (out/'watergate-geometry.json').exists():
    X=i*395;note.text((X+12,10),label,font=font,fill='#fff3d7')
    sheet.paste(draw(model,.52,.57,Sx=395,wood=True),(X,36))
   sheet.save(out/'watergate-detail-check.png',optimize=True)
+
+
+if (out/'watergate-geometry.json').exists():
+ model=json.loads((out/'watergate-geometry.json').read_text())
+ if model['trial'].get('fit',{}).get('approachEndRow')==3903.5:
+  ruler=Image.new('RGB',(820,445),'#17251f'); note=ImageDraw.Draw(ruler)
+  for i,(v,label) in enumerate((('base','Previous, cropped at the approach'),('trial','Full causeway and south stairs'))):
+   X=i*410;note.text((X+13,12),label,font=font,fill='#fff3d7')
+   # A shared camera and scale make the extension, and unchanged arch, apparent.
+   picture=draw(model[v],.26,.98,Sx=410,wood=True,registration=(38,205,223))
+   ruler.paste(picture,(X,35))
+  ruler.save(out/'watergate-length-check.png',optimize=True)

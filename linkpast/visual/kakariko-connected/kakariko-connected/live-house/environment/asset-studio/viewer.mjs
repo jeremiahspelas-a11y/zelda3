@@ -257,6 +257,7 @@ async function show(id,v,keep=false){
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+(a.sourceImage??id+'.png');$('origin').textContent=a.ref;
+ $('lengthProof').hidden=!a.lengthProof;if(a.lengthProof)$('lengthProof').href='./'+a.lengthProof;
  $('detailProof').hidden=!a.detailProof;if(a.detailProof)$('detailProof').href='./'+a.detailProof;
  $('fitProof').hidden=!a.fitProof;if(a.fitProof)$('fitProof').href='./'+a.fitProof;
  $('nativeEvidenceRow').hidden=!a.evidence&&!a.fitProof;$('nativeEvidence').hidden=!a.evidence;if(a.evidence)$('nativeEvidence').href='./'+a.evidence;

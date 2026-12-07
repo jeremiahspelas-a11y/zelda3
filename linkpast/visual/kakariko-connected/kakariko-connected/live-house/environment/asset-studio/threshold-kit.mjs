@@ -388,9 +388,9 @@ export const WATERGATE_SURVEY={
   ['left deck edge',1888.5,3770.5],['right deck edge',1950.5,3770.5],
   ...[3780,3788,3796].flatMap((y,i)=>[['medallion '+(2*i+1),1912.5, y],['medallion '+(2*i+2),1926.5,y]]),
   ['left approach',1888.5,3858.5],['right approach',1950.5,3858.5],
-  ['patterned paving',1919.5,3850.5]],
+  ['patterned paving',1919.5,3850.5],['last patterned paver',1919.5,3883.5],['foot of south stairs',1919.5,3903.5]],
 };
-export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
+export function watergateModel({mint,light,gleam,green,shadow,water,shore},{full=true}={}){
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
  const x=px=>(px-F.origin[0])/F.ppu;
@@ -475,10 +475,11 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
   const top=floor-.023*j, start=3838.5+1.95*j;
   bevelBox(-half,-.079,2*half,.079+top,z(start,top),z(start+2.12,top),.009,j%2?mint:green,light);
  }
- const walkTop=.058,walkStart=z(3846.5,walkTop),end=z(3877.5,walkTop);
+ const walkTop=.058,walkEnd=full?3887.8:3877.5,footRow=full?3903.5:3877.5;
+ const end=z(walkEnd,walkTop),foot=full?z(footRow,-.086):end,pavers=full?5:4;
  box(-border+rim,-.15,2*(border-rim),walkTop+.15,z(3845.4,walkTop),end,green);
- for(let i=0;i<4;i++){
-  const Z=z(3846.8+i*7.8,walkTop);
+ for(let i=0;i<pavers;i++){
+  const Z=z(i===4?3880.35:3846.8+i*7.8,walkTop);
   const floorWidth=x(1926.5)-x(1912.5);
   bevelBox(-floorWidth/2,walkTop-.01,floorWidth,.029,Z,Z+.535,.009,mint,light);
   box(-.343,walkTop+.02,.686,.012,Z+.145,Z+.423,green);
@@ -489,16 +490,43 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
   box(xx,-.147,rim,.172,frontDeck,end,green);
   const X=sign<0?-border+rim:half, W=border-rim-half;
   bevelBox(X,-.14,W,.24,z(3820.5,.10),z(3845.5,.10),.015,green,mint);
-  for(let k=0;k<8;k++){
-   const a=3818.5+k*7.7;if(a>=3877)break;
-   const Z0=z(a,.269),Z1=z(Math.min(a+7.5,3878),.269);
+  for(let k=0;k<(full?9:8);k++){
+   const a=3818.5+k*7.7;if(a>=(full?3880.5:3877))break;
+   const Z0=z(a,.269),Z1=z(Math.min(a+7.5,full?3880.5:3878),.269);
    bevelBox(xx,.016,rim,.253,Z0,Z1,.024,k%3?mint:light,light);
   }
  }
+ // The old inspection crop stopped before the last tile and landing.
+ // Build the missing stretch as courses and treads, never by scaling
+ // the existing mint arch or the paving motifs.
+ if(full){
+  const stoneGround=-.086;
+  for(let i=0;i<4;i++){
+   const y=.052-.046*i, start=3887.8+3.89*i;
+   const Z0=z(start,y),Z1=z(i===3?footRow:start+4.05,y);
+   bevelBox(-.834,-.153,1.668,y+.153,Z0,Z1,.012,i%2?mint:light,green);
+   box(-.817,y-.044,1.634,.015,Z1+.001,Z1+.004,mixWater(mint,shadow,.47));
+  }
+  function mixWater(a,b,w){return a.map((p,i)=>p*(1-w)+b[i]*w);}
+  for(const sign of [-1,1]){
+   const x0=sign<0?-border:border-rim;
+   const z0=z(3880.4,.269),z1=z(3901.8,.23);
+   bevelBox(x0,-.15,rim,.375,z0,z1,.043,green,mint);
+   bevelBox(x0+.018,.196,rim-.036,.076,z0-.018,z(3887.2,.271),.028,light,mint);
+   const xc=x0+rim*.5;
+   for(let j=0;j<3;j++){
+    const start=z(3887.5+j*4.15,.227);
+    bevelBox(xc-.286,.212,.572,.022,start,start+.275,.010,mint,light);
+    box(xc-.168,.234,.336,.006,start+.104,start+.183,mixWater(green,shadow,.45));
+   }
+   box(x0+.014,stoneGround-.054,rim-.028,.036,z1-.007,z1+.018,shadow);
+  }
+  mark('last patterned paver',walkTop+.037);mark('foot of south stairs',stoneGround);
+ }
  // Presentation-only water and a low plinth. The source evidence keeps
  // the real shore mask separate from this isolated geometry study.
- bevelBox(-2.68,-.22,5.36,.05,back-.20,end+.08,.012,shadow,green);
- for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,-.171,w,.051,back-.20,end+.08,water,12);
+ bevelBox(-2.68,-.22,5.36,.05,back-.20,foot+.08,.012,shadow,green);
+ for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,-.171,w,.051,back-.20,foot+.08,water,12);
  mark('roof back',deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
  mark('left deck edge',deck);mark('right deck edge',deck);
  mark('left approach',.269);mark('right approach',.269);mark('patterned paving',walkTop+.033);
@@ -524,7 +552,7 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
   const side=sign<0?-border+.016:half+.016;
   box(side,.091,border-half-.032,1.942,back+.006,frontDeck-.004,mortar);
   const xx=sign<0?-border:border-rim;
-  const Z0=z(3818.5,.269),Z1=z(3876.6,.269);
+  const Z0=z(3818.5,.269),Z1=z(full?3880:3876.6,.269);
   box(xx+.012,.019,rim-.024,.215,Z0,Z1,mortar);
   // A dark inner arris follows the approach without crossing the paving.
   box(sign<0?xx+rim-.032:xx+.009,.238,.024,.006,Z0,Z1,mortar);
@@ -566,10 +594,10 @@ export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
   const yy=floor-.023*j, Z=z(3838.5+1.95*j+2.12,yy);
   box(-half+.018,yy-.048,2*half-.036,.014,Z+.001,Z+.005,mortar);
  }
- for(let i=0;i<4;i++){
-  const Z=z(3846.8+i*7.8,walkTop),Y=walkTop+.02;
+ for(let i=0;i<pavers;i++){
+  const Z=z(i===4?3880.35:3846.8+i*7.8,walkTop),Y=walkTop+.02;
   for(const X of [-.388,.361])box(X,Y,.027,.003,Z+.085,Z+.455,mortar);
   for(const zz of [Z+.085,Z+.427])box(-.388,Y,.776,.003,zz,zz+.027,mortar);
  }
- return {p,c,surfaces,detailStart,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor}};
+ return {p,c,surfaces,detailStart,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor,frontToBack:foot-back,approachEndRow:footRow}};
 }

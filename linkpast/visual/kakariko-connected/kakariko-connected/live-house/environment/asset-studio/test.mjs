@@ -193,16 +193,21 @@ const wm=G('watergate').trial,sm2=G('sluice').trial;
 assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a static open tunnel');
 assert(wm.surfaces.includes(12)&&fs.statSync(rel+'watergate-native-states.png').size>2000);
 const prevWater=JSON.parse(execFileSync('git',['-C','kakariko-reference/private-site','show',
- 'ae4588c32cfa2edeb619faba89f48ae59b00a998:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:8*1024*1024})).trial;
-assert.equal(wm.detailStart,prevWater.p.length);
-assert(wm.p.length>wm.detailStart+5_000,'physical joint and contour geometry');
-for(const k of ['p','n','c'])assert.deepEqual(wm[k].slice(0,wm.detailStart),prevWater[k],k+' of fitted stone is unchanged');
-assert.deepEqual(wm.fit,prevWater.fit,'registered footprint and headroom are unchanged');
+ 'b22c14f0a5af6d2234cd0b86b31b6721c88aa6c0:dist/connected-village/asset-studio/watergate-geometry.json'],{maxBuffer:8*1024*1024})).trial;
+const short=G('watergate').base;
+for(const k of ['p','n','c'])assert.deepEqual(short[k],prevWater[k],'comparison keeps the previous finished mesh');
+assert(wm.p.length>short.p.length&&wm.detailStart>short.detailStart,'extra approach is built from geometry, not scaling');
+assert(Math.abs(data.watergate.dim[0][1]-data.watergate.trialDim[0][1])<1e-8,'width is unchanged');
+assert(Math.abs(data.watergate.dim[0][0]-data.watergate.trialDim[0][0])<1e-8,'width is unchanged');
+assert.equal(wm.fit.approachEndRow,3903.5);
+assert(wm.fit.frontToBack/short.fit.frontToBack>1.25&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
 assert(fs.statSync(rel+'watergate-detail-check.png').size>10_000);
+assert(fs.statSync(rel+'watergate-length-check.png').size>10_000);
 const W=wm.fit;
-assert.equal(W.anchors.length,16);
+assert.equal(W.anchors.length,18);
 assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');
 assert(Math.abs(W.headroom-1.53)<1e-8,'arch retains real clear height, independent of pixel depth');
+for(const marker of prevWater.fit.anchors)assert.deepEqual(W.anchors.find(a=>a.name===marker.name),marker,'old marker unchanged: '+marker.name);
 const tilt=W.angle*Math.PI/180;
 for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
  assert(Math.hypot(W.origin[0]+W.ppu*x-u,W.origin[1]+W.ppu*(Math.sin(tilt)*z-Math.cos(tilt)*y)-v)<.0001,name+' folds back onto its source marker');
@@ -362,6 +367,7 @@ for(const ready of [true,false]){
  if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-sprite.png');
  assert.equal(get('fitProof').href,'./watergate-proportion-check.png');
  assert.equal(get('detailProof').href,'./watergate-detail-check.png');
+ assert.equal(get('lengthProof').href,'./watergate-length-check.png');
  assert.equal(get('base').hidden,false);
  await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
  await get('trial').onclick();
