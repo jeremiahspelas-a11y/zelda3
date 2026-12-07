@@ -166,6 +166,8 @@ from overworld.link_home_roof_fit_patch import apply as link_home_roof_fit
 from overworld.cottage_door_rollout_patch import apply as cottage_door_rollout
 from overworld.link_home_final_patch import apply as link_home_final
 from overworld.link_home_walkthrough_patch import apply as link_home_walkthrough
+from overworld.link_home_opening_patch import apply as link_home_opening, apply_actor as opening_actor
+from overworld.link_home_opening_rom import extract as extract_opening
 from overworld.link_home_floorboards import extract as link_home_floorboards
 from overworld.ledge_rocks_patch import apply as fit_ledge_rocks
 from overworld.link_hill_contact_patch import apply as hill_contact
@@ -175,6 +177,8 @@ from overworld.yard_one_way_drop_patch import apply as yard_one_way_drop
 s=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))))))))))
 s=link_home_walkthrough(link_home_final(cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(s))))))))))
 link_home_floorboards(out.parent/'world/r260-link-home.png',out.parent/'world/link-home-floorboards.png')
-actor.write_text(moving_sword_actor(actor.read_text()))
+s=link_home_opening(s)
+extract_opening(rom,out.parent/'world/link-home-prologue.json')
+actor.write_text(opening_actor(moving_sword_actor(actor.read_text())))
 out.write_text(s)
 print('Patched',out)
