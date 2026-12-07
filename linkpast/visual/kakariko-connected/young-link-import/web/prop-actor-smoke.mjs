@@ -32,11 +32,11 @@ try{
  assert.equal(actor.stats.swordTriangles,114);
  assert.equal(actor.stats.shieldTriangles,26);
  let clock=1,info;
- const events=[];
+ const events=[],strikeProfiles=[];
  function advance(seconds,opts={}){
   for(let i=0;i<Math.ceil(seconds*30);i++){
    clock+=1/30;triangles=0;
-   info=actor.draw(clock,{x:0,y:0,z:0,yaw:0,moving:false,running:false,drop:false,onEvent:e=>events.push(e),...opts});
+   info=actor.draw(clock,{x:0,y:0,z:0,yaw:0,moving:false,running:false,drop:false,onEvent:(e,p)=>{if(e!=='sword.stow.complete')events.push(e);if(e==='prop.throw'&&p){strikeProfiles.push(p);actor.setCarrying(false);}},...opts});
   }
   return info;
  }
@@ -81,6 +81,8 @@ try{
  assert(!actor.action('swing'));
  assert(actor.action('propThrow')>0);assert.match(advance(.10).clip,/normal_throw_free/);
  advance(.66);assert.deepEqual(events,['prop.lift','prop.throw'],'one throw cue');
+ const release=strikeProfiles.at(-1);assert(release&&release.y>.4&&Number.isFinite(release.x+release.z));
+ assert.equal(Object.keys(release).sort().join(','),'x,y,z');
  actor.setCarrying(false);advance(.25);assert.equal(actor.holdPoint,null);
  console.log('Real GLB/mixer pass with lift, carry, throw: draw, carry during walk/run, slash, guard, interrupted stow, and completed stow.');
 }finally{await rm(tmp,{recursive:true,force:true});}

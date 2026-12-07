@@ -36,7 +36,7 @@ try{
  function advance(seconds,opts={}){
   for(let i=0;i<Math.ceil(seconds*30);i++){
    clock+=1/30;triangles=0;
-   info=actor.draw(clock,{x:0,y:0,z:0,yaw:0,moving:false,running:false,drop:false,onEvent:(e,profile)=>{events.push(e);if(profile)strikeProfiles.push(profile);},...opts});
+   info=actor.draw(clock,{x:0,y:0,z:0,yaw:0,moving:false,running:false,drop:false,onEvent:(e,profile)=>{if(e!=='sword.stow.complete')events.push(e);if(profile)strikeProfiles.push(profile);},...opts});
   }
   return info;
  }
@@ -97,7 +97,7 @@ try{
  }
  events.length=strikeProfiles.length=0;
  assert(actor.action('slashRight'));assert(!actor.action('slashLeft'),'cannot interrupt the active blade arc');
- advance(.37);assert(actor.swordCanLink,'recovery provides a legitimate link window');
+ assert.equal(actor.actionPace,0);advance(.37);assert(actor.swordCanLink,'recovery provides a legitimate link window');
  assert(actor.action('slashLeft'));advance(.7);
  assert.deepEqual(strikeProfiles.map(p=>p.key),['slashRight','slashLeft']);
  assert(actor.chargeSword());assert.match(advance(.15).clip,/power_kiru_start$/);

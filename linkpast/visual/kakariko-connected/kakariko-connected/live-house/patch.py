@@ -146,5 +146,8 @@ from play.world_culling_patch import apply as layered_culling
 s=layered_culling(s)
 from overworld.shore_render_patch import apply as fit_quarry_atlas
 s=fit_quarry_atlas(s,out.parent/'world')
+from combat.action_motion_patch import apply as action_motion,actor as action_actor
+s=action_motion(s)
+actor.write_text(action_actor(actor.read_text()))
 out.write_text(s)
 print('Patched',out)

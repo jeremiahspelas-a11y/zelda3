@@ -1,0 +1,6 @@
+# Link's action transitions
+- Keep the original imported OoT rig, one-handed strike segments, recovery segments and hold-to-charge timing. Resolve the two pending input slots against the last *executed* strike when each becomes eligible; neutral taps sweep right, sweep left, then finish. Expire stale queued taps. Start follow-ups after blade contact, without blending through idle.
+- Keep ground translation planted during melee contact and ease it back through recovery. The jump slash keeps its separate movement. There is no new visual rig or model and no per-foot IK.
+- A valid lift while holding a sword first completes the original sheathe clip, then starts the original lift automatically. Gate the lift again on remaining facing/range. The carried object leaves the two-hand anchor at the throw marker in the original throw clip, retains the same size, twists in flight and breaks on impact. The landing uses existing conservative walk collision, not new airborne physics.
+- One contact can cut several bushes. Each has its own leaf burst and existing ROM-backed drop; these effects no longer overwrite one another during a sweep.
+- Validated action scripts/collision data and real source-rig clips in headless tests; touch feel awaits the owner's Android test.
