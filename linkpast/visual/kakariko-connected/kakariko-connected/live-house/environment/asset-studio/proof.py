@@ -319,7 +319,7 @@ if plain.exists() and 'looseRoof' in compared:
 
 
 if plain.exists() and current.get('sourceTrace',{}).get('lowerBands'):
- im=Image.new('RGB',(1050,408),'#17251f');d=ImageDraw.Draw(im)
+ im=Image.new('RGB',(1050,645),'#17251f');d=ImageDraw.Draw(im)
  crop=Image.open(out/'watergate.png').convert('RGB')
  # Zoom in enough to see each riser. Left and middle use the sprite camera;
  # right is lower and off-center to make their physical rise legible.
@@ -329,7 +329,7 @@ if plain.exists() and current.get('sourceTrace',{}).get('lowerBands'):
  reg=(fit['ppu']*scale, x0+(native[0]-1872-cut[0])*scale, y0+(native[1]-3758-cut[1])*scale)
  near=draw(current,angle,0,Sx=350,wood=True,registration=reg)
  im.paste(near,(350,0))
- yaw,pitch,S=.20,.49,126
+ yaw,pitch,S=.16,.32,126
  target=np.mean([x['z1'] for x in current['stairs']['lower']])
  oblique=draw(current,pitch,yaw,Sx=350,wood=True,registration=(
     S,175+target*math.sin(yaw)*S,192-target*math.cos(yaw)*math.sin(pitch)*S))
@@ -343,7 +343,43 @@ if plain.exists() and current.get('sourceTrace',{}).get('lowerBands'):
   d.text((x0+211,y-7),str(4-i),font=font,fill='#ffe4a8')
   d.line(((350+x0+192,y),(350+x0+208,y)),fill='#ffd88f',width=2)
   d.text((350+x0+211,y-7),str(4-i),font=font,fill='#ffe4a8')
- d.text((16,366),'Four rises from the ground to the stone platform. The patterned landing is not an extra step.',font=font,fill='#fff3d7')
+ m=current['stairs']['masonry']
+ if m:
+  d.line((14,335,1034,335),fill='#496257',width=1)
+  d.text((16,352),'Center cut through the actual mesh',font=font,fill='#fff3d7')
+  # Intersect each closed component with x=0; screen uses true equal
+  # horizontal and vertical scale rather than an illustrative redraw.
+  def section(part,fill):
+   points=set()
+   for v in np.asarray(current['p'][part['start']:part['end']]).reshape(-1,3,3):
+    for j,a in enumerate(v):
+     b=v[(j+1)%3]
+     if a[0]*b[0]<0:
+      _,y,z=a+(b-a)*(-a[0]/(b[0]-a[0]))
+      points.add((round(z,8),round(y,8)))
+   # Every masonry component is convex.
+   q=sorted(points)
+   def cross(o,a,b):return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+   def hull(order):
+    h=[]
+    for x in order:
+     while len(h)>1 and cross(h[-2],h[-1],x)<=1e-9:h.pop()
+     h.append(x)
+    return h[:-1]
+   shape=hull(q)+hull(reversed(q))
+   scale=218;Z=m['footing']['z0']
+   d.polygon([(56+(z-Z)*scale,460-y*scale) for z,y in shape],fill=fill)
+  section(m['footing'],'#5a7770')
+  section(m['apron'],'#8fa991')
+  for c in reversed(m['courses']):
+   for key,col in [('core','#749a83'),('bedding','#485e56'),('tread','#bbe3b6')]:
+    section(c[key],col)
+  sy=460-m['ground']*218
+  d.line((56,sy,405,sy),fill='#a3b39b',width=1)
+  for i,(caption,color) in enumerate((('Stone tread','#bbe3b6'),('Full mortar bed','#485e56'),('Setback masonry course','#749a83'),('Buried footing','#5a7770'),('Ground-level runout','#8fa991'))):
+   y=410+i*30;d.rectangle((510,y,528,y+14),fill=color)
+   d.text((542,y-2),caption,font=font,fill='#fff3d7')
+ d.text((16,604),'Four equal rises. Top tread meets the landing flush; each course bears on the one below.',font=font,fill='#fff3d7')
  im.save(out/'watergate-stairs-rail.png',optimize=True)
 
 

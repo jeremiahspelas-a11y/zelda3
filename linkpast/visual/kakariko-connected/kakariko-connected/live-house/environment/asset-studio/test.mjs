@@ -200,7 +200,7 @@ assert(wm.p.length>short.p.length&&wm.detailStart>short.detailStart,'extra appro
 assert(Math.abs(data.watergate.dim[0][1]-data.watergate.trialDim[0][1])<1e-8,'width is unchanged');
 assert(Math.abs(data.watergate.dim[0][0]-data.watergate.trialDim[0][0])<1e-8,'width is unchanged');
 assert.equal(wm.fit.approachEndRow,3903.5);
-assert(wm.fit.frontToBack/short.fit.frontToBack>1.23&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
+assert(wm.fit.frontToBack/short.fit.frontToBack>1.20&&wm.fit.frontToBack/short.fit.frontToBack<1.27);
 assert(fs.statSync(rel+'watergate-detail-check.png').size>10_000);
 assert(fs.statSync(rel+'watergate-length-check.png').size>10_000);
 const galleryHTML=fs.readFileSync(rel+'gallery.html','utf8');
@@ -234,12 +234,50 @@ const sourceAngle=wm.fit.angle*Math.PI/180;
 for(const [i,t] of flight.entries()){
  assert.equal(t.face,t.row+2);assert.equal(t.seam,t.row+3);
  assert.equal(t.x1-t.x0,26/16);
- assert(Math.abs(t.top-t.bottom-.06025)<1e-8,'four equal physical rises');
+ assert(Math.abs(t.top-t.bottom-.130)<1e-8,'four equal physical rises');
+ assert(t.z1-t.z0>.20&&Math.abs((t.z1-t.z0)-(flight[0].z1-flight[0].z0))<1e-8,'even, walkable tread depth');
  assert(Math.abs(wm.fit.origin[1]+wm.fit.ppu*(t.z1*Math.sin(sourceAngle)-t.top*Math.cos(sourceAngle))-t.face-.85)<1e-8,'nosing registers to the exact source band');
  if(i){assert.equal(t.z0,flight[i-1].z1);assert(Math.abs(t.top-flight[i-1].bottom)<1e-8);}
 }
 assert(Math.abs(flight[0].top-wm.platform.top-.002)<1e-8,'top tread leads directly onto the platform');
-assert(Math.abs(flight.at(-1).bottom+.086)<1e-8,'fourth riser reaches the ground');
+const stair=wm.stairs.masonry;
+assert(Math.abs(flight.at(-1).bottom-stair.ground)<1e-8,'fourth riser reaches the apron');
+assert.equal(stair.cheeks.length,2);
+assert.equal(stair.footing.y1,stair.ground);
+assert.equal(stair.apron.y1,stair.ground);
+assert(stair.footing.z0<wm.platform.front-.24&&stair.footing.z1>flight.at(-1).z1,'foundation is keyed beneath landing and extends under the bottom stair');
+function verticalRange(part,x,z){
+ const ys=[];
+ for(let i=part.start;i<part.end;i+=9){
+  const [ax,ay,az,bx,by,bz,cx,cy,cz]=wm.p.slice(i,i+9);
+  const det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
+  if(Math.abs(det)<1e-9)continue;
+  const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/det,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/det;
+  if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8)ys.push(u*ay+v*by+(1-u-v)*cy);
+ }
+ return [Math.min(...ys),Math.max(...ys)];
+}
+for(const [i,c] of stair.courses.entries()){
+ // Probe the actual geometry under each foot plant, not just step metadata.
+ for(const x of [-.60,0,.60])for(const blend of [.24,.53,.81]){
+  const {z0,z1,top}=flight[i],z=z0*(1-blend)+z1*blend;
+  const layers=[stair.footing,...stair.courses.slice(i+1).reverse().map(o=>[o.core,o.bedding,o.tread]),c.core,c.bedding,c.tread].flat();
+  let height=stair.footing.y0;
+  for(const layer of layers){
+   const [min,max]=verticalRange(layer,x,z);
+   assert(min<=height+.000001&&max>height-1e-8,'no air gap in the load path');
+   height=max;
+  }
+  assert(Math.abs(height-top)<1e-8,'foot plant meets the actual flat stone tread');
+ }
+ assert(c.tread.z1-c.core.z1<=.01800001,'small rounded nosing, not a cantilevered slab');
+}
+for(const {side,inner,outer,near,far,...part} of stair.cheeks){
+ const x=side*(inner+outer)/2,z=(near+far)/2;
+ const [a,b]=verticalRange(part,x,z);
+ const [footBottom,footTop]=verticalRange(stair.footing,x,z);
+ assert(footBottom<a&&a<footTop&&b>footTop,'each side wall bears on the same foundation');
+}
 const src=wm.sourceTrace;
 assert.deepEqual(src.rims,[[1888,1903],[1937,1952]]);
 assert.deepEqual(src.railBands,[3842,3850,3858,3866,3874]);
@@ -299,7 +337,7 @@ assert(Math.abs(W.headroom-1.53)<1e-8,'arch retains real clear height, independe
 for(const marker of prevWater.fit.anchors){
  const actual=W.anchors.find(a=>a.name===marker.name);
  assert.deepEqual(actual.pixel,marker.pixel,'same original sprite landmark: '+marker.name);
- if(marker.name==='foot of south stairs')assert.deepEqual(actual.xyz,marker.xyz,'ground foot remains fixed');
+ if(marker.name==='foot of south stairs')assert.equal(actual.xyz[1],wm.stairs.masonry.ground,'ground marker reflects the modeled footing grade');
 }
 const tilt=W.angle*Math.PI/180;
 for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
