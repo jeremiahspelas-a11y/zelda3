@@ -30,6 +30,7 @@ const names=['environment/radial-oak.js','environment/approved-oak.js','environm
 const {geometry,variant,fit,spokes}=vm.runInContext(names.map(n=>fs.readFileSync(prefix+n,'utf8')).join('\n')+
  '\n({geometry:promotedOakGeometry,variant:approvedOakVariant,fit:approvedOakFit,spokes:evenOakRootProfile})',ctx);
 const profile=wide.radialOak;
+assert.deepEqual(profile.barkPalette,[[99,82,49],[140,115,66],[173,148,99]]);
 const model=variant(profile,1);
 assert.equal(model,variant(profile,1),'reuse the indexed asset for matching world seeds');
 assert.notDeepEqual(model[0].p,variant(profile,2)[0].p,'visible asymmetry is seeded, not random per load');
@@ -60,7 +61,7 @@ for(const [game,limit,sha] of [
  const hash=createHash('sha256').update(JSON.stringify(shell,(_,v)=>typeof v==='number'?Math.round(v*1e6):v)).digest('hex');
  assert.equal(hash,sha,'original oak shell and eight roots have identical geometry');
  const branches=out.slice(limit);
- assert(branches.length>90&&branches.every(([q,n,c,m])=>m===5),'real wood faces added inside silhouette');
+ assert(branches.length>=(game?148:321)&&branches.every(([q,n,c,m])=>m===5),'real wood faces added inside silhouette');
  assert(branches.flatMap(f=>f[0]).every(p=>p[1]>1.72&&p[1]<2.75&&Math.hypot(p[0],p[2])<2));
  assert(branches.every(([q,n])=>{
   const u=q[1].map((p,i)=>p-q[0][i]),v=q[2].map((p,i)=>p-q[0][i]);

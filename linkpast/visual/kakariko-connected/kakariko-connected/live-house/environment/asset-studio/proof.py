@@ -154,6 +154,7 @@ for count,(id,obj) in enumerate(study.items()):
  sprite=Image.open(out/obj['sourceImage']).convert('RGB') if obj.get('sourceImage') else source_image.crop(obj['crop'])
  sprite.save(out/f'{id}.png',optimize=True)
  boxes={'sprite':(math.radians(obj['angle']),0),'front':(.04,0),'side':(.06,math.pi/2),'top':(1.566,0),'orbit':(.49,.62)}
+ if id=='tree':boxes.update(understory=(-.28,.71))
  if id=='door' or obj.get('onlyStudy'):boxes.update(inside=(.11,math.pi-.44),backtop=(.61,math.pi-.33))
  for version in ('base','trial'):
   if version not in obj:continue

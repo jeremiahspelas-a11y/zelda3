@@ -6,7 +6,7 @@ def apply(s):
     profile=json.JSONDecoder().raw_decode(s.split('const WIDE_LIGHT=',1)[1])[0]['radialOak']
     # Only shared art goes in this early binding. Placement/collision still
     # belongs to its native screen data, not to the shared art recipe.
-    params={k:profile[k] for k in ('tips','bark','leaf','crown','umbrellaCrown','layeredCrown','canopyWidthPx','groundRuns')}
+    params={k:profile[k] for k in ('tips','bark','barkPalette','leaf','crown','umbrellaCrown','layeredCrown','canopyWidthPx','groundRuns')}
     header='const APPROVED_OAK_PROFILE='+json.dumps(params,separators=(',',':'))+';\n'
     header+=(Path(__file__).parent/'approved-oak.js').read_text()+'\n'
     marker='const data={"source_extent":'

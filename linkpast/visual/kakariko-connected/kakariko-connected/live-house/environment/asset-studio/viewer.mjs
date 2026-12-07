@@ -174,7 +174,7 @@ function setFinish(enabled,redraw=true){
  $('doorFinish').setAttribute('aria-pressed',String(cel));
  if(redraw)draw();
 }
-const cams=['sprite','front','side','top','orbit','inside','backtop'];
+const cams=['sprite','front','side','top','orbit','inside','backtop','understory'];
 let active='bush',version='trial',mode='sprite',yaw=0,pitch=0,mesh=null,cache=new Map(),opacity=0,token=0;
 const requests=new Map();
 let doorAngle=0,doorOpen=false,swingToken=0;
@@ -205,7 +205,7 @@ const cutawayView=()=>active==='watergate'&&version==='trial'&&mode==='inside';
 function look(name){
  mode=name;
  const p=data[active].angle*Math.PI/180;
- [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[active==='watergate'&&version==='trial'?-.65:.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61]})[name];
+ [yaw,pitch]=({sprite:[0,p],front:[0,.04],side:[Math.PI/2,.06],top:[0,1.566],orbit:[active==='watergate'&&version==='trial'?-.65:.62,.49],inside:[Math.PI-.44,.11],backtop:[Math.PI-.33,.61],understory:[.71,-.28]})[name];
  if(cutawayView()){yaw=.34;pitch=.90;}
  for(const k of cams)$(k).setAttribute('aria-pressed',String(k===name));
  $('side').disabled=false;
@@ -267,7 +267,7 @@ async function show(id,v,keep=false){
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
  $('base').hidden=!!a.onlyStudy&&!a.hasBefore;$('base').textContent=a.hasBefore?'Previous proportions':'Existing mesh';
- $('inside').hidden=!rearViews();$('inside').textContent=id==='watergate'&&version==='trial'?'Interior stairs (cutaway)':'Inside / back';$('backtop').hidden=!rearViews();$('depthDiagram').hidden=id!=='door';
+ $('inside').hidden=!rearViews();$('inside').textContent=id==='watergate'&&version==='trial'?'Interior stairs (cutaway)':'Inside / back';$('backtop').hidden=!rearViews();$('understory').hidden=id!=='tree';$('depthDiagram').hidden=id!=='door';
  $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
@@ -364,7 +364,7 @@ let drag=null;
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);};
 cv.onpointermove=e=>{
  if(!drag)return;
- yaw+=(e.clientX-drag[0])*.014;pitch=Math.min(1.567,Math.max(-.14,pitch+(e.clientY-drag[1])*.014));
+ yaw+=(e.clientX-drag[0])*.014;pitch=Math.min(1.567,Math.max(active==='tree'?-.40:-.14,pitch+(e.clientY-drag[1])*.014));
  drag=[e.clientX,e.clientY];if(!cutawayView()){mode='drag';for(const c of cams)$(c).setAttribute('aria-pressed','false');}draw();
 };
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;};
@@ -372,6 +372,6 @@ sprite.onload=draw;window.addEventListener('resize',draw);
 const query=new URLSearchParams(location.search),requested=query.get('asset'),v=query.get('view');
 cel=query.get('finish')!=='classic';realistic=query.get('finish')!=='cel';
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
-if(cams.includes(v)&&(!['inside','backtop'].includes(v)||rearViews()))look(v);
+if(cams.includes(v)&&(v!=='understory'||active==='tree')&&(!['inside','backtop'].includes(v)||rearViews()))look(v);
 if(query.has('overlay')){opacity=Math.min(1,Math.max(0,Number(query.get('overlay'))/100||0));$('opacity').value=opacity*100;draw();}
 if(query.get('open')==='1')swing(true,false);

@@ -17,32 +17,41 @@ function approvedOakLeafTone(profile,X,Y,Z,col){
  const tone=oakMix(oakMix(deep,fresh,light),deep,edge*.64);
  return oakMix(col,tone,.39+.47*face);
 }
-function approvedOakBarkTone(profile,X,Y,Z,col){
- const a=Math.atan2(Z,X),r=Math.hypot(X,Z),base=profile.bark.map(v=>v/255);
- // A warm ridge between darker elongated flutes; the dominant term follows
- // each spoke from a root into the stem, with a quieter secondary grain.
- const ridge=.5+.5*Math.cos(8*a+.4*Math.sin(3*a+Y*1.9));
- const grain=.5+.5*Math.cos(a*13+.8*Y+Math.cos(a*4));
- const light=oakLimit(.16+.63*ridge**1.5+.18*grain);
- const low=base.map((v,i)=>v*[.75,.71,.68][i]);
- const warm=base.map((v,i)=>v*[1.29,1.20,1.10][i]);
- return oakMix(col,oakMix(low,warm,light),.57-.15*oakLimit((Y-.5)*.6)+.03*oakLimit(r));
+function oakBarkPalette(profile){
+ return (profile.barkPalette??[[99,82,49],[140,115,66],[173,148,99]]).map(rgb=>rgb.map(v=>v/255));
+}
+function oakBarkRamp(p,light){
+ light=oakLimit(light);
+ return light<.69?oakMix(p[0],p[1],light/.69):oakMix(p[1],p[2],(light-.69)/.31);
+}
+function approvedOakBarkTone(profile,p,X,Y,Z,col,seed){
+ const a=Math.atan2(Z,X),r=Math.hypot(X,Z);
+ // The same irregular bark flows from the roots up the trunk, without a color seam.
+ const twist=.37*Math.sin(3*a+Y*1.9)+.22*Math.sin(5*a-r*.66+seed);
+ const ridge=.5+.5*Math.cos(8*a+twist);
+ const grain=.5+.5*Math.cos(a*13+.86*Y+Math.cos(a*4)+seed*.17);
+ const light=oakLimit(.08+.56*ridge**1.85+.24*grain);
+ return oakMix(col,oakBarkRamp(p,light),.82);
 }
 function approvedOakLimbs(profile,x,y,z,put,seed,game){
- const spokes=evenOakRootProfile(profile.tips,seed);
- const base=profile.bark.map(v=>v/255),N=game?5:9;
- // Buried starts and tips blend into the existing wood and foliage. The
- // visible central spans carry an ascending sweep and split near the crown.
- function tube(a,rows,segments){
-  const [dx,dz]=[Math.cos(a),Math.sin(a)],[sx,sz]=[-dz,dx];
-  const ring=rows.map(([r,Y,w,l],j)=>{
-   const lo=rows[Math.max(0,j-1)],hi=rows[Math.min(rows.length-1,j+1)];
-   const slope=(hi[1]-lo[1])/(hi[0]-lo[0]||1),norm=Math.hypot(1,slope);
+ const palette=oakBarkPalette(profile),N=game?5:9;
+ const rand=k=>{const f=Math.sin(seed*28.97+k*54.372)*41713.219;return f-Math.floor(f);};
+ // Uneven headings, different branch heights and taper, and independently
+ // crooked forks. Ends disappear within the crown rather than jutting out.
+ function tube(a,rows,segments,key){
+  const [dx,dz]=[Math.cos(a),Math.sin(a)];
+  const xyz=rows.map(([r,Y,w,l])=>[dx*r-dz*l,Y,dz*r+dx*l,w]);
+  const ring=xyz.map(([X,Y,Z,w],j)=>{
+   const lo=xyz[Math.max(0,j-1)],hi=xyz[Math.min(rows.length-1,j+1)];
+   const [u,v,t]=hi.slice(0,3).map((p,i)=>p-lo[i]);
+   const h=Math.hypot(u,t)||1,g=Math.hypot(h,v);
+   const side=[-t/h,0,u/h],top=[-u*v/(h*g),h/g,-t*v/(h*g)];
    return Array.from({length:segments},(_,k)=>{
-    const b=k/segments*2*Math.PI,C=Math.cos(b),S=Math.sin(b),rr=r-S*w*slope/norm,side=l+C*w;
-    const p=[x+dx*rr+sx*side,y+Y+S*w/norm,z+dz*rr+sz*side];
-    const n=[sx*C-dx*S*slope/norm,S/norm,sz*C-dz*S*slope/norm];
-    const tone=base.map((v,i)=>v*(.75+.26*Math.max(0,S)+.15*C*C)*[1.16,1.09,1.02][i]);
+    const b=k*2*Math.PI/segments,C=Math.cos(b),S=Math.sin(b);
+    const n=side.map((s,i)=>s*C+top[i]*S);
+    const p=[x+X+w*n[0],y+Y+w*n[1],z+Z+w*n[2]];
+    const stripe=.5+.5*Math.cos(3*b+key+.6*Math.sin(2*b+j*.42));
+    const tone=oakBarkRamp(palette,.09+.42*stripe**1.6+.25*Math.max(0,S));
     return [p,n,tone];
    });
   });
@@ -51,22 +60,30 @@ function approvedOakLimbs(profile,x,y,z,put,seed,game){
    put(q.map(v=>v[0]),q.map(v=>v[1]),q.map(v=>v[2]),5);
   }
  }
- const chosen=game?[0,1,3,4,6]:[0,1,2,3,4,5,6,7];
- for(const i of chosen){
-  const a=spokes[i].a+.10*Math.sin(i*8.23+seed),hand=i%2?1:-1;
-  const rise=.064*Math.sin(i*2.09+seed),c=.09*Math.cos(i*2.27+seed);
-  const main=[[.28,1.93,.153,0],[.51,2.13,.168,.03*hand],
-   [.82,2.32+rise,.134,.08*hand],[1.12,2.44+rise,.095,.13*hand],
-   [1.47,2.55+rise,.059,.18*hand+c],[1.72,2.59,.023,.19*hand+c]];
-  tube(a,game?main.filter((_,j)=>j!==1):main,N);
-  if(!game&&(i%3!==1))tube(a,[[.75,2.29+rise,.085,.051*hand],
-   [.97,2.41+rise,.061,-.11*hand],[1.21,2.50+rise,.041,-.27*hand],
-   [1.49,2.57+rise,.018,-.38*hand]],7);
+ const leaders=[[-.22,1.66,-.18,.31,.01,.115],[.77,1.49,.19,-.25,-.02,.135],
+  [2.18,1.70,-.23,.30,.03,.102],[3.53,1.52,.15,-.34,-.03,.147],[4.80,1.68,.27,-.29,.035,.122]];
+ for(const [i,[az,len,bend,fork,rise,w]] of leaders.entries()){
+  const a=az+(rand(i*7+1)-.5)*.24, h=rise+(rand(i*7+2)-.5)*.063;
+  const L=len+(rand(i*7+3)-.5)*.11, w0=w*(.91+rand(i*7+4)*.16), B=bend*(.8+rand(i*7+5)*.34);
+  const main=[[.20,2.005+h,w0*.92,0],[.40*L,2.25+h,w0,B*.46],
+   [.59*L,2.38+h,w0*.76,B*.69],[.80*L,2.50+h,w0*.46,B*.92],[L,2.60+h,w0*.14,B]];
+  tube(a,main,N,i);
+  if(!game||i!==3){
+   const forkStart=i%2===0?1:2;
+   const [r,H,W,D]=main[forkStart], F=fork*(.82+rand(i*7+6)*.25);
+   const split=[[r-.025,H-.015,W*.70,D],[r+.17,H+.075,W*.56,D+F*.28],
+    [r+.34,H+.17,W*.31,D+F*.66],[Math.min(L+.04,r+.60),Math.min(2.64,H+.25),.019,D+F]];
+   tube(a,split,game?4:7,i+.6);
+   if(!game&&i%2===0)tube(a,[[split[2][0]-.04,split[2][1]-.02,.032,split[2][3]],
+    [split[2][0]+.13,split[2][1]+.075,.024,split[2][3]-F*.22],
+    [split[2][0]+.29,Math.min(2.65,split[2][1]+.15),.011,split[2][3]-F*.39]],6,i+1.3);
+  }
  }
 }
 function promotedOakGeometry(profile,x,y,z,ground,put,seed,game=false){
+ const palette=oakBarkPalette(profile);
  radialOakStudy(profile,x,y,z,ground,(q,n,c,mat)=>{
-  if(mat!==8){put(q,n,c.map((rgb,i)=>approvedOakBarkTone(profile,q[i][0]-x,q[i][1]-y,q[i][2]-z,rgb)),mat);return;}
+  if(mat!==8){put(q,n,c.map((rgb,i)=>approvedOakBarkTone(profile,palette,q[i][0]-x,q[i][1]-y,q[i][2]-z,rgb,seed)),mat);return;}
   const w=q.map(p=>Math.max(0,Math.min(1,(p[1]-y-2.744)/1.28)));
   // The join loop is fixed; this rounds the visible crown above it.
   const scale=w.map(t=>1+.075*Math.sin(Math.PI*.75*t));
@@ -109,7 +126,7 @@ function approvedOakFit(profile,t,ground,paint=null,paintBark=null){
   return {p:m.p.map(p=>point(p,leaf)),f:m.f,n:m.n.map(([x,y,z])=>{
    const n=[x/width,y/height,z/width],l=Math.hypot(...n)||1;return n.map(v=>v/l);
   }), c:m.c.map(col=>{
-   const rgb=leaf&&paint?.length?sampledLeafColor(paint,col):!leaf&&paintBark?.length?col.map((c,i)=>c*.63+paintBark[i]/255*.37):col;
+   const rgb=leaf&&paint?.length?sampledLeafColor(paint,col):!leaf&&paintBark?.length?col.map((c,i)=>c*.85+paintBark[i]/255*.15):col;
    return rgb.map(c=>Math.min(1,c*(t.tint??1)));
   }),mat:m.mat};
  });

@@ -73,5 +73,9 @@ def radial_oak_profile(art, trees, footprints):
     placements=[dict(screen=27, anchor=[X,Z], base=[PX+cx,PZ+cz])
                 for X,Z,f,_,k,PX,PZ in trees['27'] if f=='oak' and k==i]
     assert len(placements)==2
+    # Only colors inside the registered root-and-trunk footprint count.
+    bark_palette=sorted({tuple(map(int,q[j,u])) for u,j in seen
+                         if (lambda r,g,b: r>g>b)(*q[j,u])})
+    assert bark_palette==[(99,82,49),(140,115,66),(173,148,99)]
     return dict(screen=27,placement=[x,z],base=[px+cx,pz+cz],instances=placements,tips=[[u-cx,v-cz] for u,v in tips],
-                bark=fit[2],leaf=greens,crown=crown,layeredCrown=layered,umbrellaCrown=shell,canopyWidthPx=width,groundRuns=[[j-cz,l-cx,r-cx] for j,l,r in fit[0]])
+                bark=fit[2],barkPalette=bark_palette,leaf=greens,crown=crown,layeredCrown=layered,umbrellaCrown=shell,canopyWidthPx=width,groundRuns=[[j-cz,l-cx,r-cx] for j,l,r in fit[0]])
