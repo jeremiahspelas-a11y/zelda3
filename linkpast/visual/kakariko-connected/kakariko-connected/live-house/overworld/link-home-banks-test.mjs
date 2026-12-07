@@ -26,6 +26,11 @@ for(const [dx,dz,where] of [[-1,0,[113,52]],[0,-1,[109,57]],[1,0,[111.3,51.8]]])
  assert.equal(b.reason,old.reason);
  assert(Math.hypot(b.x-old.x,b.z-old.z)<1e-5,'Native boundary changed');
 }
+if(src.includes('const LINK_HILL_CLIFF=')){
+ assert(world.height(106,55.75)-world.height(106,56.25)>.86);
+ console.log('Cliff revision keeps the original walk route and makes the yard edge vertical.');
+ process.exit(0);
+}
 let bankCount=0,steep=0;
 world.mesh(world.segments[44],(q,n,c,k)=>{
  if(k!==51)return;

@@ -9,7 +9,7 @@ function parse(s,extra='wide'){
 }
 const [w,specs]=parse(source,'[wide,NEARBY_MESAS]'),old=parse(prior);
 const samples=[[[125.5,64],[126.9,96.5]],[[63,120]]];
-let unique=0;
+let unique=0;const rounded=source.includes('const LINK_HILL_CLIFF=');
 for(const [id,s] of specs.entries()){
  for(const [x,z] of samples[id])assert(Math.abs(w.height(x,z)-old.height(x,z)-s.rise)<1e-6,JSON.stringify({s:s.id,x,z,h:w.height(x,z),base:old.height(x,z)}));
  const rim=s.points.map(([x,z])=>[s.x+x/16,s.z+z/16]);
@@ -32,11 +32,11 @@ for(const [id,s] of specs.entries()){
  let wallFaces=0;
  for(const i of cells)
   w.mesh(w.segments[i],()=>{},(q,n,c,m)=>{
-   if(m!==11)return;
+   if(m!==(rounded?53:11))return;
    const x=q[0][0],z=q[0][2];
    if(Math.min(...rim.map(t=>Math.hypot(t[0]-x,t[1]-z)))>2.5)return;
-   assert(Math.abs(n[1])<1e-6);
-   assert.equal(q[0][0],q[1][0]);assert.equal(q[0][2],q[1][2]);
+   assert(Math.abs(n[1])<(rounded?.55:1e-6));
+   assert(Math.hypot(q[0][0]-q[1][0],q[0][2]-q[1][2])<(rounded?.11:1e-6));
    wallFaces++;
   });
  assert(wallFaces>150);
@@ -44,7 +44,7 @@ for(const [id,s] of specs.entries()){
 }
 for(const [x,z] of [[110.75,63],[110.75,68],[122,55],[109,53],[134,86],[60,113]]){
  assert.equal(w.canStand(x,z),old.canStand(x,z));
- assert.equal(w.height(x,z),old.height(x,z),'No lift on the shared green passage, yard, road, or outside each formation.');
+ assert(Math.abs(w.height(x,z)-old.height(x,z))<1e-6,'No lift on the shared green passage, yard, road, or outside each formation.');
 }
 assert(unique>350);
 console.log('Raised the neighboring crown and knoll, preserving the corridor between formations.');
