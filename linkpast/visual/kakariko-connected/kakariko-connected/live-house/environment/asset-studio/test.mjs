@@ -192,6 +192,21 @@ assert(wref.exteriorOverlayCells>=100);
 const wm=G('watergate').trial,sm2=G('sluice').trial;
 assert(!wm.parts&&!data.watergate.hinge,'the exterior remains a static open tunnel');
 assert(wm.surfaces.includes(12)&&fs.statSync(rel+'watergate-native-states.png').size>2000);
+const W=wm.fit;
+assert.equal(W.anchors.length,16);
+assert.equal(W.deck,62/16,'roof clear width comes from the two source rim columns');
+assert(Math.abs(W.headroom-1.53)<1e-8,'arch retains real clear height, independent of pixel depth');
+const tilt=W.angle*Math.PI/180;
+for(const {name,xyz:[x,y,z],pixel:[u,v]} of W.anchors){
+ assert(Math.hypot(W.origin[0]+W.ppu*x-u,W.origin[1]+W.ppu*(Math.sin(tilt)*z-Math.cos(tilt)*y)-v)<.0001,name+' folds back onto its source marker');
+ if(name.startsWith('medallion')||name==='mouth apex'||name==='hood lip'){
+  let nearest=100;
+  for(let j=0;j<wm.p.length;j+=3)nearest=Math.min(nearest,Math.hypot(wm.p[j]-x,wm.p[j+1]-y,wm.p[j+2]-z));
+  assert(nearest<.002,name+' projected marker is also an actual mesh vertex');
+ }
+}
+assert(data.watergate.hasBefore&&fs.existsSync(rel+'watergate-proportion-check.png'));
+assert.notDeepEqual(G('watergate').base.p,wm.p);
 for(const x of [-.60,0,.60])for(const y of [.26,.64,.98]){
  for(let i=0;i<wm.p.length;i+=9){
   const [ax,ay,,bx,by,,cx,cy]=wm.p.slice(i,i+9),d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
@@ -338,6 +353,10 @@ for(const ready of [true,false]){
  assert.equal(get('doorControls').hidden,true);
  assert.equal(get('nativeEvidence').href,'./watergate-native-states.png');
  if(!ready)assert.equal(get('proof').src,'./watergate-trial-wood-sprite.png');
+ assert.equal(get('fitProof').href,'./watergate-proportion-check.png');
+ assert.equal(get('base').hidden,false);
+ await get('base').onclick();if(!ready)assert.equal(get('proof').src,'./watergate-base-wood-sprite.png');
+ await get('trial').onclick();
  await buttons.find(b=>b.dataset.asset==='sluice').onclick();
  assert.equal(get('source').src,'./watergate-sluice-sprite.png');
  assert.equal(get('swingDoor').textContent,'Open sluice');

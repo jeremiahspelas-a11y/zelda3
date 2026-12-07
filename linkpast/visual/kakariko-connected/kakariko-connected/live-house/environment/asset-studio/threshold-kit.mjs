@@ -236,7 +236,7 @@ export function palaceModel({ivory,limestone,olive,edge,forest,highlight}) {
 
 // The mint façade is a masonry tunnel. The six round stone details
 // are up on the deck, not a pair of doors in front of the passage.
-export function watergateModel({mint,light,gleam,green,shadow,water,shore}) {
+export function watergateFirstPass({mint,light,gleam,green,shadow,water,shore}) {
  const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
  const half=.78,front=.37,back=-2.12,shoulder=1.03;
  const radius=(a,r,h)=>[r*Math.cos(a),shoulder+h*Math.sin(a)];
@@ -376,4 +376,131 @@ export function sluiceModel({iron,mid,bright,red,dark,water,stone}) {
   parts.push({start,end:p.length,x:0,z:0,sign});
  }
  return {p,c,surfaces,parts,track:[.96,2.32],gap:[-.305,.27]};
+}
+
+// Measured against the checked-in private Watergate sprite crop. X is
+// directly measured; physical clear height is chosen first, then each
+// sprite row fixes world depth at that height, not an artificial ramp.
+export const WATERGATE_SURVEY={
+ angle:58,ppu:16,origin:[1919.5,3838.5],
+ landmarks:[['roof back',1919.5,3760.5],['roof field front',1919.5,3807.5],
+  ['hood lip',1919.5,3818.5],['mouth apex',1919.5,3824.5],['threshold',1919.5,3838.5],
+  ['left deck edge',1888.5,3770.5],['right deck edge',1950.5,3770.5],
+  ...[3780,3788,3796].flatMap((y,i)=>[['medallion '+(2*i+1),1912.5, y],['medallion '+(2*i+2),1926.5,y]]),
+  ['left approach',1888.5,3858.5],['right approach',1950.5,3858.5],
+  ['patterned paving',1919.5,3850.5]],
+};
+export function watergateModel({mint,light,gleam,green,shadow,water,shore}){
+ const {p,c,surfaces,depth,box,bevelBox,quad,tri}=thresholdMesh();
+ const F=WATERGATE_SURVEY,A=F.angle*Math.PI/180;
+ const x=px=>(px-F.origin[0])/F.ppu;
+ const z=(row,h)=>(row-F.origin[1]+F.ppu*h*Math.cos(A))/(F.ppu*Math.sin(A));
+ const deck=2.48,hood=2.37,clear=1.66,spring=.99,floor=.13;
+ const half=.6875,outer=1.069;
+ const front=z(3824.5,clear),lipFront=z(3818.5,hood),frontDeck=z(3811.5,deck),back=z(3760.5,deck);
+ const border=x(1950.5),rim=.875;
+ const throat=(a,r,h)=>[r*Math.cos(a),spring+h*Math.sin(a)];
+ const survey=new Map(F.landmarks.map(row=>[row[0],row.slice(1)])),anchors=[];
+ const mark=(name,y)=>{const [px,py]=survey.get(name);const xyz=[x(px),y,z(py,y)];anchors.push({name,xyz,pixel:[px,py]});return xyz};
+ // Full-width roof supports outside the actual passage. The roof recedes
+ // farther than the little projecting hood, as in the pixel plan.
+ for(const sign of [-1,1]){
+  const side=sign<0?-border:half;
+  for(let row=0;row<4;row++)for(let j=0;j<7;j++){
+   const dz=(frontDeck-back)/7;
+   bevelBox(side,.09+row*.49,border-half,.486,back+j*dz+.008,back+(j+1)*dz-.008,.02,(row+j)%5===0?green:mint,light);
+  }
+  // Trace the stone shoulders separately from the wider roof footprint.
+  box(sign<0?-outer:half,.128,outer-half,1.095,frontDeck,front+.008,mint,6);
+ }
+ for(let k=0;k<48;k++){
+  const a=k*Math.PI/48,b=(k+1)*Math.PI/48;
+  const ring=(r,R,h,H)=>[throat(a,r,h),throat(a,R,H),throat(b,R,H),throat(b,r,h)];
+  depth(ring(half,outer,clear-spring,hood-spring),back,frontDeck,green);
+  depth(ring(half,.756,clear-spring,clear-spring+.16),frontDeck,front,shadow);
+  depth(ring(.756,.862,clear-spring+.16,clear-spring+.42),frontDeck,front,mint);
+  depth(ring(.862,outer,clear-spring+.42,hood-spring),frontDeck,lipFront,light);
+ }
+ // A row-calibrated face cap closes the shoulders without filling the arch.
+ for(const s of [-1,1]){
+  const pts=[[outer,spring],[border,spring],[border,deck-.16],[.55,deck-.16],[.55,2.1],[.78,1.82],[outer,1.29]].map(([X,Y])=>[X*s,Y]);
+  depth(pts,frontDeck-.16,frontDeck,green);
+ }
+ const [, ,roofEnd]=mark('roof field front',deck+.057);
+ const capZ=frontDeck+.04,r=.415,cap=[];
+ cap.push([-border,capZ],[-border,back+r]);
+ for(let i=1;i<=10;i++){
+  const t=Math.PI+i*Math.PI/20;
+  cap.push([-border+r+r*Math.cos(t),back+r+r*Math.sin(t)]);
+ }
+ cap.push([border-r,back]);
+ for(let i=1;i<=10;i++){
+  const t=1.5*Math.PI+i*Math.PI/20;
+  cap.push([border-r+r*Math.cos(t),back+r+r*Math.sin(t)]);
+ }
+ cap.push([border,capZ]);
+ const level=(poly,y0,y1,col)=>{
+  const v=(i,y)=>[poly[i][0],y,poly[i][1]];
+  for(let k=1;k+1<poly.length;k++){
+   tri(v(0,y1),v(k+1,y1),v(k,y1),col);tri(v(0,y0),v(k,y0),v(k+1,y0),col);
+  }
+  for(let k=0;k<poly.length;k++){const j=(k+1)%poly.length;quad(v(k,y0),v(j,y0),v(j,y1),v(k,y1),col);}
+ };
+ level(cap,deck-.166,deck,mint);
+ const panelLeft=x(1906.5),panelRight=x(1932.5);
+ bevelBox(panelLeft,deck,panelRight-panelLeft,.044,z(3774.5,deck+.044),roofEnd,.013,green,mint);
+ for(const sign of [-1,1]){
+  for(let j=0;j<7;j++){
+   const a=3764.5+j*6,b=a+5.8,R=sign<0?-border:.94;
+   const chamfer=j===0?.072:0;
+   bevelBox(R+(sign<0?chamfer:0),deck,border-.94-chamfer,.071,z(a,deck+.071),z(b,deck+.071),.018,j%3?mint:light,light);
+  }
+ }
+ box(-.033,deck+.044,.066,.028,z(3775.5,deck+.071),z(3806.2,deck+.071),light);
+ for(let index=1;index<=6;index++){
+  const [X,Y,Z]=mark('medallion '+index,deck+.064);
+  for(let k=0;k<32;k++){
+   const v=(i,r,y)=>[X+r*Math.cos(i*Math.PI/16),y,Z+r*Math.sin(i*Math.PI/16)];
+   quad(v(k,.096,Y),v(k+1,.096,Y),v(k+1,.179,Y),v(k,.179,Y),light);
+   quad(v(k,.179,Y),v(k+1,.179,Y),v(k+1,.198,Y-.015),v(k,.198,Y-.015),mint);
+   tri([X,Y,Z],v(k+1,.047,Y),v(k,.047,Y),gleam);
+  }
+ }
+ // Four source treads around the mouth, then the narrow patterned
+ // paving between the wider side strips of the approach.
+ const threshold=z(3838.5,floor);
+ box(-half,-.08,2*half,.08+floor,back-.026,threshold-.38,shadow);
+ bevelBox(-half,-.08,2*half,.08+floor,threshold-.38,threshold,.011,mint,green);
+ for(let j=0;j<4;j++){
+  const top=floor-.023*j, start=3838.5+1.95*j;
+  bevelBox(-half,-.079,2*half,.079+top,z(start,top),z(start+2.12,top),.009,j%2?mint:green,light);
+ }
+ const walkTop=.058,walkStart=z(3846.5,walkTop),end=z(3877.5,walkTop);
+ box(-border+rim,-.15,2*(border-rim),walkTop+.15,z(3845.4,walkTop),end,green);
+ for(let i=0;i<4;i++){
+  const Z=z(3846.8+i*7.8,walkTop);
+  const floorWidth=x(1926.5)-x(1912.5);
+  bevelBox(-floorWidth/2,walkTop-.01,floorWidth,.029,Z,Z+.535,.009,mint,light);
+  box(-.343,walkTop+.02,.686,.012,Z+.145,Z+.423,green);
+  box(-.245,walkTop+.032,.49,.005,Z+.225,Z+.34,mint);
+ }
+ for(const sign of [-1,1]){
+  const xx=sign<0?-border:border-rim;
+  box(xx,-.147,rim,.172,frontDeck,end,green);
+  const X=sign<0?-border+rim:half, W=border-rim-half;
+  bevelBox(X,-.14,W,.24,z(3820.5,.10),z(3845.5,.10),.015,green,mint);
+  for(let k=0;k<8;k++){
+   const a=3818.5+k*7.7;if(a>=3877)break;
+   const Z0=z(a,.269),Z1=z(Math.min(a+7.5,3878),.269);
+   bevelBox(xx,.016,rim,.253,Z0,Z1,.024,k%3?mint:light,light);
+  }
+ }
+ // Presentation-only water and a low plinth. The source evidence keeps
+ // the real shore mask separate from this isolated geometry study.
+ bevelBox(-2.68,-.22,5.36,.05,back-.20,end+.08,.012,shadow,green);
+ for(const [xx,w] of [[-2.68,2.68-border],[border,2.68-border]])box(xx,-.171,w,.051,back-.20,end+.08,water,12);
+ mark('roof back',deck);mark('hood lip',hood);mark('mouth apex',clear);mark('threshold',floor);
+ mark('left deck edge',deck);mark('right deck edge',deck);
+ mark('left approach',.269);mark('right approach',.269);mark('patterned paving',walkTop+.033);
+ return {p,c,surfaces,fit:{angle:F.angle,ppu:F.ppu,origin:F.origin,anchors,deck:2*border,headroom:clear-floor}};
 }

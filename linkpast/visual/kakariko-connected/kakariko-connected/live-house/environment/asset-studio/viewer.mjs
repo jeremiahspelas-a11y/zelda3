@@ -154,7 +154,7 @@ const woodMaterial=new T.ShaderMaterial({
 });
 let cel=true,realistic=true;
 const hasCel=()=>active==='door'&&version==='trial';
-const thresholdFinish=()=>Boolean(data[active].onlyStudy)&&version==='trial';
+const thresholdFinish=()=>Boolean(data[active].onlyStudy)&&(version==='trial'||Boolean(data[active].hasBefore));
 const rearViews=()=>active==='door'||Boolean(data[active].onlyStudy);
 const sliding=()=>data[active]?.hinge?.motion==='slide';
 function setFinish(enabled,redraw=true){
@@ -251,13 +251,14 @@ async function show(id,v,keep=false){
  const a=data[id];
  version=v==='trial'&&a.hasTrial?'trial':'base';
  $('trial').disabled=!a.hasTrial;
- $('base').hidden=!!a.onlyStudy;
+ $('base').hidden=!!a.onlyStudy&&!a.hasBefore;$('base').textContent=a.hasBefore?'Previous proportions':'Existing mesh';
  $('inside').hidden=!rearViews();$('backtop').hidden=!rearViews();$('depthDiagram').hidden=id!=='door';
  $('doorFinish').hidden=!hasCel();setFinish(cel,false);
  ++swingToken;doorOpen=false;doorAngle=0;
  $('doorControls').hidden=!showHinge();$('swingDoor').textContent=sliding()?'Open sluice':'Open door';$('swingDoor').setAttribute('aria-pressed','false');
  $('source').src='./'+(a.sourceImage??id+'.png');$('origin').textContent=a.ref;
- $('nativeEvidenceRow').hidden=!a.evidence;$('nativeEvidence').hidden=!a.evidence;if(a.evidence)$('nativeEvidence').href='./'+a.evidence;
+ $('fitProof').hidden=!a.fitProof;if(a.fitProof)$('fitProof').href='./'+a.fitProof;
+ $('nativeEvidenceRow').hidden=!a.evidence&&!a.fitProof;$('nativeEvidence').hidden=!a.evidence;if(a.evidence)$('nativeEvidence').href='./'+a.evidence;
  $('note').textContent=a.note;$('notes').value=remember(id);
  $(version).setAttribute('aria-pressed','true');$(version==='trial'?'base':'trial').setAttribute('aria-pressed','false');
  for(const b of document.querySelectorAll('[data-asset]'))b.setAttribute('aria-pressed',String(b.dataset.asset===id));
@@ -276,7 +277,7 @@ async function show(id,v,keep=false){
    const m=parts[version];
    // Sampled palettes are sRGB paint. Three.js expects linear vertex color.
    const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
-   const c=version==='trial'&&a.palette?m.c.map(linear):m.c;
+   const c=(version==='trial'||a.hasBefore)&&a.palette?m.c.map(linear):m.c;
    const geo=(start,end)=>{
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(m.p.slice(start,end),3));
@@ -349,4 +350,5 @@ const query=new URLSearchParams(location.search),requested=query.get('asset'),v=
 cel=query.get('finish')!=='classic';realistic=query.get('finish')!=='cel';
 await show(Object.hasOwn(data,requested)?requested:'bush','trial');
 if(cams.includes(v)&&(!['inside','backtop'].includes(v)||rearViews()))look(v);
+if(query.has('overlay')){opacity=Math.min(1,Math.max(0,Number(query.get('overlay'))/100||0));$('opacity').value=opacity*100;draw();}
 if(query.get('open')==='1')swing(true,false);

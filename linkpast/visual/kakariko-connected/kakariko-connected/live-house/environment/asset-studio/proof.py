@@ -63,7 +63,7 @@ def woodshade(P,N,face,paint,region,contour,tilt,yaw):
  lit=base*(.53+diffuse)[:,None]+np.array([1.,.89,.71])*gloss[:,None]
  return np.where(lit<=.0031308,lit*12.92,1.055*np.maximum(lit,0)**(1/2.4)-.055)*255
 
-def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
+def draw(m,tilt,yaw,Sx=240,cel=False,wood=False,registration=None):
  W=H=Sx
  p=np.array(m['p']).reshape(-1,3)
  C=np.array(m['c']).reshape(-1,3)
@@ -76,6 +76,9 @@ def draw(m,tilt,yaw,Sx=240,cel=False,wood=False):
  zz=x*np.sin(yaw)+z*np.cos(yaw)
  s=W/(max(np.ptp(x),np.ptp(y),np.ptp(z),1)*1.44)
  Q=np.column_stack((W/2+xx*s,H/2+(zz*np.sin(tilt)-y*np.cos(tilt))*s,y*np.sin(tilt)+zz*np.cos(tilt)))
+ if registration:
+  scale,ox,oy=registration
+  Q=np.column_stack((ox+xx*scale,oy+(zz*np.sin(tilt)-(y+h*.39)*np.cos(tilt))*scale,Q[:,2]))
  im=np.empty((H,W,3),np.uint8);im[:]=[27,48,40]
  if cel:
   eye=np.array([math.cos(tilt)*math.sin(yaw),math.sin(tilt),math.cos(tilt)*math.cos(yaw)])
@@ -150,9 +153,9 @@ for count,(id,obj) in enumerate(study.items()):
   for tag,view in boxes.items():
    render=draw(obj[version],*view)
    render.save(out/f'{id}-{version}-{tag}.png',optimize=True)
-   if obj.get('onlyStudy') and version=='trial':
+   if obj.get('onlyStudy') and (version=='trial' or obj.get('hasBefore')):
     m=obj[version]
-    draw(m,*view,Sx=560,wood=True).save(out/f'{id}-trial-wood-{tag}.png',optimize=True)
+    draw(m,*view,Sx=560,wood=True).save(out/f'{id}-{version}-wood-{tag}.png',optimize=True)
     if 'parts' not in m:continue
     p=np.asarray(m['p']).reshape(-1,3).copy();n=np.asarray(m['n']).reshape(-1,3).copy()
     for h in m['parts']:
@@ -174,7 +177,7 @@ for count,(id,obj) in enumerate(study.items()):
     wp[first:half,2]=h['leafFace'];wp[half:end,2]=h['leafBack']
     wn[first:half]=[0,0,1];wn[half:end]=[0,0,-1]
     wood=dict(m,p=wp.ravel(),n=wn.ravel(),grainP=wp.ravel(),grainN=wn.ravel())
-    draw(wood,*view,Sx=620,wood=True).save(out/f'{id}-trial-wood-{tag}.png',optimize=True)
+    draw(wood,*view,Sx=620,wood=True).save(out/f'{id}-{version}-wood-{tag}.png',optimize=True)
     p=np.array(m['p']).reshape(-1,3).copy(); n=np.array(m['n']).reshape(-1,3).copy()
     X=p[first:,0].copy()-h['x']; Z=p[first:,2].copy()-h['z']
     angle=math.radians(h['degrees']); c=math.cos(angle);s=math.sin(angle)
@@ -229,3 +232,24 @@ for name,box in {
  'mountain':(1796,909,1865,972),
 }.items():
  source_image.crop(box).save(out/f'reference-{name}.png',optimize=True)
+
+
+if (out/'watergate-geometry.json').exists():
+ models=json.loads((out/'watergate-geometry.json').read_text())
+ source=Image.open(out/'watergate.png').convert('RGB')
+ k=3; canvas=390
+ left=(canvas-source.width*k)//2; top=(canvas-source.height*k)//2
+ origin=study['watergate']['at']
+ reg=(48,left+origin[0]*k,top+origin[1]*k)
+ tilt=math.radians(study['watergate']['angle'])
+ photos=[draw(models[v],tilt,0,Sx=canvas,wood=True,registration=reg) for v in ('base','trial')]
+ plate=Image.new('RGB',(canvas,canvas),'#1b3028')
+ plate.paste(source.resize((source.width*k,source.height*k),Image.Resampling.NEAREST),(left,top))
+ over=photos[1].copy(); crop=(left,top,left+source.width*k,top+source.height*k)
+ over.paste(Image.blend(photos[1].crop(crop),plate.crop(crop),.38),(left,top))
+ sheet=Image.new('RGB',(canvas*2,2*(canvas+29)+14),'#17251f'); d=ImageDraw.Draw(sheet)
+ for i,(label,img) in enumerate(zip(('Original sprite','Previous proportions','Fitted 3D model','Model with original overlaid'),(plate,photos[0],photos[1],over))):
+  X=(i%2)*canvas;Y=(i//2)*(canvas+29)
+  d.text((X+15,Y+7),label,font=font,fill='#fff3d7')
+  sheet.paste(img,(X,Y+29))
+ sheet.save(out/'watergate-proportion-check.png',optimize=True)
