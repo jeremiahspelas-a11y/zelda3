@@ -70,7 +70,7 @@
     const candidates=start==='east-cellar'?[[109,-16.63],[109.18,-17.02]]:[[109.2,-13.35],[109.25,-13.55],[107.8,-13.8]];
     for(const [x,z] of candidates)if(w.canStand(x,z,.23)&&set(null,{x,z,y:w.height(x,z)},0))return;
    }
-   if(start==='castle-front-entry'){
+   if(start==='castle-front-entry'||start==='castle-vestibule'){
     for(const z of [-12.10,-11.65,-10.5])
      if(w.canStand(96,z,.23)&&set(null,{x:96,z,y:w.height(96,z)},0))return;
    }
@@ -134,6 +134,7 @@
  function fullWorldCamera(x,z,y){
   if(walker.tunnel&&mountainPassage){const q=mountainPassage.sample(x,z);return q.r>mountainPassage.width-.14&&y<q.y+1.7;}
   if(!wideLight?.isWide(x,z))return null;
+  const interior=wideLight.castleVestibule?.camera(x,z,y+.50);if(interior!=null)return interior;
   const h=wideLight.height(x,z);
   const hedge=wideLight.hedgeTop?.(x,z);
   if(hedge!=null&&y<hedge+.08)return true;

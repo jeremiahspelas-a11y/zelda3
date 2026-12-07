@@ -7,7 +7,7 @@ def apply(s,out):
         nonlocal s
         assert s.count(a)==1,(a[:110],s.count(a))
         s=s.replace(a,b,1)
-    one("function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null){",(here/'sanctuary.js').read_text()+"\nfunction makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null){")
+    one("function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null,vestibuleData=null){",(here/'sanctuary.js').read_text()+"\nfunction makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null,vestibuleData=null){")
     one("let atlasOn=new URLSearchParams(location.search).get('overlay')==='1',atlasReady=false;", "let atlasOn=new URLSearchParams(location.search).get('overlay')==='1';const readyAtlases=new Set();")
     one("if(atlasRegion)atlasReady=true;", "if(atlasRegion)readyAtlases.add(image);")
     one("const tex=ensureAreaTexture(gl,ATLAS.image,false,true);", """const global=!!wideLight,box=global?[-32,-128,256,256]:ATLAS_BOX;

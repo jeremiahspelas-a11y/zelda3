@@ -11,6 +11,9 @@ def apply(s,out):
     root=Path(__file__).resolve().parents[3]
     bundle=compile_castle_rooms(root,out.parent/'world')
     one("const conn=(()=>{","const CASTLE_ROOM_DATA="+json.dumps(bundle,separators=(',',':'))+";\nconst conn=(()=>{")
+    one('ROM_PROP_MODE?ROM_PROP:null);mountainPassage=',
+        """ROM_PROP_MODE?ROM_PROP:null,
+      new URLSearchParams(location.search).get('start')==='castle-vestibule'?CASTLE_ROOM_DATA.vestibule:null);mountainPassage=""")
     one("const base=type==='room'?world.rooms[id]:world.areas[id];",
         "const base=type==='room'?(world.rooms[id]??(typeof CASTLE_ROOM_DATA!=='undefined'?CASTLE_ROOM_DATA.rooms[id]:null)):world.areas[id];")
     one("function exitsFor(s){\n  if(s?.type!=='room')return [];",
@@ -37,7 +40,7 @@ def apply(s,out):
    for(const p of CASTLE_ROOM_DATA.portals){
     const at=p.id===50?wideLight.eastPocketEntrance?.(walker.x,walker.z):
      wideLight.castleFrontEntrance?.(walker.x,walker.z);
-    if(at)candidates.push({d:0,label:'Enter '+p.pretty,call:()=>enter(p),p});
+    if(at&&!(p.id===4&&wideLight.castleVestibule))candidates.push({d:0,label:'Enter '+p.pretty,call:()=>enter(p),p});
    }
   }""")
     return s

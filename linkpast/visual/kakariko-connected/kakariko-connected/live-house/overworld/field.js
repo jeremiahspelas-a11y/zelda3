@@ -1,5 +1,5 @@
 // Native physics samples across a single Light World grid. Chunk IDs are not collision.
-function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null){
+function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog=null,vestibuleData=null){
  const visualPropCells=propCatalog?romPropCellSet(propCatalog,meta.legacy):null;
  const eastRails=new Set(meta.eastExpansion?.bridge.railCells??[]);
  const eastChannel=new Set(meta.eastExpansion?.bridge.channelCells??[]);
@@ -78,6 +78,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   return shallow(cell(i,j))?waterAt(i,j)-.10:y;
  }
  const eastPocket=typeof makeEastPocket==='function'?makeEastPocket(meta.eastPocket,baseHeight):null;
+ const vestibule=vestibuleData&&typeof makeCastleVestibule==='function'?makeCastleVestibule(meta.masonry?.lower,vestibuleData,baseHeight):null;
  const [cellarBush,clearedCellar]=[meta.eastPocket?.accessBush,new Set()];
  const cellarBushNear=(x,z)=>cellarBush&&!clearedCellar.size&&Math.hypot(x-cellarBush.x,z-cellarBush.z)<1.22;
  function clearCellarBush(x,z){
@@ -86,7 +87,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   return true;
  }
  const cellarBushRemoved=(x,z)=>!!clearedCellar.size&&Math.abs(x-cellarBush.x)<.01&&Math.abs(z-cellarBush.z)<.01;
- function height(x,z){return eastPocket?.floor(x,z)??castleFront?.height(x,z,baseHeight)??baseHeight(x,z);}
+ function height(x,z){if(vestibule?.owns(x,z))return vestibule.y;return eastPocket?.floor(x,z)??castleFront?.height(x,z,baseHeight)??baseHeight(x,z);}
  const eastPocketEntrance=(x,z)=>eastPocket?.entrance(x,z)??null;
  const castleFrontEntrance=(x,z)=>!!castleFront?.allows(x,z)&&z<=-14.24&&Math.abs(x-(meta.masonry?.lower?.x??96))<1.24;
  const roses=typeof makeRoseHedges==='function'&&meta.roseHedges?makeRoseHedges(meta.roseHedges,X,Z,height):null;
@@ -96,6 +97,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  const oak=oakMode==='radial'&&meta.radialOak?makeCastleOakCollision(meta.radialOak,height):null;
  const oakHit=(x,z,r=0)=>oak?.hit(x,z,r)??false;
  function staticSolid(x,z){
+  if(vestibule?.owns(x,z))return vestibule.blocked(x,z);
   const [i,j]=grid(x,z),k=cell(i,j);
   if(castleFront?.hitColumn?.(x,z)||eastPocket?.fenceHit(x,z))return true;
   // Exact native fence cells are proxy footprints for the same relocated rails.
@@ -169,7 +171,9 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  function castleGateThroat(i,j){
   return typeof castleSouthThroat==='function'&&castleSouthThroat(meta.masonry?.gate,i,j);
  }
+ const vestCell=(i,j)=>vestibule?.owns(X+(i+.5)*.5,Z+(j+.5)*.5);
  function castleStoneAt(i,j){
+  if(vestCell(i,j))return false;
   if(castleGateThroat(i,j))return false;
   if(bridgeRole(X+(i+.5)*.5,Z+(j+.5)*.5)==='parapet')return false;
   if(castleFront?.carve(i,j))return false;
@@ -222,7 +226,7 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
  function mesh(s,put,detail=put){
   const I=s.id%8*64,J=Math.floor(s.id/8)*64;
   for(let j=J;j<J+64;j++)for(let i=I;i<I+64;i++){
-   if(eastPocket?.owns(i,j))continue;
+   if(eastPocket?.owns(i,j)||vestCell(i,j))continue;
    const k=cell(i,j),c=color(i,j,k),wet=deep(k)||shallow(k),floor=surface(i,j);
    const u=i*.5-96,v=j*.5-64,ledge=k>=0x28&&k<=0x2f;
    const detailed=s.id===19&&u>11.45&&v>2.7&&v<26;
@@ -272,9 +276,9 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
      // Neither needs an internal beige face at their join.
      const neighbor=deckAt(i+ix,j+jz)?terraceHeight:adjacent?wallLevel(i+ix,j+jz):-.06;
      const top=wallLevel(i,j),[p,q]=[floor[a],floor[b]];
-     if(top>neighbor)stoneSide(p,q,n,neighbor,top,detail);
+     if(top>neighbor&&!vestCell(i+ix,j+jz))stoneSide(p,q,n,neighbor,top,detail);
     }
-    if(!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleGateThroat(i,j)&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
+    if(!vestCell(i+ix,j+jz)&&!castle&&!tree&&!fitted&&!fence&&!stoneRail&&bridge!=='parapet'&&!botanized&&!castleGateThroat(i,j)&&!castleFront?.carve(i,j)&&solid(k)&&!pit(k)&&dry(f)&&(!detailed||ledge)){
      const [u,v]=[floor[a],floor[b]],rise=k>=0x28&&k<=0x2f?.45:.65;
      put([u,[u[0],u[1]+rise,u[2]],[v[0],v[1]+rise,v[2]],v],n,c.map(x=>x*.82),11);
     }
@@ -284,11 +288,12 @@ function makeWideLight(meta,bytes,legacyGround=()=>null,oakMode=null,propCatalog
   orangeCaps?.draw(s,detail);
   eastPocket?.emit(s,detail);
   ramparts?.draw(s,detail);
+  vestibule?.emit(s,detail);
  }
  function castleWallTop(x,z){
   const [i,j]=grid(x,z);
   if(eastPocket?.owns(i,j))return eastPocket.top(x,z);
   return ramparts?.topAt(x,z,i,j)??(castleStoneAt(i,j)?wallLevel(i,j):null);
  }
- return {bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
+ return {castleVestibule:vestibule,bridgeRole,bridgeSpec,routeWaterColor,castleWallTop,castleStoneAt,wallLevel,idAt,isWide,legacy,canStand,oakHit,roseHit,hedgeTop,eastPocketEntrance,castleFrontEntrance,cellarBushNear,clearCellarBush,cellarBushRemoved,staticSolid,height,at,solid,step,segments,mesh,surface,feature,vertex,waterAt,deep,pit};
 }

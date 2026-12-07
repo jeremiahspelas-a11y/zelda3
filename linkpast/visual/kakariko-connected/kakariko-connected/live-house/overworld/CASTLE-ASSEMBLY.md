@@ -1,11 +1,22 @@
 # Hyrule Castle: whole-building assembly plan
 
-**Status: preparation, not a completed 3D Castle.** The exterior is already a
+**Status: playable Central entry hall preview, not a completed 3D Castle.** The exterior is already a
 single registered Castle set. The Central entrance and the Secret Cellar's stair
 entrance load original room layouts and return through their respective portals.
-Those are currently isolated interior scenes with sprite-derived floors and
+Those standard-route rooms are isolated interior scenes with sprite-derived floors and
 collision, not seamless modeled rooms. Fighting, treasure, and Castle story
 progression inside them are not complete.
+
+## First playable slice
+The private `?play=light-world&start=castle-vestibule` variant replaces the
+dark rear wall of the Central gatehouse with a real walkable entry hall. The
+source south alcove contributes a 144-pixel (9-unit) width and the slate palette.
+Its depth is fit to the 4.5 units available south of the upper rampart, rather
+than treating the full projected room image as physical depth. The far stone
+wall deliberately closes off the unbuilt wings. The normal `castle-front-entry`
+launch still opens the separate native room 97 with A. The East cellar remains
+on its original route. Run `castle-vestibule-test.mjs` and `edge-test.mjs` to
+check the fitted roof, locked future routes, and continuous round trip.
 
 ## Verified source register
 

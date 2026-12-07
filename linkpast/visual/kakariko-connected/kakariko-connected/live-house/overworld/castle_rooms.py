@@ -64,4 +64,13 @@ def compile_castle_rooms(root, world):
             img.paste(blend(a,b),(k%64*8,k//64*8))
         img.save(world/f'r{room}.png',optimize=True)
         rooms[room]['grid']=atr.hex()
-    return {'portals':list(by_id.values()),'rooms':rooms}
+    # Southern alcove of #97. These are planar pixel measurements, not an
+    # inferred vanilla 3D elevation. Fit its width 16px/unit inside the shell.
+    art=Image.open(world/'r97.png').convert('RGB')
+    blue=art.getpixel((205,401))
+    assert all(28<=v<=132 for v in blue) and blue[2]>blue[0]
+    for x in (184,255,327):
+        c=art.getpixel((x,400))
+        assert c[2]>c[0], (x,c)
+    return {'portals':list(by_id.values()),'rooms':rooms,
+            'vestibule':{'room':97,'pixelSpan':[184,328],'pixelsZ':[328,440],'blue':blue}}

@@ -28,6 +28,7 @@ node kakariko-connected/live-house/overworld/orange-caps-test.mjs
 node kakariko-connected/live-house/overworld/east-pocket-test.mjs
 node kakariko-connected/live-house/overworld/castle-rooms-test.mjs
 python kakariko-connected/live-house/overworld/castle-assembly-audit.py
+node kakariko-connected/live-house/overworld/castle-vestibule-test.mjs
 node kakariko-connected/live-house/overworld/courtyard-test.mjs
 node kakariko-connected/live-house/overworld/terrace-test.mjs
 node kakariko-connected/live-house/overworld/masonry-test.mjs

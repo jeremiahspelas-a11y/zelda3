@@ -555,13 +555,37 @@ for(const p of CASTLE_ROOM_DATA.portals){
  if(!conn.exitsFor(sc).includes(p)||!conn.leave(p)||conn.indoors())throw Error('Castle room exit did not return to its original door '+p.id);
  if(Math.hypot(walker.x-q.x,walker.z-q.z)>1e-8)throw Error('Castle door return anchor was lost');
 }
+// Enable the same registered world slice as the separate private preview.
+conn.enableTestWorld(wideBytes,CASTLE_ROOM_DATA.vestibule);
+if(!conn.set(null,{x:96,z:-12,y:0},0))throw Error('Missing vestibule approach');
+const outside=conn.wideWorld(),originalYaw=yaw;
+let q={...walker,y:0},lastY=q.y;
+for(let i=0;i<149;i++){
+ q=conn.walk(q,0,-.05);
+ if(q.reason||conn.indoors()||Math.abs(lastY-q.y)>.145)throw Error('Entry hall seam rejected at '+JSON.stringify(q));
+ if(i===54){walker=q;if(conn.action()||conn.indoors())throw Error("The old doorway action still loads a scene");}
+ lastY=q.y;
+}
+if(q.z>=-19.35||q.y<.40)throw Error('Walk did not reach the modeled vestibule');
+walker=q;
+if(conn.action()||conn.indoors())throw Error('Vestibule still activates the legacy hall portal');
+const end=conn.walk(q,0,-1.3);
+if(!end.reason||end.z<-20.30)throw Error('Unbuilt far continuation is open');
+for(let i=0;i<149;i++){
+ q=conn.walk(q,0,.05);
+ if(q.reason||conn.indoors()||Math.abs(lastY-q.y)>.145)throw Error('Return through the gate failed');
+ lastY=q.y;
+}
+if(Math.hypot(q.x-outside.x,q.z-outside.z)>.002||yaw!==originalYaw)
+ throw Error('Castle walk changed world space or camera heading');
+console.log('Continuous Castle entry: 149 walking steps each way, no transition; capped future passage.');
 window.wideRoutes=W;
 window.results=results;
 
 
 `;
 const follow=html.slice(html.indexOf('const FOLLOW_CLASSIC='),html.indexOf('function updateGroundCamera(){'));
-vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+follow+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:bytes=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
+vm.runInContext(fs.readFileSync('kakariko-connected/live-house/collision/placement.js','utf8')+art+follow+html.slice(html.indexOf('function buildWalkWorld('),html.indexOf('const walkWorld='))+setup+src.replace('render,renderOutdoor,', 'testSmithyToe:smithyToeAt,testSmithyRound:smithyRimRadius,testSmithyEast:smithyEastAt,testSmithyLayout:smithyPropLayout,testFree:free,testReviewScreen:id=>reviewLightScreen(wideLight,id),enableTestWorld:(bytes,vestibule)=>wideLight=makeWideLight(WIDE_LIGHT,bytes,legacyGround,null,null,vestibule),testPad:[aBtn,bBtn,rBtn,cBtn],action:act,romPixel,inspectTrees:()=>[sharedTreeLayout(),treeAssets],tracks,owner,trailStart,armTrail,mesh:geom,areaHeight,enter,leave,doorOutside,getScene,exitsFor,set,render,renderOutdoor,')+'\n'+checks,c);
 assert.equal(c.window.results.length,28);
 console.log('Verified fourteen two-way connected trails, no camera reset, continuous height, blocked off-path crossing, and existing room doors.');console.log(c.window.results);
 

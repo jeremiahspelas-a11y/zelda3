@@ -40,3 +40,14 @@ else if(kind>47.5&&kind<48.5){
   t=.84+.19*mill;
   col=mix(col,col*vec3(1.08,1.04,.98),.35*noise(world.xz*5.3));
 }
+
+else if(kind>48.5&&kind<49.5){
+  // Diamond-set slate, palette sampled from the original vestibule.
+  vec2 v=vec2(world.x+world.z,world.x-world.z)*2.65;
+  vec2 f=fract(v),d=min(f,1.-f);
+  float joints=smoothstep(.018,.078,min(d.x,d.y));
+  t=mix(.61,.99+.12*hash(floor(v))+.11*filteredNoise(world.xz*22.),joints);
+}
+else if(kind>49.5&&kind<50.5){
+  gl_FragColor=vec4(vcolor,1.);return;
+}

@@ -146,7 +146,7 @@ function drawCastleMasonry(s,plan,field,put){
   for(const h of [bottom+.112,bottom+.184])
    box(L+.09,y+h,port-.052,R-L-.18,.032,.104,cross,48);
   // The dark depth remains an exterior portal: A still loads native room 97.
-  box(L,y-.005,rear,R-L,spring+.45,.023,[.11,.087,.065],45);
+  if(!field.castleVestibule)box(L,y-.005,rear,R-L,spring+.45,.023,[.11,.087,.065],45);
  }
 }
 
