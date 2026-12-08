@@ -77,7 +77,11 @@ const extra=vm.runInNewContext(part('const ROM_DUNGEON_OBJECTS=','const conn=(()
   cue:dungeonActionCue,actor:t=>touchActor=t})`);
 assert.equal(extra.action().label,'Open chest');
 assert(extra.action().call());assert.equal(extra.get().data.lamp,true);
-assert.equal(extra.events.at(-1),'dungeon.chest');
+assert(extra.events.includes('dungeon.chest'));
+if(html.includes('const TREASURE_ENTRY_EFFECTS=')){
+ assert.equal(extra.events.at(-1).name,'dungeon.treasure.receipt');
+ assert.equal(extra.events.at(-1).delay,16/60);
+}
 assert.equal(extra.action().label,'Found Lamp');
 extra.time(1400);assert.equal(extra.action(),null);
 Object.assign(extra.walker,{x:9.30,y:0,z:1});extra.pose(Math.PI/2);
