@@ -65,6 +65,7 @@ const extra=vm.runInNewContext(part('const ROM_DUNGEON_OBJECTS=','const conn=(()
  `let text=null,now=300,xmode='third',dirty=false,touchActor=null,propHeld=null,gl=null,linkMoving=false,linkYaw=Math.PI;
  const cameraMode='third',events=[],localStorage={getItem:()=>text,setItem:(_,d)=>text=d};
  const lightSave=makeLightSave(localStorage),chunks=new Map(),geometry=new Map();
+ const writeAdventure=d=>localStorage.setItem(LIGHT_SAVE_KEY,JSON.stringify(d));
  const scene={id:85,type:'room',ox:-16,oz:-16,base:{image:'r85'}},walker={x:8.5,y:.39,z:-.79};
  const performance={now:()=>now},document={dispatchEvent(e){events.push(e.detail);}};
  class CustomEvent{constructor(type,x){this.detail=x.detail;}}

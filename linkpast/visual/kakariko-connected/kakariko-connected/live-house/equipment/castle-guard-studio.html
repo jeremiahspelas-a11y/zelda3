@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castle Guard Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#12202b;color:#f1f6fa;font:15px/1.4 system-ui,sans-serif}main{max-width:840px;margin:auto;padding:12px}h1{font-size:1.4rem;margin:6px 0}.top,a{color:#ffe1a4}nav,.opts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}button,select,.link{font:inherit;min-height:44px;padding:6px 9px;color:#eff5fb;border-radius:7px;border:1px solid #7d9aab;background:#263f50}button[aria-pressed=true]{background:#346b53;border-color:#cee489}canvas{display:block;width:100%;height:min(49dvh,460px);height:max(245px,min(49dvh,460px));touch-action:none;background:#223443;border-radius:11px}#status{margin:7px 0;color:#c5d8e7}.refs{width:100%;max-width:682px;display:block;image-rendering:pixelated;border-radius:7px}summary{min-height:44px;padding:11px 0;cursor:pointer}.label{padding-top:12px}.link{display:inline-flex;align-items:center}.link[hidden]{display:none}.note{color:#b8cbd7}.current{font-weight:650}.world{display:inline-block;min-height:35px;padding-top:8px}
+</style>
+<script type="importmap">{"imports":{"three":"../connected-village/young/vendor/three.module.min.js"}}</script>
+<main>
+<a class="top" href="../castle-enemy-refs/">Original sprite reference</a>
+<h1>Castle Guard Studio</h1>
+<nav aria-label="Guard selection">
+<button data-variant="green-soldier" aria-pressed="true">Green Soldier</button><button data-variant="blue-soldier" aria-pressed="false">Blue Soldier</button><button data-variant="knife-guard" aria-pressed="false">Knife Guard</button>
+</nav>
+<div id="view" role="region" aria-label="Interactive 3D guard model"></div>
+<p id="status" role="status">Loading Green Soldier…</p>
+<div class="opts" aria-label="Camera and animation">
+<button data-angle="0">Front</button><button data-angle="-1.570796">Left</button><button data-angle="1.570796">Right</button><button data-angle="3.141593">Back</button><select id="clip" aria-label="Animation"><option>Idle</option></select><button id="pause" aria-pressed="false">Pause</button>
+</div>
+<details><summary>Original four views and 3D export</summary>
+<p class="note">From left: front, back, west, east. Drag the live preview to orbit. Each download contains the skinned guard body and its 12 source clips. Hand gear mounts in the live viewer only.</p>
+<img class="refs" width="682" height="164" src="../castle-enemy-refs/green-soldier.png" id="reference" alt="Original Green Soldier four-facing sprite reference">
+<p><a download hidden id="export" class="link">Download rigged body GLB</a></p>
+</details>
+<a class="world" href="../connected-village/?play=light-world&amp;start=castle-central-3d">Back to the castle</a>
+</main>
+<script type="module" src="./studio.js"></script>
+</html>
