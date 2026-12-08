@@ -6,9 +6,12 @@ function openingShot(room,layout,uncle,stage,elapsed,age,pose,path,reduced=false
  const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  const mix=(a,b,t)=>({eye:blend(a.eye,b.eye,t),target:blend(a.target,b.target,t),lens:a.lens+(b.lens-a.lens)*t});
  const view=(eye,target,lens)=>({eye,target,lens});
- const two=view([(layout.x+uncle.x)*.5,y+2.08,room.door-.35],
-     [(layout.x+uncle.x)*.5,y+.75,(layout.z+z)*.5-.13],1.48);
- const dolly=n=>mix(two,view([two.eye[0]-.04,y+1.88,room.door-.82],two.target,1.42),reduced?0:ease(n/2400));
+ // Start above the cottage as in the SNES composition. Frame both the bed
+ // and the uncle in the same room; the roof is cut away only for this shot.
+ const midpoint=(layout.x+uncle.x)*.5,aimZ=(layout.z+z)*.5+.64;
+ const two=view([midpoint+.18,y+4.75,aimZ+1.72],
+     [midpoint+.08,y+.31,aimZ],1.36);
+ const dolly=n=>mix(two,view([midpoint+.11,y+4.28,aimZ+1.38],two.target,1.42),reduced?0:ease(n/3800));
  const talk=view([uncle.x-1.81,y+1.41,z+.61],[uncle.x,y+.80,z],1.79);
  const close=n=>mix(talk,view([uncle.x-1.60,y+1.32,z+.49],talk.target,1.79),reduced?0:ease(n/2400));
  if(stage==='begin'||stage==='zelda')return dolly(age);

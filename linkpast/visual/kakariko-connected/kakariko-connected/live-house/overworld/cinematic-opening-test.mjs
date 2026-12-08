@@ -45,6 +45,8 @@ const frame=(p,c)=>{for(const ar of [360/800,390/844,1,16/9]){
 const L=g.sleep;
 for(const age of [0,400,1200,2400,5000])for(const reduced of [false,true]){
  const {camera:c,uncle:u}=g.sample('zelda',0,age,reduced);
+ assert(c.pitch< -1.10,'Opening should look down from above the roofline');
+ assert(c.eye.y>g.room.y+4.10);
  for(const p of [[L.x,L.y+.04,L.z-.39],[u.x,u.y+1.28,u.z]])frame(p,c);
 }
 for(const [stage,t] of [['wake',530],['uncle',0],['uncle',1400],['uncle',5000],
@@ -62,6 +64,8 @@ const end=g.blendOpeningFilm(cinematic,play,1);
 for(const k of ['x','y','z'])assert(Math.abs(end.eye[k]-play.eye[k])<1e-12);
 assert(Math.abs(Math.sin(end.yaw-play.yaw))<1e-12&&end.lens===play.lens);
 assert(html.includes("if(stage==='getup'&&!reduce)")&&html.includes("filmLens=null;yaw=1.22;pitch=activeFollow().pitch"));
+assert.match(html,/filmCut=storyRoute&&homeOpening\?\.active&&eye\.y>home\.y\+1\.97/);
+assert.match(html,/const cut=filmCut\?'south':linkHomeRoofCut/);
 console.log('Opening framing at four aspect ratios; uncle sightline through turn and walk; bounded cinematic handoff passed.');
 
 if(process.argv[3]){

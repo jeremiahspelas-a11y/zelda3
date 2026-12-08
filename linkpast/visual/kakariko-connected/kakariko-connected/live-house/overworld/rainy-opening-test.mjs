@@ -46,16 +46,20 @@ t+=4800;assert.equal(s.frame(t).stage,'ready');
 assert.equal(s.advance(t),'getup');
 assert(s.frame(t+600).pose.rise>0);
 assert.equal(s.frame(t+1000).stage,'play');assert.equal(s.active,false);
-for(const [name,port,cmd] of [['rain',1,1],['thunder',2,54],['message',3,36],['glyph',3,12],['door',3,21]]){
+for(const [name,port,cmd] of [['rain',1,1],['indoor-rain',1,3],['thunder',2,54],['message',3,36],['glyph',3,12],['door',3,21]]){
  const a=manifest.cues[name];assert.equal(a.apuPort,port);assert.equal(a.command,cmd);
  assert(fs.statSync(site+'/rom-audio/'+a.file).size>750);
 }
 const storm=vm.runInNewContext(html.slice(html.indexOf('function makeRomStorm('),html.indexOf('const GAME_EFFECTS='))+'\nmakeRomStorm');
-const params=[],sources=[],nodes=()=>({gain:{setTargetAtTime:v=>params.push(v)},frequency:{setTargetAtTime:v=>params.push(v)},connect(){},disconnect(){}});
-const audio={state:'running',currentTime:1,destination:{},decodeAudioData:async()=>({}),createGain:nodes,createBiquadFilter:nodes,
+const sources=[];
+const gain=()=>({value:0,cancelAndHoldAtTime(){},linearRampToValueAtTime(v){this.value=v;}});
+const audio={state:'running',currentTime:0,destination:{},decodeAudioData:async(name)=>({name}),createGain:()=>({gain:gain(),connect(){},disconnect(){}}),
  createBufferSource:()=>({connect(){},disconnect(){},start(){sources.push(this)},stop(){this.stopped=true}})};
-const fx=storm(audio,async()=>new ArrayBuffer(2));await fx.preload();
-fx.update({active:true,inside:true,door:0,enabled:true});await Promise.resolve();assert.equal(sources.length,1);assert(sources[0].loop);
-fx.update({active:true,inside:false,door:0,enabled:true});assert.equal(sources.length,1);assert(params.includes(440)&&params.includes(7200));
-fx.update({active:true,inside:false,door:0,enabled:false});assert(sources[0].stopped);
-console.log({sourceText:true,wake:true,romDepartureMs:4800,opensBeforeCrossMs:threshold-opened,doorCloses:true,romRain:true,roomMuffle:true});
+const fx=storm(audio,async name=>name);await fx.preload();
+const tick=()=>new Promise(r=>setImmediate(r));
+fx.update({active:true,inside:true,enabled:true});await tick();
+assert.equal(sources.length,1);assert(sources[0].loop);assert.equal(sources[0].buffer.name,'opening-indoor-rain.opus');
+fx.update({active:true,inside:false,enabled:true});await tick();assert.equal(sources.length,2);
+assert.equal(sources[1].buffer.name,'opening-rain.opus');assert(sources[0].stopped);
+fx.update({active:true,inside:false,enabled:false});assert(sources[1].stopped);
+console.log({sourceText:true,wake:true,romDepartureMs:4800,opensBeforeCrossMs:threshold-opened,doorCloses:true,nativeIndoorAndOutdoorRain:true});

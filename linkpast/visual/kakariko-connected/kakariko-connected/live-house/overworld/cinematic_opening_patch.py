@@ -2,7 +2,15 @@
 from pathlib import Path
 
 def apply(s):
+    module=Path(__file__).with_name('cinematic_opening.js').read_text()
     if 'function orientOpeningShot(' in s:
+        # Upgrade an already-installed private checkpoint without replaying
+        # earlier one-shot opening/card state patches.
+        i=s.index('// Pose-independent coverage in the same 3D room.')
+        j=s.index('function makeStormOpening(reference,layout){',i)
+        s=s[:i]+module+s[j:]
+        if 'const filmCut=storyRoute&&homeOpening?.active' not in s:
+            s=s.replace("const cut=linkHomeRoofCut(home,walker,eye,shellInside()?.model.id==='link-home',linkHomeDoor.state(now),cameraMode,roofCutaway&&cameraMode==='third');", "const filmCut=storyRoute&&homeOpening?.active&&eye.y>home.y+1.97;\n   const cut=filmCut?'south':linkHomeRoofCut(home,walker,eye,shellInside()?.model.id==='link-home',linkHomeDoor.state(now),cameraMode,roofCutaway&&cameraMode==='third');",1)
         return s
     def one(a,b):
         nonlocal s
@@ -38,6 +46,7 @@ def apply(s):
         '    stormAudioState,openingPress,filmLens:()=>homeOpening?.active?filmLens:null,')
     one('f=1/Math.tan(conn.tableau()===\'wide\'?Math.PI/4.2:Math.PI/6);',
         "f=conn.filmLens()??1/Math.tan(conn.tableau()==='wide'?Math.PI/4.2:Math.PI/6);")
+    one("const cut=linkHomeRoofCut(home,walker,eye,shellInside()?.model.id==='link-home',linkHomeDoor.state(now),cameraMode,roofCutaway&&cameraMode==='third');", "const filmCut=storyRoute&&homeOpening?.active&&eye.y>home.y+1.97;\n   const cut=filmCut?'south':linkHomeRoofCut(home,walker,eye,shellInside()?.model.id==='link-home',linkHomeDoor.state(now),cameraMode,roofCutaway&&cameraMode==='third');")
     # The authored shot owns the view, but only during the intro.
     one("cv.addEventListener('pointerdown',e=>{if(cameraMode!=='map')",
         "cv.addEventListener('pointerdown',e=>{if(conn.openingActive())return;if(cameraMode!=='map')")

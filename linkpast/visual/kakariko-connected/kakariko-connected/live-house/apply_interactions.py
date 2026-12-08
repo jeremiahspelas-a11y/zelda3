@@ -32,6 +32,9 @@ from overworld.normal_opening_patch import apply as normal_opening, update_nativ
 from overworld.play_controller_patch import apply as play_controller
 from overworld.cinematic_opening_patch import apply as cinematic_opening
 from overworld.palace_approach_patch import apply as palace_approach, install_guard
+from overworld.castle_central_room_patch import apply as central_castle_room
+from overworld.castle_cellar_room_patch import apply as cellar_castle_room
+from rom_music.opening_audio_patch import apply as native_opening_audio, install as install_opening_audio
 from overworld.rainy_opening_patch import apply as rainy_opening
 from overworld.rainy_opening_patch import install_assets as install_rainy_assets
 from overworld.link_home_opening_rom import extract as extract_opening
@@ -59,6 +62,8 @@ def apply(site,rom):
     install_guard(site)
     extract_opening(rom,site/'world/link-home-prologue.json')
     install_rainy_assets(site,rom)
+    after=native_opening_audio(cellar_castle_room(central_castle_room(after)))
+    install_opening_audio(site,rom)
     update_native_frames(site/'world/link-home-story-reference.json')
     new_actor=intro_transitions(sleeping_eyes(opening_actor(new_actor)))
     if after!=html.read_text():html.write_text(after)

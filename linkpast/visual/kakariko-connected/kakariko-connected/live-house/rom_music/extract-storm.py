@@ -13,12 +13,12 @@ def main():
   w=Path(d);bin=w/'capture';ram=w/'ram';pcm=w/'fx.pcm'
   subprocess.run(['cc','-O3','-I',str(src),str(here/'capture.c'),*[str(src/'snes'/f'{x}.c') for x in ['apu','spc','dsp']],'-o',str(bin)],check=True)
   mem,entry=banks['overworld'];ram.write_bytes(mem);cues={}
-  for cue,port,command,secs in [('rain',1,1,16),('thunder',2,54,5),('message',3,36,2),('glyph',3,12,2),('door',3,21,3)]:
+  for cue,port,command,secs in [('rain',1,1,16),('indoor-rain',1,3,16),('thunder',2,54,5),('message',3,36,2),('glyph',3,12,2),('door',3,21,3)]:
    subprocess.run([str(bin),str(ram),f'{entry:x}',str(command),str(secs),str(pcm),str(w/'trace'),str(port)],check=True)
    samples=np.fromfile(pcm,dtype='<i2').reshape(-1,2)
    active=np.flatnonzero(np.max(np.abs(samples.astype(np.int32)),axis=1)>35)
    assert len(active)>45,(cue,len(active))
-   if cue=='rain':
+   if cue in ('rain','indoor-rain'):
     assert active[-1]>RATE*12,'Ambient rain must keep playing'
     # Steady original sample, overlapping the matching loop seam for 50 ms.
     lo,hi=RATE*2,RATE*12
