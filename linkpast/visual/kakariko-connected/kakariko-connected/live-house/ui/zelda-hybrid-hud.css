@@ -1,0 +1,109 @@
+/* A Link to the Past supplies the crisp resource readout. Ocarina supplies
+   the color/action grammar. All artwork here is authored vector/CSS. */
+body[data-hud-theme=hybrid][data-mobile-ux=play] {
+  --play-ink:#101d2bea;
+  --play-gold:#fff1c5;
+  --play-stroke:#dcbd78a8;
+  --hyb-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h4v1h1v1h2V3h1V2h4v1h1v2h1v5h-1v1h-1v1h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2v-1H1v-1H0V5h1V3h1z'/%3E%3C/svg%3E");
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #knife-fight-hud {
+  width:max-content;max-width:min(45vw,260px);align-items:flex-start;flex-direction:column;
+  border-radius:3px;border-color:#a88b5b90;box-shadow:0 0 0 1px #141319aa,0 2px 8px #0006;
+  padding:5px;gap:2px;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts {
+  max-width:min(calc(45vw - 12px),248px);gap:2px;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts i {
+  width:17px;height:17px;filter:drop-shadow(0 1px 0 #090711);
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts i::before,
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts i::after {
+  content:'';mask:var(--hyb-heart) center/contain no-repeat;inset:0;
+  text-shadow:none;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts i::before {
+  background:linear-gradient(#80515b 0 25%,#513342 25% 72%,#2e1b2b 72%);
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts i::after {
+  background:linear-gradient(#ffb8aa 0 14%,#fd5c51 14% 51%,#e42f3e 51% 78%,#a5162b 78%);
+  clip-path:inset(0 var(--health-cap) 0 0);
+}
+#hyrule-rupees { display:none; }
+body[data-hud-theme=hybrid][data-mobile-ux=play] #hyrule-rupees {
+  display:flex;gap:5px;align-items:center;color:#fff3c9;font:750 .88rem/1.2 ui-monospace,monospace;
+  text-shadow:1px 1px #101320;letter-spacing:.055em;
+}
+.hybrid-icon {
+  display:inline-block;width:1em;height:1em;flex:0 0 auto;
+  background:currentColor;vertical-align:middle;
+}
+.hybrid-rupee {
+  background:linear-gradient(107deg,#23624e 0 27%,#90ed97 28% 46%,#44b875 47% 70%,#267b56 71% 100%);
+  clip-path:polygon(50% 0,85% 21%,85% 79%,50% 100%,15% 79%,15% 21%);
+}
+.hybrid-sword {color:#c1d9ee;clip-path:polygon(75% 5%,100% 0,94% 24%,47% 70%,59% 80%,47% 92%,37% 83%,21% 99%,7% 94%,3% 81%,19% 66%,10% 55%,23% 45%,34% 57%);}
+.hybrid-shield {color:#8fc3ff;clip-path:polygon(8% 9%,50% 0,92% 9%,92% 53%,83% 75%,50% 100%,17% 75%,8% 53%);}
+.hybrid-lamp {color:#ffc369;clip-path:polygon(40% 10%,60% 10%,60% 22%,80% 29%,88% 83%,99% 83%,99% 97%,1% 97%,1% 83%,12% 83%,20% 29%,40% 22%);}
+.hybrid-bomb {color:#9daae5;border-radius:62% 34% 57% 50%;}
+.hybrid-magic {color:#53da91;border-radius:35% 35% 48% 48%;}
+.hybrid-heart {color:#fa735f;clip-path:polygon(0 22%,17% 6%,35% 6%,50% 24%,65% 6%,83% 6%,100% 22%,100% 52%,50% 100%,0 52%);}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad .oot-a {
+  background:radial-gradient(circle at 39% 18%,#509cea,#285ea6 57%,#173960);
+  border-color:#bfe4ff;box-shadow:0 0 0 1px #132748,0 3px 9px #0008;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad .oot-b {
+  background:radial-gradient(circle at 39% 18%,#5fa972,#32674b 56%,#1b3e33);
+  border-color:#bce1b0;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad .oot-c {
+  background:radial-gradient(circle at 37% 16%,#ffd67d,#e0a840 59%,#94671d);
+  color:#251a0b;border-color:#ffecbc;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad .oot-z,
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad .oot-r {
+  background:linear-gradient(#506375,#27394d);border-color:#b4c0c8;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad.has-lock .oot-z {
+  background:linear-gradient(#8e6b37,#493514);outline-color:#ffdc86;border-color:#fff4bc;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad.has-context .oot-a {
+  box-shadow:0 0 0 2px #a9d7ff99,0 3px 10px #000b;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad #play-focus-action {
+  display:flex;align-items:center;gap:6px;
+  color:#e8f7ff;border-color:#9bd4ff;border-radius:6px;
+}
+body[data-hud-theme=hybrid][data-mobile-ux=play] #oot-pad #play-focus-action::before {
+  content:'A';display:grid;place-items:center;flex:none;width:20px;height:20px;
+  border-radius:50%;background:#28609c;color:white;border:1px solid #99cfff;
+}
+dialog.hybrid-pause[open] {
+  color:#fff1cf;background:linear-gradient(153deg,#283e59,#192838 60%,#132132);
+  border:1px solid #d7ad6d;border-radius:10px;
+  box-shadow:0 0 0 3px #0d1827,0 8px 28px #0009;
+  width:min(92vw,458px);max-height:90dvh;
+}
+dialog.hybrid-pause::backdrop { background:#0a1726a8; }
+.hybrid-pause h2 { color:#ffdd96;font:700 1.55rem Georgia,serif;letter-spacing:.04em;margin:.1rem 0 .7rem; }
+.hybrid-pause .hybrid-switch {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  padding-bottom:7px;border-bottom:1px solid #dfbf7d77;
+}
+.hybrid-pause button { color:#fff4d9;background:#22364b;border:1px solid #9a8561; }
+.hybrid-pause .hybrid-switch button {padding:4px 5px;font-size:.83rem;line-height:1.15;}
+.hybrid-pause button[aria-pressed=true] { color:#211809;background:#f2cd82;border-color:#ffebc2; }
+.hybrid-pause #hybrid-gear ul { display:grid;gap:4px;list-style:none;padding:0;margin:9px 0; }
+.hybrid-pause #hybrid-gear li {
+  display:grid;grid-template-columns:1.35em minmax(0,1fr) auto;align-items:center;
+  gap:6px;border:1px solid #afa78e3d;border-radius:5px;background:#0e1f319c;
+  padding:7px 8px;min-height:36px;font-size:.92rem;
+}
+.hybrid-pause #hybrid-gear li strong { color:#ffdd96;text-align:right; }
+.hybrid-pause #hybrid-help p { margin:.55rem 0;font-size:.88rem; }
+.hybrid-pause #hybrid-help strong { color:#ffdd96; }
+.hybrid-pause .hybrid-resume { width:100%;margin-top:8px;background:#285f4e;border-color:#9ccea9;font-weight:700; }
+@media (max-width:350px) {
+  body[data-hud-theme=hybrid][data-mobile-ux=play] #knife-fight-hud {max-width:40vw;}
+  body[data-hud-theme=hybrid][data-mobile-ux=play] .castle-hearts {max-width:calc(40vw - 12px);}
+}

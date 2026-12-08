@@ -45,7 +45,7 @@ assert.deepEqual(capture,[22,23,24,25]);
 
 const aCaption={textContent:''},playHint={hidden:true,textContent:''};
 const ctx={
-  aCaption,playHint,handset:true,compactPlay:true,cameraMode:'third',keyboardGuardUntil:0,
+  aCaption,playHint,handset:true,compactPlay:true,hybridPlay:false,cameraMode:'third',keyboardGuardUntil:0,
   trainingVisible:()=>false,trainingHud:{},pad:{hidden:false,classList:{toggle(){}}},
   looking:false,linkMoving:false,joy:{x:0,z:0},focus:{label:'Lift bush'},
   touchActor:{canStow:false,swordDrawn:false},swordFocused:()=>false,dungeonCarrying:()=>false,
