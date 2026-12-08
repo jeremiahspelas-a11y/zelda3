@@ -8,9 +8,9 @@ const {parse}=vm.runInNewContext(route+
  '\n({parse:(s)=>JSON.stringify(romWorldLaunch(new URLSearchParams(s)))})',{URLSearchParams});
 const intro={play:'light-world',start:'prologue',whole:true}, whole={play:'light-world',start:'world-atlas',whole:true};
 const home={play:'light-world',start:'home-play',whole:true};
-for(const url of ['', '?play=light-world','?start=home-play','?play=light-world&overlay=1'])
+for(const url of ['?start=home-play','?play=light-world&start=home-play&overlay=1'])
  assert.deepEqual(JSON.parse(parse(url)),home);
-for(const url of ['?start=prologue','?play=light-world&start=prologue'])
+for(const url of ['', '?play=light-world','?start=prologue','?play=light-world&start=prologue'])
  assert.deepEqual(JSON.parse(parse(url)),intro);
 for(const url of ['?play=world-atlas','?start=world-atlas','?play=light-world&start=world-atlas'])
  assert.deepEqual(JSON.parse(parse(url)),whole);
@@ -33,11 +33,11 @@ assert(html.includes("set(null,layout.floor,Math.PI)"));
 assert(html.includes("if(start==='world-atlas'&&!query.has('screen'))throw"));
 const head=html.match(/<script>(\/\/ One startup decision[\s\S]*?)<\/script>/)[1];
 const document={documentElement:{dataset:{}}},window={};
-vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:''},setTimeout:()=>1,clearTimeout:()=>{}});
+vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:'?start=home-play'},setTimeout:()=>1,clearTimeout:()=>{}});
 assert.equal(document.documentElement.dataset.romBoot,'loading');
 assert.equal(document.documentElement.dataset.romHouse,'1');
 assert.equal(document.documentElement.dataset.romOpening,undefined);
-const local={tableau:null,directHouse:true,houseFrameDrawn:false,linkHomeStudio:null,readyAtlases:new Set(),document,window};
+const local={tableau:null,storyRoute:false,directHouse:true,houseFrameDrawn:false,linkHomeStudio:null,readyAtlases:new Set(),document,window};
 vm.runInNewContext(html.slice(html.indexOf(' function revealDirectHouse(){'),html.indexOf(' let openingFrameDrawn=')),local);
 local.revealDirectHouse();assert.equal(document.documentElement.dataset.romBoot,'loading');
 local.houseFrameDrawn=true;local.linkHomeStudio={};local.revealDirectHouse();
@@ -48,13 +48,13 @@ vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:'?star
 assert.equal(document.documentElement.dataset.romOpening,'1');
 const reveal=html.slice(html.indexOf(' function revealLinkOpening(){'),html.indexOf(' function renderOpeningQuilt('));
 const scene={openingRevealed:false,openingFrameDrawn:false,homeOpening:{active:true},openingPose:null,
- shellInside:()=>null,stitchedAtlas:true,worldIsResident:()=>false,window};
+ shellInside:()=>null,uncleDrawn:false,linkHomeStudio:{},readyAtlases:new Set(['link-home-floorboards.png']),window};
 vm.runInNewContext(reveal,scene);
 scene.revealLinkOpening();assert.equal(document.documentElement.dataset.romBoot,'loading');
 scene.openingFrameDrawn=true;scene.openingPose={};scene.revealLinkOpening();
 assert.equal(document.documentElement.dataset.romBoot,'loading','A frame not inside the house cannot lift the cover');
 scene.shellInside=()=>({model:{id:'link-home'}});scene.revealLinkOpening();
-assert.equal(document.documentElement.dataset.romBoot,'loading','The full map remains behind the loading curtain');
-scene.worldIsResident=()=>true;scene.revealLinkOpening();
+assert.equal(document.documentElement.dataset.romBoot,'loading','The uncle is required in the first actual room frame');
+scene.uncleDrawn=true;scene.revealLinkOpening();
 assert.equal(document.documentElement.dataset.romBoot,'ready');
-console.log('Default house frame needs no world residency and has no sprite mode; explicit diagnostic starts preserved.');
+console.log('Opening and free-play room frames need no world residency and has no sprite mode; explicit diagnostic starts preserved.');

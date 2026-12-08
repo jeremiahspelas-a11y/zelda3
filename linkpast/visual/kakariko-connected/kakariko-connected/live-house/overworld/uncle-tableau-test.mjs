@@ -21,7 +21,7 @@ assert(g.q2.some((v,i)=>v>g.q[i]+.005));
 assert(g.cams.every(c=>[...c.target,c.eye.x,c.eye.y,c.eye.z].every(Number.isFinite)));
 assert(g.cams[0].eye.z<g.room.door);
 assert(html.includes("const tableauRoute=launchPolicy.start==='home-stage'"));
-assert(html.includes('if(tableau&&(!openingFrameDrawn||!uncleDrawn))return;'));
+assert(html.includes('(!openingFrameDrawn||!uncleDrawn))return;'));
 assert(html.includes('if(tableauTick(t))return true;'));
 assert(html.includes("if(pose&&!conn.tableau())conn.openingReveal();else conn.houseReveal();"));
 if(dump){
