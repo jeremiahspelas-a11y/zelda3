@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {registerHooks} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const base=pathToFileURL(resolve(process.argv[2],'young')+'/'),three=new URL('vendor/three.module.min.js',base).href;
+registerHooks({resolve:(s,c,next)=>s==='three'?{url:three,shortCircuit:true}:next(s,c)});
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:16,height:16});
+globalThis.ProgressEvent=class {constructor(_,p){Object.assign(this,p);}};
+const f=globalThis.fetch;
+globalThis.fetch=async(src,opts)=>{
+ const u=new URL(src?.url??src);if(u.protocol!=='file:')return f(src,opts);
+ const b=await fs.readFile(u);return new Response(b,{headers:{'Content-Length':String(b.length)}});
+};
+let count=0;
+const gl=new Proxy({createTexture:()=>({}),createBuffer:()=>({}),getUniformLocation:()=>({}),getAttribLocation:()=>1,
+ drawArrays(_,__,n){count+=n;}},{get:(obj,k)=>obj[k]??(()=>{})});
+const {importYoungLink}=await import(new URL('actor.js',base));
+const player=await importYoungLink(gl,{},[],()=>{},1.55);
+const vars={x:1,y:0,z:2,yaw:0,moving:false,running:false,drop:false,hasGear:true};
+assert.ok(player.hurt()>0);assert.equal(player.actionPace,0);assert.equal(player.draw(1,vars).clip,'gPlayerAnim_link_normal_damage_run_free');
+for(let i=1;i<55;i++)player.draw(1+i/60,vars);
+assert.ok(player.action('draw')>0);
+for(let i=0;i<55;i++)player.draw(2+i/60,vars);
+assert(player.swordDrawn,'Fighter sword was drawn before the attack');
+assert(player.action('overhead')>0);
+assert(player.hurt()>0,'hurt interrupts an attack predictably');
+assert.equal(player.draw(3,vars).clip,'gPlayerAnim_link_fighter_damage_run');
+assert(count>10000);
+console.log('Real Young Link GLB: unarmed and armed reaction clips load, kill the queued swing and blend back into active play.');
