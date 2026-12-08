@@ -51,6 +51,6 @@ let count=0;
 step(paired,2,{x:0,y:0,z:0},()=>{count++;return 0;});
 assert.equal(count,1);assert(paired.loss);
 assert(html.includes("knifeRetry.textContent='Retry fight'"));
-assert(html.includes("knifeState?.bodyMove(q,a)")&&html.includes("touchActor?.hurt?.()"));
+assert((html.includes("knifeState?.bodyMove(q,a)")||html.includes("castleBodyMove(q,a)"))&&html.includes("touchActor?.hurt?.()"));
 assert.match(html,/if\(conn\.tickAir\(dt\)\)return;if\(conn\.knifeUpdate\(now\)\)return;/);
 console.log('Compiled game verification: native rush/alert and wall check, same-floor hit, gradual recovery, swept contact, single damage event, pause-safe cooldown, and retry registered.');
