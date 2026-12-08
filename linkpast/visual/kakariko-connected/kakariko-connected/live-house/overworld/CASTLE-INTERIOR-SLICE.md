@@ -1,14 +1,25 @@
-# Hyrule Castle indoor slice
+# Hyrule Castle indoor assembly
 
-Two playable volumes reuse the ROM layout and existing scene dispatcher.
-Later story rooms, switches, combat and chest rewards are not wired here.
+## Built and registered
 
-| Room | Reference | Model | Travel |
-| --- | --- | --- | --- |
-| 85, Secret Cellar | Original room graphic, tile collision, native entrance 125 and exit 50 | Violet masonry, blue paving, recessed basin, stairs and rails, pots, chest and wall torches | East-side bush drop and native south stair return |
-| 97, Central | Floor contact line and palette, native slot 4 | Cross-shaped cutaway, slate diamonds, molded walls and arches, six gilt plinths and two bronze figures | Main door and return only. West, east and north remain closed. |
+| Room | Spatial rule |
+| --- | --- |
+| West 96–Central 97–East 98 | Reciprocal E10/W4 doors are regular doors (2/64) plus a visibility-layer marker (22), not keyed corridor gates. World seams are x=-11.5 and +11.5, opening z=-0.5 to +1.5, on the same grade. Each seam has one wall with an open arch. All three rooms render and walk in one scene. |
+| Secret Cellar 85 B1 | Two galleries share a one-unit masonry doorway. Removed the previous 8-unit synthesized bridge from the clear floor grid without moving source anchors or losing exits. Native entrances 125 and 50 are still separate. |
+| Roofs | Each room has vaulted masonry, ceiling underside and separate roof rendering. Roof Auto shows ceilings below the vault and cuts them away for an elevated camera. A Roof button selects Auto, Cutaway, or Show. The cellar roof leaves the original drop shaft uncapped. |
+| Props and blockers | The plinths and two pots stand on the floor, not behind ghost walls. Walkability and wall generation separate fixture footprint from architectural wall. Tests check both cellar pots from both landings, without moving their native anchors. Pot interaction is a later task. |
 
-Room 97 uses the inside wall base, not the width implied by the projected sprite walls.
-The automated tests check traversability to both side bays and the north alcove,
-and original room 85 landing-to-exit movement at Link's collision radius.
-The castle-cellar-3d and castle-central-3d review starts use the native landings.
+Measure from the inside wall-base pixels, not the projected wall/cornice top.
+The room-only comparison can be opened with start=castle-central-3d or
+start=castle-cellar-3d. Story placement and the rainy opening are unchanged.
+
+## Next source-backed connections, not yet open
+
+- Central 97 F9E at (30,4) leads to Throne 81 at [81,2]; FA9 at (30,55) returns to [97,0].
+  Give this pair one stair and landing at measured elevations. Do not replace it with a horizontal door.
+- Fit Tower 224's genuine floor and story-gated landing independently from the side wings.
+  Keep the original Electric Barrier and the tower's shutters/locked stair separate.
+- Do not connect the cellar directly to the prison or to Sanctuary without the native sewers route.
+- Verify fit against exterior grade and doorway thresholds before connecting the wing exterior doors.
+  Current inner layout is an independent interior assembly, not a structural overlay of the outdoor terrain.
+- Extend tests to the game's exact door, movement, camera and roof toggles. No Android claim until device playtest.
