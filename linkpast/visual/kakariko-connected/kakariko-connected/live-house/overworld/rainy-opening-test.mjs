@@ -15,18 +15,20 @@ const s=game.story;
 assert.equal(s.frame(100).label,'');assert.equal(s.cue,0);
 let t=200;
 assert.equal(s.advance(t),'begin');assert(s.frame(t).pose.sleepEyes);
-assert.equal(s.advance(t+1),null,'Cannot skip past original waits when text has not rendered');
+assert.equal(s.advance(t+1),'reveal','Continue reveals only the current text window when tapped early');
+assert(s.frame(t+1).label==='Continue');
+assert.equal(s.advance(t+1),'text');
 function finishDialogue(stage){
  let n=0;
  for(let i=0;i<1400;i++){
   const v=s.frame(t);
   if(v.stage!==stage)return n;
-  if(v.label==='Continue'){assert(s.advance(t));n++;}
+  if(v.label==='Continue'){const action=s.advance(t);assert(action);if(action==='text')n++;}
   t+=50;
  }
  throw Error('Dialogue did not finish');
 }
-assert.equal(finishDialogue('zelda'),6); // five ROM key stops and one close.
+assert.equal(finishDialogue('zelda'),5); // five ROM key stops and one close.
 assert.equal(s.cue,0);const wake=s.frame(t+500);assert.equal(wake.stage,'wake');
 t+=1200;assert.equal(s.frame(t).stage,'uncle');assert.equal(s.cue,3);
 assert.equal(finishDialogue('uncle'),1);

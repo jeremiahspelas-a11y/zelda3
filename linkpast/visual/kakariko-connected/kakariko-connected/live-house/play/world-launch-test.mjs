@@ -48,7 +48,7 @@ vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:'?star
 assert.equal(document.documentElement.dataset.romOpening,'1');
 const reveal=html.slice(html.indexOf(' function revealLinkOpening(){'),html.indexOf(' function renderOpeningQuilt('));
 const scene={openingRevealed:false,openingFrameDrawn:false,homeOpening:{active:true,advance(t){this.started=t;}},openingPose:null,
- performance:{now:()=>123},stormStart:0,updateLinkOpening(){},shellInside:()=>null,uncleDrawn:false,linkHomeStudio:{},readyAtlases:new Set(['link-home-floorboards.png']),window};
+ performance:{now:()=>123},stormStart:0,stormCue(){},updateLinkOpening(){},shellInside:()=>null,uncleDrawn:false,linkHomeStudio:{},readyAtlases:new Set(['link-home-floorboards.png']),window};
 vm.runInNewContext(reveal,scene);
 scene.revealLinkOpening();assert.equal(document.documentElement.dataset.romBoot,'loading');
 scene.openingFrameDrawn=true;scene.openingPose={};scene.revealLinkOpening();
