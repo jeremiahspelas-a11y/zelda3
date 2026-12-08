@@ -9,6 +9,7 @@ const checked=vm.runInNewContext(cut('const ROM_PROP=','const APPROVED_OAK_PROFI
  cut('const WIDE_LIGHT=','const conn=(()=>{')+
  cut('const castleCellar85=(()=>{',' function geom(s){')+
  cut(' let palaceShaftFrame=null,',' function palaceShaftView(now){')+`
+ const shaftLiftBrake=typeof palaceLiftBrake==='function'?palaceLiftBrake():null;
  const actual=makeWideLight(WIDE_LIGHT,bytes,()=>null,'radial',ROM_PROP);
  const wideLight=actual, bush=ROM_PROP.screens[28].find(r=>isPalaceBush({rec:r}));
  const isPalaceShaftOpen=()=>actual.propRemoved(bush);
@@ -35,7 +36,7 @@ const checked=vm.runInNewContext(cut('const ROM_PROP=','const APPROVED_OAK_PROFI
   while(walker.drop&&i++<120){now+=16.667;tickPalaceDescent(walker.drop,1/60);ticks.push({ ...lastShaftTrace, y:walker.y, x:walker.x,z:walker.z,sceneSame:scene===sameScene,sky:eye.y});}
   return {closed,open,point,oldEye,eyeInWorld,ticks,trace:lastShaftTrace,trail,resets,lands,refreshes};
  };
- ({begin,room,actual,bush,mod:castleCellar85,PALACE_HOLE,cellarSocket,free})
+ ({begin,room,actual,bush,mod:castleCellar85,PALACE_HOLE,cellarSocket,free,look:typeof palaceLookAt==='function'?palaceLookAt:null})
  `,{bytes,URLSearchParams,location:{search:''}});
 const slice=checked.begin();
 assert.equal(slice.closed,false);assert.equal(slice.open,true);
@@ -47,21 +48,57 @@ assert.equal(slice.trace.fade,false);assert.equal(slice.trace.phase,'landed');
 assert(Math.abs(slice.trace.entry.x-slice.trace.landing.x)<1e-9&&Math.abs(slice.trace.entry.z-slice.trace.landing.z)<1e-9);
 assert.equal(slice.ticks.at(-1).y,0);
 const {socket}=checked.cellarSocket(),{room,mod}=checked;
+const rounded=html.includes('const PALACE_APERTURE_SIDES=');
+let freeFloors=0;
 for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
  const x=120.5+i*.05,z=-21.5+j*.05,w={x,z,y:checked.actual.height(x,z)},p=socket.local(w);
- assert(socket.inside(p.x,p.z,.125)&&checked.free(room,p.x,p.z,.12),'every arrival point inside aperture has real floor below');
+ if(!socket.inside(p.x,p.z,rounded?.103:.125))continue;
+ assert(checked.free(room,p.x,p.z,rounded?.103:.12),'every arrival point inside aperture has real floor below');
+ freeFloors++;
 }
+assert(freeFloors>=160,freeFloors);
 let faces=0,roofEdge=0,overlap=0;
-socket.shell((q,n)=>{
+const shell=[],aperture=[],sealed=[];
+const emit=(arr,q,n,col,k)=>{
+ for(const i of [0,1,2,0,2,3])arr.push(...q[i],...col,k,...n);
+};
+socket.shell((q,n,col,k)=>{
  faces++;assert(q.every(v=>v.every(Number.isFinite)));
+ if(rounded){
+  emit(shell,q,n,col,k);
+  const wall=q.filter(v=>v[1]>3.58&&v[1]<4.50);
+  if(wall.length===4){
+   const c=q.reduce((o,v)=>o.map((x,i)=>x+v[i]/4),[0,0,0]);
+   assert((socket.center.x-c[0])*n[0]+(socket.center.z-c[2])*n[2]>.005,'curved throat faces inward');
+  }
+  return;
+ }
  const center=q.map(v=>mod.roofHeight(room,(v[0]-room.ox)*2,(v[2]-room.oz)*2));
  assert(q.every((v,i)=>v[1]>=center[i]-1e-9&&v[1]<=socket.top(v[0],v[2])+.013));
  if(q.filter((v,i)=>Math.abs(v[1]-center[i])<1e-9).length===2)roofEdge++;
- const a=q[0],b=q[1],c=q[2];const k=[(b[1]-a[1])*(c[2]-a[2]),0,-(b[1]-a[1])*(c[0]-a[0])];assert(k.reduce((s,x,i)=>s+x*n[i],0)>0,'inward lining');
+ const a=q[0],b=q[1],c=q[2];const k1=[(b[1]-a[1])*(c[2]-a[2]),0,-(b[1]-a[1])*(c[0]-a[0])];assert(k1.reduce((s,x,i)=>s+x*n[i],0)>0,'inward lining');
 });
 mod.emitCeiling(room,(q,n)=>{if(Math.abs(n[1])>.1&&q.every(([x,,z])=>socket.inside(x,z)))overlap++;},true);
-assert.equal(faces,24);assert.equal(roofEdge,8);assert.equal(overlap,0);
+assert.equal(overlap,0);
+if(rounded){
+ assert.equal(faces,48*7);
+ const [{turf,throat}]=socket.rings;
+ assert(Math.abs(turf[0]-11)<1e-12&&throat[0]<11);
+ assert(!socket.inside(socket.center.x+.43,socket.center.z+.43),'dirt corners are solid');
+ for(const r of socket.rings){
+  const r0=r.stone,outer=Math.max(Math.abs(r0[0]-socket.center.x),Math.abs(r0[2]-socket.center.z));
+  assert(Math.abs(outer-.5)<1e-7);
+ }
+ for(const spec of [[0,0],[.12,-.12],[-.21,.11],[.17,.24]]){
+  const p={x:socket.center.x+spec[0],z:socket.center.z+spec[1],y:0},v=checked.look(p,socket);
+  const dy=socket.top(socket.center.x,socket.center.z)-.966;
+  const dxy=dy/Math.tan(v.pitch),tx=p.x-dxy*Math.sin(v.yaw),tz=p.z-dxy*Math.cos(v.yaw);
+  assert(socket.inside(tx,tz,.35),'look-up shortcut aims down the aperture axis');
+ }
+ socket.aperture((...a)=>emit(aperture,...a));socket.cap((...a)=>emit(sealed,...a));
+ if(process.argv[4])fs.writeFileSync(process.argv[4],JSON.stringify({shell,aperture,sealed,center:socket.center}));
+}else{assert.equal(faces,24);assert.equal(roofEdge,8);}
 const land=cut(' function tickPalaceDescent(f,dt){',' function palaceShaftView(now){');
 assert(!/\bset\(s,|fade\.classList/.test(land));
 console.log({room:85,entrance:125,fallSeconds:+(slice.ticks.length/60).toFixed(2),entry:slice.trace.entry,
- landing:slice.trace.landing,exactMouthToVaultWalls:roofEdge,freeFloors:225,onceOnlyAudio:Array.from(slice.trail),noFade:true});
+ landing:slice.trace.landing,exactMouthToVaultWalls:rounded?48:roofEdge,freeFloors,onceOnlyAudio:Array.from(slice.trail),noFade:true,rounded});

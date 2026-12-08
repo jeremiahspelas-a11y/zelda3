@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const original=process.argv[2]??'site-recovery/.sites-checkout/dist/connected-village/index.html';
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'lift-intent-'));
+const read=p=>fs.readFileSync(p,'utf8');
+try{
+ const out=path.join(temp,'test.html'),patch=path.join(here,'lift-intent.py');
+ execFileSync('python',[patch,original,'--out',out]);
+ const html=read(out);
+ execFileSync('python',[patch,out]);
+ assert.equal(read(out),html);
+ for(const [i,[,code]] of [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/g)].entries()){
+  if(code.trimStart().startsWith('{'))continue;
+  const script=path.join(temp,i+'.mjs');fs.writeFileSync(script,code);
+  execFileSync(process.execPath,['--check',script]);
+ }
+ const slice=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
+ const helper=slice('function liftIntent(', 'const conn=(()=>{');
+ const outdoor=slice(' function outdoorLiftIntent(', ' function startPropLesson(')+slice(' function interactProp(', ' function invalidatePropOwner(')+slice(' function propCue(', ' function addPropBreak(');
+ const indoor=slice(' function potLiftIntent(', ' function dungeonPotWalkOverride(')+slice(' function liftDungeonPot(', ' const castleActorReview=');
+ const setup=`
+ let walker={x:0,y:0,z:0},linkYaw=0,dirty=false,propPending=null,propHeld=null,propFlight=null,propLevel=0;
+ let dungeonPendingPot=null,dungeonHeld=null,dungeonFlight=null,dungeonContext=0;
+ const dungeonPotsGone=new Set(),removed=new Set(),nativeProps=state.props,propSample=[];
+ const touchActor={get swordDrawn(){return state.sword;},action:t=>{events.push(t);return true;},setCarrying:x=>events.push(x)};
+ const scene={id:85};
+ const dungeonLock=()=>false, syncIndoorObjects=()=>dungeonContext,indoorObjectRoom=()=>dungeonContext;
+ const indoorPots=()=>state.pots,potKey=p=>p.source.join(':');
+ const removeDungeonPot=(p,lift)=>{events.push(['pot',p.name,lift]);return true;};
+ const dungeonActiveChests=()=>[],dungeonCue=e=>events.push(e);
+ const free=(s,x,z)=>state.floor(x,z)===null?null:{y:state.floor(x,z)};
+ const walkWorld={height:(x,z)=>state.floor(x,z),hit:(x,z,y,i)=>state.wall(x,z)};
+ const areaAt=()=>null, propOutdoors=()=>state.room===0,propInVillage=()=>true,propWide=()=>[],wideLight=null,initProps=()=>{};
+ const isPalaceBush=()=>false,specialRomReveal=()=>false,dungeonPotReach=()=>false;
+ const eraseProp=o=>{events.push(['erased',o.name]);return true;};
+ const spawnOriginalDrop=o=>events.push(['drop',o.name]),refresh=()=>{},msg=e=>events.push(e);
+ function world(room=0){state.room=dungeonContext=room;propPending=propHeld=dungeonPendingPot=dungeonHeld=null;linkYaw=0;}
+ `;
+ const gates=slice('const propTiers=', 'const ROM_DROP_SPEC=');
+ const events=[],state={sword:false,room:0,floor:()=>0,wall:()=>false,props:[],pots:[]};
+ const api=vm.runInNewContext(setup+helper+gates+outdoor+indoor+
+  '\n({world,nearbyProp,interactProp,propCue,nearDungeonPot,liftDungeonPot,dungeonActionCue,chooseLiftIntent,liftContactPath,status:()=>({linkYaw,walker})})',{events,state,performance:{now:()=>20}});
+ const q=(name,x,z,y=0,kind='bush')=>({name,x,z,y,kind,source:[x,z]});
+ const ahead=q('ahead',.03,1.03),side=q('side',.51,.48),back=q('behind',0,-.4),below=q('low',0,.55,-.49);
+ state.props.push(side,back,below,ahead);
+ assert.equal(api.nearbyProp('lift').name,'ahead','farther aimed prop beats nearer off-axis prop');
+ state.wall=(x,z)=>x<.17&&z>.45&&z<.62;
+ assert.equal(api.nearbyProp('lift').name,'side','a blocked aimed prop is excluded');
+ state.wall=(x,z)=>z>.17;
+ assert.equal(api.nearbyProp('lift'),null,'no A hint through intervening wall');
+ state.wall=()=>false;
+ assert.equal(api.interactProp(ahead),true);
+ assert.equal(events[0],'propLift');
+ assert(api.status().linkYaw>0);
+ assert.deepEqual({...api.status().walker},{x:0,y:0,z:0},'turning does not snap Link around');
+ state.wall=(x,z)=>z>.17;
+ api.propCue('prop.lift');
+ assert(!events.some(e=>Array.isArray(e)&&e[0]==='erased'),'revalidate obstruction at hand attachment');
+ state.wall=()=>false;events.length=0;
+ state.sword=true;api.world();
+ assert(api.interactProp(ahead));assert.equal(events[0],'stow');
+ api.propCue('sword.stow.complete');
+ assert(events.includes('propLift'));assert(!events.some(e=>Array.isArray(e)&&e[0]==='erased'));
+ api.propCue('prop.lift');
+ assert(events.some(e=>Array.isArray(e)&&e[0]==='drop'&&e[1]==='ahead'));
+ assert(events.includes('outdoor.lift'));
+ events.length=0;api.world();state.sword=false;
+ assert(api.interactProp(q('rock',0,1,0,'stone')));
+ assert(events.includes('Requires the Power Glove')&&!events.includes('propLift'));
+ events.length=0;api.world(85);
+ const aimedPot=q('aimed pot',.025,.89,0,'pot'),onSide=q('side pot',.43,.46,0,'pot');
+ state.pots.push(onSide,aimedPot,q('back pot',0,-.4,0,'pot'),q('lower pot',0,.5,-.5,'pot'));
+ assert.equal(api.nearDungeonPot().name,'aimed pot');
+ assert(api.liftDungeonPot(aimedPot));assert.equal(events[0],'propLift');
+ assert(!events.some(e=>Array.isArray(e)&&e[0]==='pot'));
+ api.dungeonActionCue('prop.lift');
+ assert(events.some(e=>Array.isArray(e)&&e[0]==='pot'&&e[1]==='aimed pot'&&e[2]));
+ state.floor=(x,z)=>x<.2&&z>.26?null:0;
+ assert.equal(api.nearDungeonPot().name,'side pot','pot queries the same room floor sweep');
+ assert.match(html,/dungeonPotReach\(walker,p,linkYaw,1\.06\)/,'sword fallback stays native');
+ assert.match(html,/call:\(\)=>interactProp\(lift\)/,'the A label and action use the same target');
+ console.log('Lift intent: game modules pass; aimed prop and pot win; occlusion, floor, behind, glove, stow, unchanged position and cue-time revalidation pass.');
+}finally{fs.rmSync(temp,{recursive:true,force:true});}
