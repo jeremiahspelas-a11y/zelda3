@@ -1,0 +1,9 @@
+#guard-feedback[data-kind=evade] {
+ color:#defff6;background:#153e3df2;border-color:#8ff3cf;
+}
+#guard-feedback[data-kind=open] {
+ color:#fff0ce;background:#403019f2;border-color:#e7bd72;
+}
+#oot-pad .oot-a[data-fight=dodge]:not([aria-disabled=true]) {
+ border-color:#82e3d0;box-shadow:0 0 0 2px #76eece30,inset 0 1px 3px #ddfff969;
+}
