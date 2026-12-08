@@ -7,7 +7,7 @@ registerHooks({resolve:(s,c,next)=>s==='three'?{url:t,shortCircuit:true}:next(s,
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:64,height:64});
 globalThis.ProgressEvent=class {constructor(type,p){Object.assign(this,p);this.type=type;}};
 const native=fetch;globalThis.fetch=async(input,...args)=>{const u=new URL(input?.url??input);if(u.protocol!=='file:')return native(input,...args);const b=await fs.readFile(u);return new Response(b,{headers:{'Content-Length':String(b.length)}})};
-const T=await import(t), {GLTFLoader}=await import(new URL('connected-village/young/vendor/GLTFLoader.js',base)), {rigSentinel}=await import(new URL('castle-guard-studio/studio-actor.js',base));
+const T=await import(t), {GLTFLoader}=await import(new URL('connected-village/young/vendor/GLTFLoader.js',base)), {rigSentinel,buildStudioGear}=await import(new URL('castle-guard-studio/studio-actor.js',base));
 const {makeShieldSurfaces,buildSoldierShield,SOLDIER_FIT}=await import(new URL('connected-village/young/shield-surfaces.js',base));
 const {STARTER_PIXELS}=await import(new URL('connected-village/young/starter-pixels.js',base));
 const {mountStarterGear}=await import(new URL('connected-village/young/starter-gear.js',base));
@@ -19,16 +19,23 @@ for(const kind of ['soldier','fighter']){
  for(const {geometry:g} of parts)assert(g.attributes.position.array.every(Number.isFinite)&&g.attributes.normal.array.every(Number.isFinite));
  assert.equal(parts.filter(m=>m.name.match(/inset|emblem/)).length,1);
 }
-let frames=0,clearanceSamples=0;
+let frames=0,clearanceSamples=0,soldierVertices,referenceBlade;
+const roster=JSON.parse(await fs.readFile(new URL('castle-guard-studio/variants.json',base),'utf8'));
+assert(Object.values(roster).every(v=>v.height===1.92&&v.shield===true));
 for(const id of ['green-soldier','blue-soldier','knife-guard']){
  const asset=await loader.loadAsync(new URL('castle-guard-studio/'+id+'.glb',base).href);
- const isSoldier=id!=='knife-guard';
- const shield=isSoldier?buildSoldierShield(T):new T.Group();
- const rig=rigSentinel(asset,()=>({shield,sword:new T.Group()}));
+ const gear=buildStudioGear(id),{shield,sword}=gear;
+ const blade=new T.Box3().setFromObject(sword,true);
+ if(id==='green-soldier')referenceBlade=blade.max.y;
+ if(id==='knife-guard')assert(blade.max.y/referenceBlade>.47&&blade.max.y/referenceBlade<.54);
+ const rig=rigSentinel(asset,()=>gear);
  assert.equal(asset.animations.length,12);
  const socket=rig.root.getObjectByName('mixamorigLeftForeArm'),hand=rig.root.getObjectByName('mixamorigLeftHand');
- assert.equal(shield.children.filter(o=>o.name.includes('leather loop')).length,isSoldier?2:0);
- if(!isSoldier)continue;
+ assert.equal(shield.children.filter(o=>o.name.includes('leather loop')).length,2);
+ const vertexData=rig.skin[0].geometry.attributes.position.array;
+ if(!soldierVertices)soldierVertices=vertexData;
+ else assert.deepEqual(vertexData,soldierVertices,'Variants share full-size geometry without narrowing or scaling');
+ assert.deepEqual(rig.root.scale.toArray(),[1,1,1]);
  assert.equal(shield.parent,socket);
  const m=rig.skin[0],p=m.geometry.attributes,joints=new Set(m.skeleton.bones.flatMap((o,i)=>/Left(?:ForeArm|Hand)$/.test(o.name)?[i]:[]));
  const armor=Array.from({length:p.position.count},(_,i)=>i).filter(i=>[0,1,2,3].reduce((w,k)=>

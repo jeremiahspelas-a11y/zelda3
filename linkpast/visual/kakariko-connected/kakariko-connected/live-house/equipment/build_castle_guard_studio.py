@@ -24,7 +24,7 @@ def encode(doc,chunks):
 DESIGNS={
  'green-soldier':{'shade':(0,156,57),'bright':(140,222,49),'height':1.92,'sword':1,'shield':True,'id':'$42'},
  'blue-soldier':{'shade':(82,115,206),'bright':(181,148,255),'height':1.92,'sword':1,'shield':True,'id':'$41'},
- 'knife-guard':{'shade':(0,156,57),'bright':(140,222,49),'height':1.58,'sword':.50,'shield':False,'id':'$4B'},
+ 'knife-guard':{'shade':(0,156,57),'bright':(140,222,49),'height':1.92,'sword':.50,'shield':True,'id':'$4B'},
 }
 
 def recolor(image,design):
@@ -51,30 +51,9 @@ def repack(src,out,design,name):
     view=doc['images'][doc['textures'][tex]['source']]['bufferView']
     pic,data=recolor(Image.open(io.BytesIO(chunks[view])),design)
     buf=io.BytesIO();pic.save(buf,'JPEG',quality=92,subsampling=0,optimize=True);chunks[view]=buf.getvalue()
-    prim=doc['meshes'][0]['primitives'][0]
-    if name=='knife-guard':
-        a=doc['accessors'][prim['attributes']['POSITION']]
-        pos=np.frombuffer(chunks[a['bufferView']],dtype='<f4',count=a['count']*3,offset=a.get('byteOffset',0)).reshape(-1,3).copy()
-        t=pos[:,1]/1.70
-        w=np.interp(t,[0,.23,.53,.74,.91,1],[.97,.94,.89,.89,.92,.92])
-        # Keep hand sockets aligned relative to the skeleton in the source
-        # T-pose; narrow helmet, torso, and limb thickness, not hand reach.
-        m=np.clip((np.abs(pos[:,0])-.40)/.27,0,1)
-        pos[:,0]*=w+(1-w)*m;pos[:,2]*=np.interp(t,[0,.53,.74,1],[.92,.84,.86,.92])
-        a['min']=pos.min(axis=0).tolist();a['max']=pos.max(axis=0).tolist()
-        off=a.get('byteOffset',0);q=chunks[a['bufferView']];size=pos.nbytes
-        chunks[a['bufferView']]=q[:off]+pos.tobytes()+q[off+size:]
-        # Make the smaller proportions part of the downloaded GLB, too.
-        # The wrapper sits above the original skel and never renumbers joints.
-        for scene in doc['scenes']:
-            factor=design['height']/DESIGNS['green-soldier']['height']
-            root=len(doc['nodes'])
-            doc['nodes'].append({'name':'Knife guard sized root','scale':[factor]*3,'children':scene['nodes']})
-            scene['nodes']=[root]
-
     assert (skin, [c['name'] for c in doc['animations']])==(decode(src)[0]['skins'][0],[c['name'] for c in decode(src)[0]['animations']])
     delta=[i for i,(a,b) in enumerate(zip(old,chunks)) if a!=b]
-    assert len(delta)==(2 if name=='knife-guard' else 1)
+    assert delta==[view], (name,delta)
     doc.setdefault('extras',{})['castleGuardStudio']={'sprite':design['id'],'scaleHeight':design['height'],'separateGearInViewer':True}
     out.write_bytes(encode(doc,chunks))
     return {'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'bodyBytes':out.stat().st_size,'jointCount':58,'animationCount':len(doc['animations']),**data,**design}
