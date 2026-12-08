@@ -10,8 +10,7 @@ const w=makeWideLight(WIDE_LIGHT,bytes,()=>null,'radial',ROM_PROP);
 const posts=palacePostsAt(w.height,w.canStand);
 const reg=ROM_PROP.screens[28].find(r=>isPalaceBush({rec:r}));
 ({w,posts,reg,hole:PALACE_HOLE,db:CASTLE_ROOM_DATA,
- block:(p,dx,dz)=>palacePostBlock(posts,p,dx,dz),
- frame:palaceDropFrame,mesh:palaceShaftMesh})
+ block:(p,dx,dz)=>palacePostBlock(posts,p,dx,dz)})
 `,{bytes,URLSearchParams,location:{search:''}});
 assert.equal(c.posts.flatMap(p=>p.guards).length,10);
 assert(c.posts.every(p=>p.ready&&p.guards.every(g=>c.w.canStand(g.x,g.z,.13))));
@@ -46,9 +45,6 @@ assert(c.w.canStand(...q,.17));
 const step=c.w.step({x:q[0],z:q[1],y:c.w.height(...q)},0,-1.25);
 assert.equal(step.reason,'');
 assert(Math.hypot(step.x-c.hole.x,step.z-c.hole.z)<.48);
-let f={x:step.x,z:step.z,y:0,age:0,duration:.43},r;
-for(let i=0;i<28;i++){r=c.frame(f,1/60);f=r.flight;}
-assert(r.done&&Math.abs(r.y+1.37)<1e-8);
 const sceneGrid=Buffer.from(c.db.rooms[85].grid,'hex');
 const roomHard=k=>k===undefined||[1,2,3,4,8,11,32,38,39,67,70].includes(k)||(k>=80&&k<=95)||(k>=108&&k<=121)||(k>=176&&k<=189);
 const valid=(x,y)=>x>=0&&x<64&&y>=0&&y<64&&!roomHard(sceneGrid[y*64+x]);

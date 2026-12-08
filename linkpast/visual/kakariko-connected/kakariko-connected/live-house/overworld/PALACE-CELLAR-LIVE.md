@@ -1,0 +1,15 @@
+# Castle opening checkpoint: room $55
+
+The original cartridge supplied the bush stamp, native room collision and source actors. This web build does **not** run the full original ROM. It uses verified original references for behavior, locations, and sounds in the 3D implementation.
+
+- Entrance 125 now opens an exact 2 × 2 terrain cut rather than a painted floor at the bottom of a short preview shaft. A shared shaft shell touches the eight corresponding vault edges. The cellar is placed 4.55 units beneath the surface without resizing it. The camera and Link are rebased by the same offset; there is no fade, separate loading call, yaw reset, forced sideways movement, or teleported landing. Once-only native fall and landing cues remain.
+- Room $55: native anchors (320,336) and (208,352), projected through the actual room grid. Two full-size Knife Guards move with the native cardinal patrol/rush pattern, contact damage, hit reactions and defeat. The approved shield is visual only; the native $4B has no parry AI. Random drops, permanent game-over, and other guard types past this room are outside this checkpoint.
+- Z touch input uses one native click: single tap locks/unlocks, double-tap changes the target if another is visible. A small world marker and the Locked label identify the active target. Occluded, dead and out-of-room targets are released. The button centers the camera outside encounters.
+- The original hit, defeat and player-hurt cues are triggered by the encounter events; see `rom_music/knife-encounter-audio.md`. Prior bush secret, entrance, chest and prop cues are preserved. This is not an all-scenes audio pass.
+- Bush leaves flutter and settle; pots produce solid ceramic shards that tumble and settle at the existing floor. This does not change what is dropped. Link's visible blade edge follows the existing native swipe anims, without changing the timing of the contact event.
+
+## Rebuild and verify
+
+Apply `palace_continuous_shaft_patch.py`, `knife_guard_encounter.py --stage-dist <site-dist>`, `prop-break-dynamics.py`, and `rom_music/knife-encounter-audio-patch.py` to the private compiled entrypoint. The audio patch's installer takes the local outputs of the original cartridge extractor. Apply `equipment/sword-edge-integration.patch` from the Site root, copy `equipment/sword-edge.js` to `dist/connected-village/young`, then version the actor import in the index. Keep original ROMs, extracted SFX, PNGs, GLBs and the playable HTML bundle out of the source-only GitHub branch.
+
+The runtime harness verified room coordinates across 225 possible entry positions, no horizontal shift at landing, one fall/landing cue, shaft wall winding and no blocked roof aperture. Encounter tests validate both spawn floors, contact damage, hit/miss/defeat, and the tap-cycle grammar. Additional tests exercise prop motion, the imported blade pose timeline, source cue table, normal opening/Uncle handoff, and the real GLES2 program. The full-browser game playtest timed out; Android play is not independently verified.

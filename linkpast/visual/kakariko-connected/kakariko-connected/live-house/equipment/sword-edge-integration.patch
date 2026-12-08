@@ -1,0 +1,40 @@
+diff --git a/dist/connected-village/young/actor.js b/dist/connected-village/young/actor.js
+index 812e0d7..b088419 100644
+--- a/dist/connected-village/young/actor.js
++++ b/dist/connected-village/young/actor.js
+@@ -1,6 +1,7 @@
+ import * as T from 'three';
+ import {GLTFLoader} from './vendor/GLTFLoader.js';
+ import {advanceShot,swordGrip} from './equipment.js';
++import {prepareSwordEdge,bladeRoll,rotateSwordVertex} from './sword-edge.js';
+ import {mountStarterGear,showStarterGear} from './starter-gear.js?rev=shield1';
+ // Original one-handed Ocarina attack table. A swing's first clip is the
+ // active segment; the suffix is its own source recovery, never a generic slash.
+@@ -263,6 +264,8 @@ export async function importYoungLink(gl,program,attributes,restore,height){
+   });
+   sequence={entries};return entries.reduce((t,v)=>t+v.duration,0);
+  }
++ const clipEdge=prepareSwordEdge(T,root,skinned[0].skeleton.bones,names,
++  Object.entries(sourceSword).flatMap(([key,list])=>key==='jumpCut'?list.slice(0,2):list.slice(0,1)));
+  select(clips.idle);
+  return {
+   animations:source.animations.map(a=>a.name),
+@@ -342,6 +345,8 @@ export async function importYoungLink(gl,program,attributes,restore,height){
+    origin.getWorldPosition(B);
+    const cx=B.x-startX,cz=B.z-startZ;
+    const sy=Math.sin(yaw),cy=Math.cos(yaw);floor=Infinity;
++   const edgeRoll=swordActive?bladeRoll(clipEdge,wanted,active?.time??0)*(weights.get(active)??1):0;
++   const edgeSin=Math.sin(edgeRoll),edgeCos=Math.cos(edgeRoll);
+    for(const a of parts){
+     const {o,p,n,uv,index,count,start,color,bone}=a;
+     if(!visible(a))continue;
+@@ -350,6 +355,9 @@ export async function importYoungLink(gl,program,attributes,restore,height){
+     const b=a.skin;
+     for(let i=0,offset=0;i<p.count;i++,offset+=6){
+      P.fromBufferAttribute(p,i);N.fromBufferAttribute(n,i).add(P);
++     if(edgeRoll&&a.gear==='sword-hand'){
++      rotateSwordVertex(P,edgeSin,edgeCos);rotateSwordVertex(N,edgeSin,edgeCos);
++     }
+      if(bone){P.applyMatrix4(bone.matrixWorld);N.applyMatrix4(bone.matrixWorld).sub(P).normalize();}
+      else{o.applyBoneTransform(i,P).applyMatrix4(o.matrixWorld);o.applyBoneTransform(i,N).applyMatrix4(o.matrixWorld).sub(P).normalize();}
+      b[offset]=P.x-cx;b[offset+1]=P.y;b[offset+2]=P.z-cz;
