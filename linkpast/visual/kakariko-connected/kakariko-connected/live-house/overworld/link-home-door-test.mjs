@@ -9,15 +9,16 @@ const app=vm.runInNewContext([
  cut('const WIDE_LIGHT=','const conn=(()=>{'),
  cut(' function findLinkHome(){',' function shellInside(){'),
  'const wideLight=makeWideLight(WIDE_LIGHT,bytes),scene=null,linkHomeDoor=makeLinkHomeDoor(),linkHomeStudio={},cameraMode="third";',
- 'let cottageShells=null,walker,dirty=false;const refresh=()=>{};',
+ 'let cottageShells=null,walker,linkYaw=Math.PI,dirty=false;const refresh=()=>{};',
  'const room=findLinkHome();',
  'walker={x:room.x,z:room.front+.648,y:wideLight.height(room.x,room.front+.648)};',
- '({room,door:linkHomeDoor,mesh:linkHomeDoorMesh,floor:linkHomeFloor(room),blocked:linkHomeFloorBlocked,initial:walker,action:()=>linkHomeDoorAction(),set:p=>{walker=p},inside:p=>exteriorCottages().inside(p),step:(p,dx,dz)=>exteriorCottages().move(p,dx,dz,wideLight.step)})'
+ '({room,door:linkHomeDoor,mesh:linkHomeDoorMesh,floor:linkHomeFloor(room),blocked:linkHomeFloorBlocked,initial:walker,action:()=>linkHomeDoorAction(),set:p=>{walker=p},face:v=>{linkYaw=v},inside:p=>exteriorCottages().inside(p),step:(p,dx,dz)=>exteriorCottages().move(p,dx,dz,wideLight.step)})'
 ].join('\n'),{bytes,performance:{now:()=>now}});
 const {room,door,floor}=app;
 assert.equal(room.binding.room,260);
 assert.equal(room.binding.entry,1);
 assert.equal(app.action().label,'Open door');
+app.face(0);assert.equal(app.action(),null,'Door does not steal A when Link faces away');app.face(Math.PI);
 const step=(p,dz,n=1)=>{for(let i=0;i<n;i++)p=app.step(p,0,dz);return p;};
 const at=step(app.initial,-.065,22);
 assert.equal(at.reason,'Door closed'); assert(!app.inside(at));
