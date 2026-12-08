@@ -5,7 +5,7 @@
  const palacePosts=()=>wideLight?(palacePostCache??=palacePostsAt(wideLight.height,wideLight.canStand)):[];
  function warmPalaceGuards(gl,program,attr,restore){
   if(!palaceChapter()||palaceGuardLoad)return;
-  palaceGuardLoad=import('./palace-guards/palace-guard-actor.js?rev=1').then(m=>m.importPalaceGuard(gl,program,attr,restore))
+  palaceGuardLoad=import('./palace-guards/palace-guard-actor.js?rev=2').then(m=>m.importPalaceGuard(gl,program,attr,restore))
    .then(a=>{palaceGuardActor=a;dirty=true;}).catch(e=>console.warn('Palace guards could not load',e));
  }
  function drawPalaceGuardPosts(gl,program,attr,restore,view,now){

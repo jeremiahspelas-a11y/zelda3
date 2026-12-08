@@ -97,7 +97,7 @@ def apply(s):
     one("  if(tableau&&(!openingFrameDrawn||!uncleDrawn))return;",
         "  if((tableau||storyRoute)&&(!openingFrameDrawn||!uncleDrawn))return;")
     s=s.replace("if(tableau)window.romWorldFinish?.(false);","if(tableau||storyRoute)window.romWorldFinish?.(false);")
-    one("uncle_actor.js?stage=1","uncle_actor.js?stage=2")
+    one("uncle_actor.js?stage=1","uncle_actor.js?stage=3")
     one("    if(uncleActor){uncleActor.draw(now*.001,uncleSpot);uncleDrawn=true;}",
         """    if(uncleActor&&(!storyRoute||['begin','zelda','wake','uncle','departure'].includes(homeOpening?.stage))){
      const running=homeOpening?.stage==='departure',at=running?(stormPath??uncleSpot):uncleSpot;

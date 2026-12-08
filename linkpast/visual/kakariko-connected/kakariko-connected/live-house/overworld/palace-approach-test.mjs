@@ -15,6 +15,21 @@ const reg=ROM_PROP.screens[28].find(r=>isPalaceBush({rec:r}));
 `,{bytes,URLSearchParams,location:{search:''}});
 assert.equal(c.posts.flatMap(p=>p.guards).length,10);
 assert(c.posts.every(p=>p.ready&&p.guards.every(g=>c.w.canStand(g.x,g.z,.13))));
+for(const post of c.posts.filter(p=>p.guards.length===2)){
+ assert(post.barrier,'Each paired post spans its local walkable corridor');
+ const [[x0,z0],[x1,z1]]=post.barrier;
+ const span=Math.hypot(x1-x0,z1-z0),normal=[(z1-z0)/span,(x0-x1)/span];
+ const axis=[(x1-x0)/span,(z1-z0)/span],y=post.guards[0].y;
+ const distance=({x,z})=>(x-x0)*axis[0]+(z-z0)*axis[1];
+ assert(Math.abs(distance(post.guards[0])+distance(post.guards[1])-span)<1e-8,'Even guard spacing');
+ for(let t=.15;t<span-.14;t+=.10){
+  for(const n of [-1,1]){
+   const [u,v]=normal.map(x=>x*n),p={x:x0+axis[0]*t-u*.81,y,z:z0+axis[1]*t-v*.81};
+   assert.equal(c.block(p,u*.15,v*.15)?.id,post.id,'No side or middle gap at '+post.id);
+   assert.equal(c.block(p,-u*.15,-v*.15),null,'Retreat stays open');
+  }
+ }
+}
 assert.equal(c.hole.portal.room,85);
 assert.equal(c.hole.portal.id,125);
 assert.deepEqual(Array.from(c.hole.portal.spawn),[415,150]);

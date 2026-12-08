@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {GLTFLoader} from '../young/vendor/GLTFLoader.js';
 
+// Calibrated against the existing cottage arch, with the original
+// walking rig, equipped silhouette, uniform proportions and planted feet.
+export const UNCLE_WORLD_SCALE=.72;
 function worldVector(v){return new T.Vector3(...v);}
 export function rigUncle(asset,sword,shield){
  const root=asset.scene;
@@ -103,7 +106,7 @@ export async function importUncle(gl,program,attr,restore){
       src[j+3]=normal.x;src[j+4]=normal.y;src[j+5]=normal.z;if(mesh.isSkinnedMesh)bottom=Math.min(bottom,position.y);
      }
     }
-    const sin=Math.sin(spot.yaw),cos=Math.cos(spot.yaw),S=.88;
+    const sin=Math.sin(spot.yaw),cos=Math.cos(spot.yaw),S=UNCLE_WORLD_SCALE;
     for(const {index,uv,src,begin,end,at,col} of parts)
      for(let i=begin,k=at*12;i<end;i++,k+=12){
       const j=index?index.getX(i):i,a=j*6;

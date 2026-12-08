@@ -41,7 +41,26 @@ function palacePostsAt(height,stand){
    }
    return null;
   }).filter(Boolean);
-  return {id,message,guards,ready:guards.length===tiles.length};
+  const ready=guards.length===tiles.length;
+  if(!ready||guards.length!==2)return {id,message,guards,ready};
+  // Keep the native patrol centerline. Fit paired posts across the same-height
+  // walkable strip, giving both guards equal coverage instead of leaving an end gap.
+  const [a,b]=guards,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,my=(a.y+b.y)/2;
+  const [u,v]=tiles[0][1]===tiles[1][1]?[1,0]:[0,1];
+  const at=t=>[mx+u*t,mz+v*t];
+  const lane=t=>{const [x,z]=at(t);return Math.abs(height(x,z)-my)<.35&&stand(x,z,.17);};
+  let left=0,right=0;
+  if(lane(0)){
+   while(left> -3.2&&lane(left-.075))left-=.075;
+   while(right< 3.2&&lane(right+.075))right+=.075;
+  }
+  if(right-left<1.4||left<=-3.2||right>=3.2)return {id,message,guards,ready};
+  const d=right-left,anchor=i=>{
+   const [x,z]=at(left+d*(.25+.5*i));return {x,y:height(x,z),z,i};
+  };
+  // Extend the line a little into the terrain boundary so a grazing capsule
+  // can neither get around the outer guard nor squeeze between the two.
+  return {id,message,guards:[anchor(0),anchor(1)],barrier:[at(left-.14),at(right+.14)],ready};
  });
 }
 function palacePostDistance(post,x,z){
@@ -53,8 +72,9 @@ function palacePostDistance(post,x,z){
   if(post.id==='front-gate')return Math.hypot(x-Math.max(a.x-1.42,Math.min(a.x+1.02,x)),z-a.z);
   return Math.hypot(x-a.x,z-a.z);
  }
- const u=b.x-a.x,v=b.z-a.z,k=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.z)*v)/(u*u+v*v)));
- return Math.hypot(x-a.x-k*u,z-a.z-k*v);
+ const [[x0,z0],[x1,z1]]=post.barrier??[[a.x,a.z],[b.x,b.z]];
+ const u=x1-x0,v=z1-z0,k=Math.max(0,Math.min(1,((x-x0)*u+(z-z0)*v)/(u*u+v*v)));
+ return Math.hypot(x-x0-k*u,z-z0-k*v);
 }
 function palacePostBlock(posts,p,dx,dz){
  const x=p.x+dx,z=p.z+dz;
