@@ -74,7 +74,7 @@ const extra=vm.runInNewContext(part('const ROM_DUNGEON_OBJECTS=','const conn=(()
  `({get:lightSave.get,events,walker,scene,action:dungeonObjectAction,reset:resetDungeonObjects,
   potOverride:dungeonPotWalkOverride,remove:removeDungeonPot,
   time:t=>now=t,pose:y=>linkYaw=y,fly:()=>dungeonFlight,drop:()=>dungeonDrops,
-  cue:dungeonActionCue,actor:t=>touchActor=t})`);
+  cue:dungeonActionCue,actor:t=>touchActor=t})`,{URLSearchParams,location:{search:''}});
 assert.equal(extra.action().label,'Open chest');
 assert(extra.action().call());assert.equal(extra.get().data.lamp,true);
 assert(extra.events.includes('dungeon.chest'));
