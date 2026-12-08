@@ -1,0 +1,8 @@
+# Connected thresholds and the rainy opening
+Apply `overworld/seamless_door_storm_patch.py` after native opening audio, joined castle roof and dungeon objects. Generate its required manifest and sounds privately with `rom_music/extract-threshold.py ROM ZELDA3_ROOT SITE/rom-audio`. This source checkout does not carry ROM assets.
+
+- Fitted modular cottages draw the same exterior/room coordinates, camera and depth buffer on both sides of the hinge. A closed leaf and solid walls, not a graphics fade, block sight. The house chest and pots can be seen from the threshold; interaction and rewards stay inside. Keep the existing door collider and the private library mesh.
+- The opening uses an under-roof two-shot, a short indoor rain lead-in and the native text/music timeline. A browser that blocks autoplay can unlock on the first normal input; opening remains playable with muted audio.
+- Bush slash uses the original sword-triggered BushPoof (physical SPC port 2, command $15), broken/thrown bush uses the debris sound ($1e), outdoor lift uses $1d. The cottage hinge reuses a native door cue on manual interaction. Indoor dungeon cues are unchanged.
+- Keep the castle ceiling on in play; fit the follow camera below it. Explicit cutaway remains optional. West/central/east still share their actual walls and thresholds. The castle exterior entrance and cellar shaft remain native room links, not yet continuous renders. ROM-backed source data and cues are not a live ROM processor.
+- Checks: `node overworld/seamless-door-storm-test.mjs SITE`, `node overworld/dungeon-objects-test.mjs SITE`, `node overworld/palace-approach-test.mjs SITE` and `node rom_music/opening-native-audio-test.mjs SITE`.
