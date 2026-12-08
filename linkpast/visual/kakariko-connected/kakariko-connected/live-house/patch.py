@@ -173,6 +173,7 @@ from overworld.uncle_tableau_patch import apply as uncle_tableau, apply_actor as
 from overworld.normal_opening_patch import apply as normal_opening, update_native_frames, apply_actor as intro_transitions
 from overworld.play_controller_patch import apply as play_controller
 from overworld.cinematic_opening_patch import apply as cinematic_opening
+from overworld.palace_approach_patch import apply as palace_approach, install_guard
 from overworld.rainy_opening_patch import apply as rainy_opening
 from overworld.rainy_opening_patch import install_assets as install_rainy_assets
 from overworld.link_home_opening_rom import extract as extract_opening
@@ -185,7 +186,8 @@ from overworld.yard_one_way_drop_patch import apply as yard_one_way_drop
 s=yard_one_way_drop(yard_approach(yard_geometry_only(hill_contact(fit_ledge_rocks(layered_cliffs(recessed_mounds(rounded_cliffs(nearby_mesas(high_starting_mesa(link_home_banks(allow_moving_sword(s))))))))))))
 s=link_home_walkthrough(link_home_final(cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(s))))))))))
 link_home_floorboards(out.parent/'world/r260-link-home.png',out.parent/'world/link-home-floorboards.png')
-s=cinematic_opening(play_controller(normal_opening(rainy_opening(uncle_tableau(house_play(inside_start(link_home_opening(s))))))))
+s=palace_approach(cinematic_opening(play_controller(normal_opening(rainy_opening(uncle_tableau(house_play(inside_start(link_home_opening(s)))))))))
+install_guard(out.parent)
 extract_opening(rom,out.parent/'world/link-home-prologue.json')
 install_rainy_assets(out.parent,rom)
 update_native_frames(out.parent/'world/link-home-story-reference.json')

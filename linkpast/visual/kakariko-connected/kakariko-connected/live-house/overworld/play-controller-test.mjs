@@ -67,7 +67,7 @@ const ran=[];
 const prop={wideLight:map,walker:example.walker,linkYaw:example.yaw,dirty:false,
  propHeld:null,propPending:null,propFlight:null,propLevel:0,walkerAnchor:example.walker,
  performance:{now:()=>400},refresh:()=>{},msg:()=>{},
- specialRomReveal:()=>false,spawnOriginalDrop:()=>ran.push('drop'),propOutdoors:()=>true,
+ specialRomReveal:()=>false,isPalaceBush:()=>false,spawnOriginalDrop:()=>ran.push('drop'),propOutdoors:()=>true,
  nearbyProp:()=>({...map.propPoint(example.rec),rec:example.rec,kind:'bush'}),
  walkWide:(q,dx,dz)=>map.step(q,dx,dz),wideBuffers:new Map(),gl:null,
  touchActor:{action:id=>{ran.push(id);return true},setCarrying:v=>ran.push(v)}};
