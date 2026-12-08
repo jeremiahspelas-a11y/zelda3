@@ -1,0 +1,9 @@
+# Castle shield pass
+
+Holding R while facing a Castle Soldier or Knife Guard now applies a frontal block to actual same-floor melee contacts. Accepting a block does not touch the shared hearts/damage grace period. Each attacker gets a short blocked-contact recovery rather than emitting a hit every frame. Side and rear damage still uses the existing half-heart reaction and shared cooldown. This is the hybrid remake’s shield rule, not a claim that SNES shield melee behaved identically.
+
+The existing 21-joint Young Link rig uses its original raised/held/impact/lower motions. The drawn sword uses the Long Defense family; the sheathed sword uses Free Defense, and releasing during impact finishes the recoil before lowering. Guarding does not silently trigger sword or context actions, and feet remain planted. Hold R on touch or C on a physical keyboard. Pointer cancellation, pause and focus loss release the guard. A screen-reader button activation guards briefly without needing a physical hold.
+
+The R badge tracks raising, guarding and lowering; successful contact gives a short gold cue, an effect at the actual shield socket and the existing SNES shield clash. A bypassed shield displays a separate warning. Reduced-motion setting suppresses the world spark. No new ROM, character binaries, audio, or sprites are in the public source patch.
+
+Run `python apply.py <connected-village directory>` on the verified preceding version and copy `shield-combat.css` beside `index.html`. Run `node test.mjs <connected-village directory>` with the private rig present. Verified actual source clip playback through the Three.js skin buffer, fixed-step Knife/Soldier contacts, unchanged hearts on block, half-heart rear damage, same-frame flanks, keyboard/pointer arbitration and both preceding HUD regression suites. The cloud browser session timed out; device playtest and audio listening remain unverified.

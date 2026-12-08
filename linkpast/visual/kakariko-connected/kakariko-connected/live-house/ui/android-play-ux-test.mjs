@@ -45,7 +45,9 @@ assert.deepEqual(capture,[22,23,24,25]);
 
 const aCaption={textContent:''},playHint={hidden:true,textContent:''};
 const ctx={
-  aCaption,playHint,handset:true,compactPlay:true,hybridPlay:false,cameraMode:'third',keyboardGuardUntil:0,
+  aCaption,playHint,handset:true,compactPlay:true,hybridPlay:false,
+  performance:{now:()=>1},guardKey:false,guardPointer:null,shieldFeedback:null,
+  shieldStatus:el(),rCaption:el(),cameraMode:'third',keyboardGuardUntil:0,
   trainingVisible:()=>false,trainingHud:{},pad:{hidden:false,classList:{toggle(){}}},
   looking:false,linkMoving:false,joy:{x:0,z:0},focus:{label:'Lift bush'},
   touchActor:{canStow:false,swordDrawn:false},swordFocused:()=>false,dungeonCarrying:()=>false,
@@ -55,7 +57,7 @@ const ctx={
   castleVitals:{defeated:false},referenceOpen:()=>false,
   aBtn:el(),bBtn:el(),rBtn:el(),zBtn:el(),cBtn:el(),setLabel:(e,v)=>{e.textContent=v;}
 };
-function el(){const attrs=new Map();return {setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k)};}
+function el(){const attrs=new Map();return {dataset:{},setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k)};}
 const step=runInNewContext(one(' function controllerAction(', ' function bindPlayTap(')+'\nsyncPad;',ctx);
 step();assert.equal(aCaption.textContent,'Lift');assert.equal(playHint.textContent,'Lift bush');assert.equal(playHint.hidden,false);
 assert.equal(ctx.bBtn.hidden,true);assert.equal(ctx.rBtn.hidden,true);
