@@ -31,12 +31,13 @@ with (d/'young/oot-22deba2f42229ddd.glb').open('rb') as f:
 assert ref['shield']['palette'][2]==[131,131,246] and ref['sword']['palette'][1]==[255,255,74]
 code="import * as T from "+repr((d/'young/vendor/three.module.min.js').resolve().as_uri())+";\n"
 code+="const STARTER_PIXELS="+json.dumps(ref)+";\n"
-code+=(HERE/'starter-gear.js').read_text().split('\n',1)[1]
+code+="import {makeShieldSurfaces} from "+repr((HERE/'shield-surfaces.js').as_uri())+";\n"
+code+=(HERE/'starter-gear.js').read_text().split('\n',2)[2]
 code+="""
 import assert from 'node:assert/strict';
 const bones=['LeftHandLimb','RightHandLimb','BackLimb'].map(name=>{const b=new T.Bone();b.name=name;b.updateMatrixWorld(true);return b;});
 const p=[],s=mountStarterGear(T,p,bones);
-assert.ok(s.shieldTriangles>200&&s.shieldTriangles<360);
+assert.ok(s.shieldTriangles>200&&s.shieldTriangles<850);
 assert.ok(s.swordTriangles>30&&s.swordTriangles<120);
 for(const part of p){
  assert.ok(part.p.array.every(Number.isFinite)&&part.n.array.every(Number.isFinite));

@@ -1,3 +1,4 @@
+import {makeShieldSurfaces} from './shield-surfaces.js';
 import {STARTER_PIXELS} from './starter-pixels.js';
 
 // Don't recreate Young Link's rig. Fit the original ALttP level-one face and
@@ -7,7 +8,6 @@ export function mountStarterGear(T,parts,bones){
  const left=pick('LeftHand'),right=pick('RightHand'),back=pick('BackLimb');
  if(!left||!right||!back)throw Error('Starter gear joints missing');
  const inv=back.matrixWorld.clone().invert(),bg=new T.Vector3();
- const shieldColors=STARTER_PIXELS.shield.palette.map(c=>c.map(v=>v/255));
  const [blade,gold,steel]=STARTER_PIXELS.sword.palette.map(c=>c.map(v=>v/255));
  let swordTriangles=0,shieldTriangles=0,scabbardTriangles=0;
  const poseHand=([u,v,w])=>[-.11+v,-.044+u,-.075-w];
@@ -36,19 +36,24 @@ export function mountStarterGear(T,parts,bones){
    }
   };
  }
- function shield(mesh){
-  const {pixels}=STARTER_PIXELS.shield,sx=.187,sy=.175;
-  const at=(x,y)=>pixels[y]?.[x]??0;
-  const pt=(x,y,face)=>[(x-8)*sx,(9.67-y)*sy,face?.12-.0065*(x-8)**2+.016*Math.cos((y-8)*.3):-.048];
-  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
-   const i=at(x,y);if(!i)continue;
-   const a=[x,y],b=[x+1,y],c=[x+1,y+1],d=[x,y+1];
-   const poly=[a,b,c,d],f=poly.map(v=>pt(...v,true)),r=poly.map(v=>pt(...v,false));
-   mesh.quad(f[0],f[3],f[2],f[1],shieldColors[i-4]);
-   mesh.quad(r[0],r[1],r[2],r[3],[.24,.143,.096]);
-   for(const [k,l,u,v] of [[0,1,x,y-1],[1,2,x+1,y],[2,3,x,y+1],[3,0,x-1,y]])
-    if(!at(u,v))mesh.quad(f[k],f[l],r[l],r[k],shieldColors[1]);
+ function shield(gear,bone,pose){
+  const origin=new T.Vector3(...pose([0,0,0]));
+  const dirs=[[1,0,0],[0,1,0],[0,0,1]].map(p=>new T.Vector3(...pose(p)).sub(origin));
+  const m=new T.Matrix4().makeBasis(...dirs).setPosition(origin);
+  let count=0;
+  for(const {rgb,geometry:g} of makeShieldSurfaces(T,'fighter',STARTER_PIXELS.shield.palette)){
+   // The historical back socket mirrors Z. Reverse its winding while the
+   // normal matrix transforms the smooth vertex normals.
+   if(m.determinant()<0){
+    const a=g.index.array;
+    for(let i=0;i<a.length;i+=3)[a[i+1],a[i+2]]=[a[i+2],a[i+1]];
+   }
+   g.applyMatrix4(m);
+   count+=g.index.count/3;
+   parts.push({bone,gear,p:g.attributes.position,n:g.attributes.normal,uv:null,index:g.index,
+    color:rgb.map(c=>c/255),count:g.index.count,map:null,a:0});
   }
+  return count;
  }
  const loft=(m,rings,cols)=>{
   const circum=(x,y,z)=>[[-x,0,z],[0,-y,z],[x,0,z],[0,y,z]];
@@ -69,10 +74,9 @@ export function mountStarterGear(T,parts,bones){
  const scabbard=triangulator('starter-scabbard',back,sheath);
  loft(scabbard,[[.18,.09,.17],[.172,.085,1.72],[.095,.075,1.90],[.021,.031,2.02]],[[.29,.17,.105],[.17,.105,.075]]);
  scabbardTriangles=scabbard.done();
- const sh=triangulator('shield-hand',right,poseHand);shield(sh);
- const sb=triangulator('shield-back',back,poseBack);shield(sb);
- shieldTriangles=sh.done();sb.done();
- return {swordTriangles,shieldTriangles,scabbardTriangles,gearSource:'ALttP US level-one sprite reference on Young Link joints'};
+ shieldTriangles=shield('shield-hand',right,poseHand);
+ shield('shield-back',back,poseBack);
+ return {swordTriangles,shieldTriangles,scabbardTriangles,gearSource:'ALttP level-one shield; curved steel and enamel on original Young Link sockets'};
 }
 export function showStarterGear(gear,swordInHand,shieldInHand){
  if(gear==='legacy-gear')return false;

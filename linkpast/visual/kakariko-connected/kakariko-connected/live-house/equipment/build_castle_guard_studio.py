@@ -84,25 +84,12 @@ def main():
     src=Path(src).read_bytes()
     manifest={k:repack(src,root/(k+'.glb'),v,k) for k,v in DESIGNS.items()}
     here=Path(__file__).parent
-    for name in ('castle-guard-studio.html','castle-guard-studio.js'):
-        shutil.copyfile(here/name,root/('index.html' if name.endswith('.html') else 'studio.js'))
-    actor=(here/'palace-guard-actor.js').read_text()
-    actor=actor.replace("'../young/vendor/GLTFLoader.js'","'../connected-village/young/vendor/GLTFLoader.js'")
-    for a,b in [
-        ('export function rigSentinel(asset){','export function rigSentinel(asset,gearBuilder=buildGear){'),
-        ('const {sword,shield}=buildGear();','const {sword,shield}=gearBuilder();'),
-        ('function pose(t,watching){','function pose(t,watching,studioClip){'),
-        ('  idle.enabled=true;alert.enabled=true;\n  idle.setEffectiveWeight(watching?0:1);alert.setEffectiveWeight(watching?1:0);','''  if(studioClip){
-   const active=mix.clipAction(clip(studioClip));active.enabled=true;active.setEffectiveWeight(1).play();
-   for(const a of asset.animations)if(a.name!==studioClip)mix.existingAction(a)?.stop();
-  }else{
-   idle.enabled=true;alert.enabled=true;
-   idle.setEffectiveWeight(watching?0:1);alert.setEffectiveWeight(watching?1:0);
-  }'''),
-    ]:
-        assert actor.count(a)==1,a
-        actor=actor.replace(a,b)
-    (root/'studio-actor.js').write_text(actor)
+    for name,dest in [('castle-guard-studio.html','index.html'),('castle-guard-studio.js','studio.js'),('castle-guard-studio-actor.js','studio-actor.js')]:
+        shutil.copyfile(here/name,root/dest)
+    young=root.parent/'connected-village/young'
+    if not (young/'vendor').is_dir() or not (young/'starter-pixels.js').is_file():
+        raise ValueError('Install the existing private Young Link assets and extracted starter palette first.')
+    shutil.copyfile(here/'shield-surfaces.js',young/'shield-surfaces.js')
     (root/'variants.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print(json.dumps(manifest,indent=2))
 if __name__=='__main__':main()

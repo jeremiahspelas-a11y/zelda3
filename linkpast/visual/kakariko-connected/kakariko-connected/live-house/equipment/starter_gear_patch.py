@@ -59,7 +59,8 @@ def install(private_game, rom, upstream):
     ih=apply(i.read_text())
     ah=actor(a.read_text())
     pixels=gear(rom,upstream)
-    shutil.copyfile(HERE/'starter-gear.js',y/'starter-gear.js')
+    for name in ('starter-gear.js','shield-surfaces.js'):
+        shutil.copyfile(HERE/name,y/name)
     (y/'starter-pixels.js').write_text('export const STARTER_PIXELS='+json.dumps(pixels,separators=(',',':'))+';\n')
     a.write_text(ah)
     i.write_text(ih)
