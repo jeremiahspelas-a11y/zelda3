@@ -17,6 +17,7 @@ for(const url of ['?play=world-atlas','?start=world-atlas','?play=light-world&st
 const direct={play:'light-world',start:'cottage-link-home',whole:false};
 assert.deepEqual(JSON.parse(parse('?play=light-world&start=cottage-link-home&view=first-person')),direct);
 assert.deepEqual(JSON.parse(parse('?play=light-world&start=castle-footprints')),{play:'light-world',start:'castle-footprints',whole:false});
+assert.deepEqual(JSON.parse(parse('?start=home-stage')),{play:'light-world',start:'home-stage',whole:true});
 assert.deepEqual(JSON.parse(parse('?screen=24')),{play:'light-world',start:null,whole:false});
 assert.deepEqual(JSON.parse(parse('?lab=1')),{play:null,start:null,whole:false});
 assert.deepEqual(JSON.parse(parse('?trail=33-34-0')),{play:null,start:null,whole:false});
@@ -36,7 +37,7 @@ vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:''},se
 assert.equal(document.documentElement.dataset.romBoot,'loading');
 assert.equal(document.documentElement.dataset.romHouse,'1');
 assert.equal(document.documentElement.dataset.romOpening,undefined);
-const local={directHouse:true,houseFrameDrawn:false,linkHomeStudio:null,readyAtlases:new Set(),document,window};
+const local={tableau:null,directHouse:true,houseFrameDrawn:false,linkHomeStudio:null,readyAtlases:new Set(),document,window};
 vm.runInNewContext(html.slice(html.indexOf(' function revealDirectHouse(){'),html.indexOf(' let openingFrameDrawn=')),local);
 local.revealDirectHouse();assert.equal(document.documentElement.dataset.romBoot,'loading');
 local.houseFrameDrawn=true;local.linkHomeStudio={};local.revealDirectHouse();
