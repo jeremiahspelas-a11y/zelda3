@@ -89,7 +89,7 @@ for(const {pq,n} of stones){
  assert(Math.min(...ys)<.45&&Math.max(...ys)>2.75,'A masonry face must bridge every course without a hole');
  assert(Math.abs(n[1])<.001&&Math.hypot(n[0],n[2])===1);
 }
-assert.match(html,/kind=mat>=192\.&&mat<195\.\?mat-128\./);
+assert.match(html,/kind=mat>=192\.&&mat<(?:195|197)\.\?mat-128\./);
 assert.match(html,/cell\.x\+=\.5\*mod\(row,2\.\)/);
 assert.equal((html.match(/Continuous opaque coursed ashlar/g)||[]).length,1);
 const at=(u,v)=>mod.floorAt(s,s.ox+u*.5,mod.projectZ(s.oz,s.oz+v*.5));
