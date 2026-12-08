@@ -68,7 +68,9 @@ function findReach(a,b,free,contact=(x,z)=>Math.hypot(x-b.x,z-b.z)<.75){
  return false;
 }
 let quads=0, backFacing=0;const materialCounts=new Map();
+const stones=[];
 const put=(pq,n,col,k=0)=>{
+ if(k===193)stones.push({pq,n});
  assert(pq.flat().every(Number.isFinite)&&n.every(Number.isFinite)&&col.every(Number.isFinite));
  materialCounts.set(k,(materialCounts.get(k)||0)+1);
  const a=pq[0],b=pq[1],p=pq[2],u=b.map((k,i)=>k-a[i]),v=p.map((k,i)=>k-a[i]);
@@ -80,7 +82,16 @@ const put=(pq,n,col,k=0)=>{
 let boxes=0;
 mod.emit(s,[],put,(x,z,w,d,h,c,y)=>{assert([x,z,w,d,h,...c,y].every(Number.isFinite));assert(w>0&&d>0&&h>0);boxes++;});
 assert(backFacing===0,`${backFacing} quads had wrong face winding`);
-assert(quads>5500&&quads<15000&&boxes>150,[quads,boxes]);
+assert(quads>1400&&quads<3000&&boxes>150,[quads,boxes]);
+assert(stones.length>120,'Foundation backing must cover the native chamber perimeter');
+for(const {pq,n} of stones){
+ const ys=pq.map(p=>p[1]);
+ assert(Math.min(...ys)<.45&&Math.max(...ys)>2.75,'A masonry face must bridge every course without a hole');
+ assert(Math.abs(n[1])<.001&&Math.hypot(n[0],n[2])===1);
+}
+assert.match(html,/kind=mat>=192\.&&mat<195\.\?mat-128\./);
+assert.match(html,/cell\.x\+=\.5\*mod\(row,2\.\)/);
+assert.equal((html.match(/Continuous opaque coursed ashlar/g)||[]).length,1);
 const at=(u,v)=>mod.floorAt(s,s.ox+u*.5,mod.projectZ(s.oz,s.oz+v*.5));
 assert.deepEqual([at(16,53),at(16,54),at(16,55),at(16,58)],[0,.24,.48,.48]);
 assert.deepEqual([at(48,46),at(48,47),at(48,48),at(48,49)],[.39,.39,.195,0]);

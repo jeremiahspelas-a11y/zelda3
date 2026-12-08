@@ -100,21 +100,21 @@ function castleCeilingMesh(s,ring,put,shift=0){
   if(!castleRingAt(ring,...center))continue;
   const rib=((z-north)%24)===8;
   for(let j=1;j+1<poly.length;j++){
-   tri(poly[0],poly[j],poly[j+1],0,rib?[.50,.433,.315]:[.405,.385,.296],45);
-   tri(poly[0],poly[j],poly[j+1],.113,[.30,.303,.32],45);
+   tri(poly[0],poly[j],poly[j+1],0,rib?[.50,.433,.315]:[.405,.385,.296],194);
+   tri(poly[0],poly[j],poly[j+1],.113,[.30,.303,.32],194);
   }
  }
  // Masonry webs close the two skins around the outside silhouette.
  for(const [a,b] of edge){
   if(shift&&a[0]===(shift<0?440:72)&&b[0]===a[0])continue; // shared wall skin exists in Central
   const n=[b[1]-a[1],0,a[0]-b[0]],l=Math.hypot(...n);
-  put([pos(b,0),pos(a,0),pos(a,.113),pos(b,.113)],n.map(x=>x/l),[.40,.365,.286],45);
+  put([pos(b,0),pos(a,0),pos(a,.113),pos(b,.113)],n.map(x=>x/l),[.40,.365,.286],193);
  }
 }
 function emitCastleWings(s,put){
  for(const wing of CASTLE_WING_PLAN){
   const at=(x,y,z)=>[s.ox+(x+wing.dx)/16,y,s.oz+z/16];
-  const q=(p,n,col,k=45)=>put(p.map(a=>at(...a)),n,col,k);
+  const q=(p,n,col,k=193)=>put(p.map(a=>at(...a)),n,col,k);
   const slate=[.218,.338,.361],wall=[.357,.326,.252],cap=[.48,.412,.30],carpet=[.37,.104,.090];
   const deck=(x,z,w,d,y,c,k)=>q([[x,y,z],[x,y,d],[w,y,d],[w,y,z]],[0,1,0],c,k);
   let fromZ=Math.min(...wing.ring.map(p=>p[1])),endZ=Math.max(...wing.ring.map(p=>p[1]));
@@ -123,7 +123,7 @@ function emitCastleWings(s,put){
    for(let x=64;x<=448;x+=4){
     const good=castleRingAt(wing.ring,x+2,z+2);
     if(good&&run===null)run=x;
-    if(!good&&run!==null){deck(run,z,x,z+4,-.018,slate,64);run=null;}
+    if(!good&&run!==null){deck(run,z,x,z+4,-.018,slate,192);run=null;}
    }
   }
   for(const [x,z,r,d] of wing.carpets){

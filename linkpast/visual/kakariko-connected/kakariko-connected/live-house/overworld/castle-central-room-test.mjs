@@ -18,7 +18,7 @@ const core=vm.runInNewContext(cut('const CASTLE_ROOM_DATA=',';\n')+
  const nearDoor=(x,z)=>castleSharedDoorAt(s,x,z,.16);
  ({s,p,point,quads,roof,wing,nearDoor,fixtures:CENTRAL_HALL_FIXTURES,plans:CASTLE_WING_PLAN})`);
 assert.equal(core.p.room,97);
-assert(core.quads.filter(a=>a.k===64).length>90);
+assert(core.quads.filter(a=>a.k===192).length>90);
 assert(core.quads.every(({q,n,c})=>q.flat().concat(n,c).every(Number.isFinite)));
 assert(core.quads.some(({q})=>q.some(p=>p[1]>2.6)));
 assert.equal(core.fixtures.plinths.length,6);assert.equal(core.fixtures.statues.length,2);

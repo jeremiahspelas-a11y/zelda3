@@ -23,3 +23,15 @@ start=castle-cellar-3d. Story placement and the rainy opening are unchanged.
 - Verify fit against exterior grade and doorway thresholds before connecting the wing exterior doors.
   Current inner layout is an independent interior assembly, not a structural overlay of the outdoor terrain.
 - Extend tests to the game's exact door, movement, camera and roof toggles. No Android claim until device playtest.
+
+## Masonry finish
+
+Mortared running bond offsets every other course by half a stone.
+The hall and cellar retain their separate warm and violet palettes.
+Bevel light, shallow pitting and slight mineral variation are material detail;
+there are no open joints or alpha cutouts. Room 85's old individual brick
+strips are replaced by continuous floor-to-vault backing panels. These match
+the same native collision perimeter. The newer material indices use the
+192–194 render band so the existing 64–127 packed terrain flag stays intact.
+The GLES2 preview test compiles the complete game shaders and renders both
+palettes for comparison; the room tests separately check traversal.

@@ -16,8 +16,8 @@ function emitCastleCentralHall(s,put){
  const at=(px,y,pz)=>[s.ox+px/16,y,s.oz+pz/16];
  const slate=[.218,.338,.361],stone=[.365,.331,.243],trim=[.485,.405,.278],base=[.30,.249,.176];
  const brass=[.59,.46,.225],bronze=[.44,.315,.19],dark=[.142,.134,.102],sill=[.35,.318,.248];
- const q=(p,n,c,k=45)=>put(p.map(a=>at(...a)),n,c,k);
- const deck=(x,z,r,f,y,c,k=64)=>q([[x,y,z],[x,y,f],[r,y,f],[r,y,z]],[0,1,0],c,k);
+ const q=(p,n,c,k=193)=>put(p.map(a=>at(...a)),n,c,k);
+ const deck=(x,z,r,f,y,c,k=192)=>q([[x,y,z],[x,y,f],[r,y,f],[r,y,z]],[0,1,0],c,k);
  function block(x,z,r,f,lo,hi,c,k=45){
   deck(x,z,r,f,hi,c,k);
   q([[x,lo,z],[x,hi,z],[r,hi,z],[r,lo,z]],[0,0,-1],c,k);
@@ -28,8 +28,8 @@ function emitCastleCentralHall(s,put){
  // Apparent 2.5D molding width is not floor depth. Fill the traced interior.
  [[152,120,360,192],[72,192,440,300],[184,300,328,440],[248,440,264,512]].forEach(a=>deck(...a,-.018,slate));
  deck(100,300,184,328,-.018,slate);deck(328,300,412,328,-.018,slate);
- q([[72,-.018,300],[100,-.018,328],[100,-.018,300],[100,-.018,300]],[0,1,0],slate,64);
- q([[412,-.018,300],[412,-.018,328],[440,-.018,300],[440,-.018,300]],[0,1,0],slate,64);
+ q([[72,-.018,300],[100,-.018,328],[100,-.018,300],[100,-.018,300]],[0,1,0],slate,192);
+ q([[412,-.018,300],[412,-.018,328],[440,-.018,300],[440,-.018,300]],[0,1,0],slate,192);
  // Stone walls, continuous plinth and lighter return/coping.
  function wall(a,b,lo=.0,hi=2.55,c=stone,th=7){
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
@@ -66,7 +66,7 @@ function emitCastleCentralHall(s,put){
    const opening=isNorth?[244,268]:a[k]<b[k]?[248,280]:[280,248];
    const p=[...a],u=[...a];p[k]=opening[0];u[k]=opening[1];
    if(p[k]>Math.max(a[k],b[k])||p[k]<Math.min(a[k],b[k])||u[k]>Math.max(a[k],b[k])||u[k]<Math.min(a[k],b[k])){segment(a,b);continue;}
-   segment(a,p);segment(u,b);upperArch(p,u,true);continue;
+   segment(a,p);segment(u,b);upperArch(p,u,isNorth);continue;
   }
   segment(a,b);
  }

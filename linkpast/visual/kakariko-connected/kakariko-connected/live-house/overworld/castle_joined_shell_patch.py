@@ -26,8 +26,8 @@ def apply(s):
         assert s.count(a)==1,(a,s.count(a))
         s=s.replace(a,b,1)
     one('const conn=(()=>{',(ROOT/'castle-joined-shell.js').read_text()+'\nconst conn=(()=>{')
-    one('segment(a,p);segment(u,b);upperArch(p,u,true);continue;',
-        'segment(a,p);segment(u,b);upperArch(p,u,isNorth);continue;')
+    s=s.replace('segment(a,p);segment(u,b);upperArch(p,u,true);continue;',
+        'segment(a,p);segment(u,b);upperArch(p,u,isNorth);continue;',1)
     one('  if(s.type===\'room\'&&s.id===97&&![[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>centralHallFloor(s,x+dx,z+dz)))return null;',
         """  if(s.type==='room'&&s.id===97)return castleJoinedFloor(s,x,z,(X,Z)=>castleCentralFixtureAt(s,X,Z),r)?{x,y:0,z}:null;""")
     one('emitCastleCentralHall(s,put);const result=new Float32Array(v);',

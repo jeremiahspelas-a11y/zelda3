@@ -110,16 +110,15 @@ const castleCellar85=(()=>{
      if(water&&other!==9)face(dx,dz,0,.5,y-.048,y-.005,pal.band);
      continue;
     }
-    // Deterministic two-part ashlar courses, cap and rebuilt horizontal seams.
-    // Room collision and the wall facing share exactly the same cell boundary.
-    for(let r=0;r<7;r++){
-     const lo=y+r*.37,hi=Math.min(y+H,lo+.349);
-     const wedge=.19+noise(i+(dx!==0?d:0),j,r)*.12;
-     face(dx,dz,0,.5,lo,lo+.025,pal.grout);
-     for(const [a,b,k] of [[.008,wedge-.006,0],[wedge+.006,.492,1]])
-      face(dx,dz,a,b,lo+.025,hi,scale(pal.wall[r===0?2:((i+j+r+k)%5===0?0:1)],.88+noise(i,j,r+k)*.24));
-    }
-    face(dx,dz,0,.5,y+2.57,y+H,pal.wall[2]);
+    // One uninterrupted opaque panel under the coursed surface. Tie
+    // its top to both true vault corners, including beside raised landings.
+    const axis=dx?i+(dx>0?1:0):j+(dz>0?1:0);
+    const A=dx?[X(axis),y-.09,z]:[x,y-.09,Z(axis)];
+    const B=dx?[X(axis),y-.09,z+.5]:[x+.5,y-.09,Z(axis)];
+    const C=dx?[B[0],roofHeight(s,axis,j+1)+.045,B[2]]:[B[0],roofHeight(s,i+1,axis)+.045,B[2]];
+    const D=dx?[A[0],roofHeight(s,axis,j)+.045,A[2]]:[A[0],roofHeight(s,i,axis)+.045,A[2]];
+    const order=dx?dx>0:dz<0,n=dx?[-dx,0,0]:[0,0,-dz];
+    put(order?[A,B,C,D]:[A,D,C,B],n,pal.wall[1],193);
     const thick=.105;
     if(dx)box(x+(dx>0?.5:-thick),z,thick,.5,.10,pal.wall[1],y+H-.1);
     else box(x,z+(dz>0?.5:-thick),.5,thick,.10,pal.wall[1],y+H-.1);
@@ -193,7 +192,7 @@ const castleCellar85=(()=>{
   function surface(p,c){
    const u=p[1].map((x,i)=>x-p[0][i]),v=p[2].map((x,i)=>x-p[0][i]);
    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1;
-   put(p,n.map(i=>i/len),c,7);
+   put(p,n.map(i=>i/len),c,194);
   }
   for(let j=0;j<W-SKIP;j++)for(let i=0;i<W;i++){
    if(!architectural(s,i,j)||shaft(i,j))continue;
