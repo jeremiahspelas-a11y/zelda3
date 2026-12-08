@@ -38,6 +38,7 @@ from rom_music.opening_audio_patch import apply as native_opening_audio, install
 from overworld.castle_cellar_ceiling_patch import apply as cellar_vault
 from overworld.castle_joined_shell_patch import apply as joined_castle
 from overworld.castle_running_bond_patch import apply as castle_mortar
+from overworld.dungeon_objects_patch import apply as dungeon_treasure, install as install_dungeon_sounds
 from overworld.rainy_opening_patch import apply as rainy_opening
 from overworld.rainy_opening_patch import install_assets as install_rainy_assets
 from overworld.link_home_opening_rom import extract as extract_opening
@@ -67,6 +68,8 @@ def apply(site,rom):
     install_rainy_assets(site,rom)
     after=castle_mortar(joined_castle(cellar_vault(native_opening_audio(cellar_castle_room(central_castle_room(after))))))
     install_opening_audio(site,rom)
+    install_dungeon_sounds(site,rom)
+    after=dungeon_treasure(after,rom,site)
     update_native_frames(site/'world/link-home-story-reference.json')
     new_actor=intro_transitions(sleeping_eyes(opening_actor(new_actor)))
     if after!=html.read_text():html.write_text(after)

@@ -30,7 +30,7 @@ const nativeBound=vm.runInNewContext(`
  const blocked = ${html.match(/blocked=(new Set\(\[1,2,3,8,11,32[^;]+?\]\)),portals=/)[1]};
  const doorCache=new Map(), smithyPropHit=()=>false,eastBlocked=()=>false,
  smithyProjectedFace=()=>false,smithyPropMasksTile=()=>false,quarryFoot=()=>false;
- const castleCellar85=module;
+ const castleCellar85=module,dungeonPotWalkOverride=()=>false;
  ${native.replace("return {x,y:s.type==='area'?areaHeight(s,x,z):0,z};",
    "return {x,y:s.type==='area'?areaHeight(s,x,z):s.id===85?castleCellar85.floorAt(s,x,z):0,z};")
    .replace("find(s,x,z+inward*.85,3);doorCache.set('in'+p.id,q);","find(s,x,s.id===85?castleCellar85.projectZ(s.oz,z+inward*.85):z+inward*.85,3);doorCache.set('in'+p.id,q);")}
