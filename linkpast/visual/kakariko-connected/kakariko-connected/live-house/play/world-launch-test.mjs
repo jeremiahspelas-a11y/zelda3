@@ -32,7 +32,7 @@ assert(html.includes("const localRoom=directHouse&&shellInside();"));
 assert(html.includes("set(null,layout.floor,Math.PI)"));
 assert(html.includes("if(start==='world-atlas'&&!query.has('screen'))throw"));
 const head=html.match(/<script>(\/\/ One startup decision[\s\S]*?)<\/script>/)[1];
-const document={documentElement:{dataset:{}}},window={};
+const document={documentElement:{dataset:{}}},window={addEventListener(){}};
 vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:'?start=home-play'},setTimeout:()=>1,clearTimeout:()=>{}});
 assert.equal(document.documentElement.dataset.romBoot,'loading');
 assert.equal(document.documentElement.dataset.romHouse,'1');
@@ -47,8 +47,8 @@ assert.equal(document.documentElement.dataset.romBoot,'ready');
 vm.runInNewContext(head,{URLSearchParams,document,window,location:{search:'?start=prologue'},setTimeout:()=>1,clearTimeout:()=>{}});
 assert.equal(document.documentElement.dataset.romOpening,'1');
 const reveal=html.slice(html.indexOf(' function revealLinkOpening(){'),html.indexOf(' function renderOpeningQuilt('));
-const scene={openingRevealed:false,openingFrameDrawn:false,homeOpening:{active:true},openingPose:null,
- shellInside:()=>null,uncleDrawn:false,linkHomeStudio:{},readyAtlases:new Set(['link-home-floorboards.png']),window};
+const scene={openingRevealed:false,openingFrameDrawn:false,homeOpening:{active:true,advance(t){this.started=t;}},openingPose:null,
+ performance:{now:()=>123},stormStart:0,updateLinkOpening(){},shellInside:()=>null,uncleDrawn:false,linkHomeStudio:{},readyAtlases:new Set(['link-home-floorboards.png']),window};
 vm.runInNewContext(reveal,scene);
 scene.revealLinkOpening();assert.equal(document.documentElement.dataset.romBoot,'loading');
 scene.openingFrameDrawn=true;scene.openingPose={};scene.revealLinkOpening();
@@ -57,4 +57,5 @@ scene.shellInside=()=>({model:{id:'link-home'}});scene.revealLinkOpening();
 assert.equal(document.documentElement.dataset.romBoot,'loading','The uncle is required in the first actual room frame');
 scene.uncleDrawn=true;scene.revealLinkOpening();
 assert.equal(document.documentElement.dataset.romBoot,'ready');
+assert.equal(scene.homeOpening.started,123,'The sleeping room starts Zelda with no Begin click');
 console.log('Opening and free-play room frames need no world residency and has no sprite mode; explicit diagnostic starts preserved.');

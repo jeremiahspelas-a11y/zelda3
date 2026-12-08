@@ -12,7 +12,7 @@ const plan=linkHomePlan(room),layout=linkOpeningLayout(room,plan),uncle=linkHome
 ({room,layout,uncle,story:makeStormOpening(ref,layout),path:t=>stormUnclePath(uncle,room,t),blocked:linkHomeFloorBlocked})
 `,{ref,bytes:new Uint8Array(fs.readFileSync(site+'/world/light-field.bin'))});
 const s=game.story;
-assert.equal(s.frame(100).label,'Begin');assert.equal(s.cue,0);
+assert.equal(s.frame(100).label,'');assert.equal(s.cue,0);
 let t=200;
 assert.equal(s.advance(t),'begin');assert(s.frame(t).pose.sleepEyes);
 assert.equal(s.advance(t+1),null,'Cannot skip past original waits when text has not rendered');

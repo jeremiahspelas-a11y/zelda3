@@ -28,6 +28,7 @@ from overworld.link_home_opening_patch import apply as link_home_opening, apply_
 from overworld.link_home_entry_patch import apply as inside_start
 from overworld.link_home_play_patch import apply as house_play
 from overworld.uncle_tableau_patch import apply as uncle_tableau, apply_actor as sleeping_eyes
+from overworld.overhead_opening_patch import apply as overhead_opening
 from overworld.rainy_opening_patch import apply as rainy_opening
 from overworld.rainy_opening_patch import install_assets as install_rainy_assets
 from overworld.link_home_opening_rom import extract as extract_opening
@@ -51,7 +52,7 @@ def apply(site,rom):
     after=link_home_walkthrough(link_home_final(cottage_door_rollout(link_home_roof_fit(link_home_roof(link_home_hearth(link_home_furnish(link_house_door(yard_fidelity(yard_strata(after))))))))))
     link_home_floorboards(site/'world/r260-link-home.png',site/'world/link-home-floorboards.png')
     new_actor=move_sword_actor(polish_actor(apply_sword_actor(apply_actor(actor.read_text()))))
-    after=rainy_opening(uncle_tableau(house_play(inside_start(link_home_opening(after)))))
+    after=overhead_opening(rainy_opening(uncle_tableau(house_play(inside_start(link_home_opening(after))))))
     extract_opening(rom,site/'world/link-home-prologue.json')
     install_rainy_assets(site,rom)
     new_actor=sleeping_eyes(opening_actor(new_actor))

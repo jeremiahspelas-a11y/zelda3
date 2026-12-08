@@ -1,0 +1,6 @@
+# Overhead house opening
+The normal game URL begins Zelda’s original opening automatically when the first fully equipped, furnished 3D house frame has rendered. No title, game-start prompt, village flyover, editor, or full overworld warm-up is required. The first tap can unlock audio; it is not required for the room or Zelda’s words to appear.
+
+Framing uses a north-up orthographic view of actual meshes, about 75 degrees down, with the room shifted above the dialogue box. Geometry is fitted to common phone ratios and landscape. The overhead cut lowers wall tops and removes the exposed chimney segment above the hearth. The regular view keeps the roof, ceiling boards, and chimney but skips exposed rafter meshes. This does not change furniture footprints, the door hinge/collision, ROM script, character motion or save state. House free play and staged actor previews are still separate explicit routes.
+
+Run verify-overhead-opening, rainy-opening-test, world-launch-test, link-home-opening-rig-test, link-home-roof-test, and link-home-door-test. Compare the generated camera-and-geometry frame near 390×844, and check direct HTTPS deployment contents. The managed preview browser reported no WebGL; no claim of end-to-end Android or cloud-browser playback is supported by these checks.
