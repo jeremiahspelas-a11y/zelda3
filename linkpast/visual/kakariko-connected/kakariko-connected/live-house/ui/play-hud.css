@@ -1,0 +1,77 @@
+/* Android play HUD. Classic/map/flight modes retain their original controls. */
+.oot-touch[data-mobile-ux=play] {
+  --play-inset-top: calc(9px + env(safe-area-inset-top));
+  --play-inset-right: calc(10px + env(safe-area-inset-right));
+  --play-inset-left: calc(10px + env(safe-area-inset-left));
+  --play-inset-bottom: calc(14px + env(safe-area-inset-bottom));
+  --play-ink: #172520ef;
+  --play-stroke: #e4cd958c;
+  --play-gold: #fff0ce;
+}
+.oot-touch[data-mobile-ux=play] #bar,
+.oot-touch[data-mobile-ux=play] #link-home-walkthrough,
+.oot-touch[data-mobile-ux=play] #link-roof-view,
+.oot-touch[data-mobile-ux=play] #castle-roof-view,
+.oot-touch[data-mobile-ux=play] #cottage-pixel,
+.oot-touch[data-mobile-ux=play] #cottage-outline,
+.oot-touch[data-mobile-ux=play] #fpsControls>.conn-exit { display:none!important; }
+.oot-touch[data-mobile-ux=play] #explore-actions {
+  position:fixed;inset:var(--play-inset-top) calc(var(--play-inset-right) + 74px) auto auto;
+  max-width:none;width:auto;z-index:5;
+}
+.oot-touch[data-mobile-ux=play] #explore-actions button:not(:last-child) { display:none!important; }
+.oot-touch[data-mobile-ux=play] #explore-actions button:last-child,
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-start {
+  min-width:64px;min-height:48px;padding:0 10px;border-radius:10px;
+  background:var(--play-ink);border:1px solid var(--play-stroke);color:var(--play-gold);
+  box-shadow:0 2px 8px #0008;font:650 .86rem/1 system-ui;
+}
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-start {
+  position:fixed;z-index:5;inset:var(--play-inset-top) var(--play-inset-right) auto auto;transform:none;
+}
+.oot-touch[data-mobile-ux=play] #knife-fight-hud {
+  top:var(--play-inset-top);left:var(--play-inset-left);
+  background:var(--play-ink);border:1px solid var(--play-stroke);
+  padding:5px 7px;min-height:32px;
+}
+.oot-touch[data-mobile-ux=play] .castle-hearts { max-width:min(44vw, 240px); }
+.oot-touch[data-mobile-ux=play] .castle-hearts i { font-size:21px;width:20px;height:21px; }
+.oot-touch[data-mobile-ux=play] #knife-fight-hud button {
+  position:fixed;left:50%;top:44%;transform:translateX(-50%);
+  min-height:48px;padding:8px 16px;font-weight:700;box-shadow:0 4px 14px #0009;white-space:nowrap;
+}
+.oot-touch[data-mobile-ux=play] #well-save { left:var(--play-inset-left);top:calc(var(--play-inset-top) + 72px);max-width:47%; }
+.oot-touch[data-mobile-ux=play] #explore-mini { top:calc(var(--play-inset-top) + 55px);right:var(--play-inset-right); }
+.oot-touch[data-mobile-ux=play] #fpsControls #look-up-shaft { top:calc(var(--play-inset-top) + 65px);right:var(--play-inset-right);min-height:48px; }
+.oot-touch[data-mobile-ux=play] #stick { left:var(--play-inset-left);bottom:var(--play-inset-bottom); }
+.oot-touch[data-mobile-ux=play] #oot-pad { inset:auto var(--play-inset-right) var(--play-inset-bottom) var(--play-inset-left); }
+.oot-touch[data-mobile-ux=play] #oot-pad button small { font-size:.71rem;line-height:1.08;font-weight:650; }
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-a { bottom:10px; width:64px;height:64px; }
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-b { right:71px;bottom:28px;width:58px;height:58px; }
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-r { right:66px;bottom:92px;min-width:58px;min-height:48px; }
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-c { right:0;bottom:83px;min-width:52px;min-height:48px; }
+.oot-touch[data-mobile-ux=play] #oot-pad.looking .oot-c { bottom:14px; }
+.oot-touch[data-mobile-ux=play] #oot-pad .oot-z { left:0;bottom:110px;min-width:60px;min-height:48px; }
+.oot-touch[data-mobile-ux=play] #oot-pad-status {
+  bottom:-6px;right:0;font-size:.72rem;line-height:1.25;max-width:54%;
+  background:var(--play-ink);color:var(--play-gold);padding:2px 6px;
+}
+.oot-touch[data-mobile-ux=play] #play-focus-action {
+  position:absolute;right:0;bottom:150px;max-width:min(62vw,260px);
+  padding:6px 9px;background:var(--play-ink);color:var(--play-gold);
+  border:1px solid var(--play-stroke);border-radius:8px;font-weight:650;
+  font-size:.83rem;line-height:1.22;text-align:right;pointer-events:none;
+}
+.oot-touch[data-mobile-ux=play] #conn-action { bottom:calc(var(--play-inset-bottom) + 146px);right:var(--play-inset-right);min-height:48px; }
+.oot-touch[data-mobile-ux=play] :focus-visible { outline:2px solid #fff4bb;outline-offset:3px; }
+.play-pause { max-width:min(89vw,440px);padding:17px; }
+.play-pause p { font-size:.95rem;line-height:1.4; }
+.play-pause-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px; }
+.play-pause button { min-height:48px; }
+.play-pause [hidden], #play-focus-action[hidden] { display:none!important; }
+@media (orientation:landscape) and (max-height:460px) {
+  .oot-touch[data-mobile-ux=play] #oot-pad { height:145px; }
+  .oot-touch[data-mobile-ux=play] #play-focus-action { right:138px;bottom:9px;max-width:min(35vw,248px); }
+  .oot-touch[data-mobile-ux=play] #well-save { top:calc(var(--play-inset-top) + 53px); }
+  .oot-touch[data-mobile-ux=play] #conn-action { bottom:calc(var(--play-inset-bottom) + 8px);right:calc(var(--play-inset-right) + 138px); }
+}
