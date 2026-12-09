@@ -1,0 +1,7 @@
+# Opening audio and storm timing
+
+The shipped cartridge-derived indoor and outdoor rain loops and thunder recordings remain untouched. This weather pass intentionally replaces a metronomic outdoor lightning interval with a per-playthrough randomized event schedule. The visual and audio use the same event ID, with a short distance-correlated delay between the lightning and thunder. Reduced Motion suppresses the bolt and leaves a faint glow. Nothing queues in a room, cave, map, fly mode, or dormant tab.
+
+Use `window.startOpeningAudio(clickEvent)` synchronously from a real Start click. It never holds progression open waiting for a network response or browser permission. Startup still attempts autoplay when the browser permits it. `window.openingAudioStatus()` reports whether effects preference is enabled, whether the context is running, and when the actual rain loop started (null until then). The opening gate can briefly hold text until successful rain has been heard. It must allow a bounded timeout for muted, unsupported, or denied audio. The hook does not itself advance the narrative or force a saved mute off.
+
+Apply the three-argument CLI with the current full index, current weather module, and staged output folder. Re-run the previous `opening-storm/test.mjs` independently if changing the renderer. New regression: `node checkpoints/cinematic-storm-audio/test.mjs STAGED_OUTPUT_DIR`. This test uses the actual staged code and a simulated suspended audio context; it is not a physical Android listening test.

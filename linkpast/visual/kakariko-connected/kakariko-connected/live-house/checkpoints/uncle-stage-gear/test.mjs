@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,copyFile,mkdir,symlink,readFile,rm} from 'node:fs/promises';
+import {registerHooks} from 'node:module';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const dir=new URL('../../dist/connected-village/',import.meta.url),assetDir=new URL('uncle-equipment/',dir);
+const temp=await mkdtemp(path.join(tmpdir(),'uncle-stage-'));
+try{
+ await mkdir(path.join(temp,'uncle-equipment'));
+ await symlink(fileURLToPath(new URL('young/',dir)),path.join(temp,'young'));
+ await copyFile(new URL('uncle_actor.js',import.meta.url),path.join(temp,'uncle-equipment','uncle_actor.mjs'));
+ for(const name of ['guardian-game.glb','uncle-sword.glb','uncle-shield.glb'])await symlink(fileURLToPath(new URL(name,assetDir)),path.join(temp,'uncle-equipment',name));
+ registerHooks({resolve:(s,c,next)=>s==='three'?{url:new URL('young/vendor/three.module.min.js',dir).href,shortCircuit:true}:next(s,c)});
+ globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:64,height:64});
+ globalThis.ProgressEvent=class{constructor(t,p){Object.assign(this,p);this.type=t;}};
+ const orig=globalThis.fetch;
+ globalThis.fetch=async(input,...args)=>{
+  const u=new URL(input?.url??input);if(u.protocol!=='file:')return orig(input,...args);
+  const b=await readFile(u);return new Response(b,{headers:{'Content-Length':String(b.length)}});
+ };
+ const T=await import('three');
+ const {importUncle,UNCLE_WORLD_SCALE:S}=await import(pathToFileURL(path.join(temp,'uncle-equipment','uncle_actor.mjs')));
+ let mesh,groups=0;
+ const gl=new Proxy({getAttribLocation:()=>0,createTexture:()=>({}),bufferData(_,data){mesh=data.slice();},drawArrays(){groups++;}},{get:(t,p)=>t[p]??(()=>{})});
+ const actor=await importUncle(gl,{},[],()=>{});
+ const rig=actor.rig,V=(...coords)=>new T.Vector3(...coords),at=n=>rig.bone(n).getWorldPosition(V());
+ const sword={x:110.66,y:1.84,z:44.83,yaw:-Math.PI/2,taken:false};
+ const shield={x:110.66,y:1.80,z:45.39,yaw:-Math.PI/2,taken:false};
+ const chair={x:109.47,y:.990,z:45.342,yaw:-Math.PI/2,stage:{seated:1,seatY:1.356,sword,shield}};
+ const n=name=>rig[name].getWorldPosition(V());
+ const noDuplicates=()=>{for(const [id,anchor] of [['sword','SwordGrip'],['shield','ShieldForearm']]){
+  let count=0;rig.root.traverse(x=>{if(x.name===anchor){assert.equal(x,rig[id]);count++;}});assert.equal(count,1);
+ }};
+ const draw=(spot,now=0)=>{
+  groups=0;actor.draw(now,spot);assert(groups>0&&mesh?.every(Number.isFinite),'finite WebGL upload from real model');
+ };
+ const leg=side=>['UpLeg','Leg','Foot'].map(b=>at(side+b));
+ draw(chair);
+ const seated=leg('Left');
+ for(const side of ['Left','Right']){
+  const [h,k,f]=leg(side);
+  assert(k.z-h.z>.10&&k.y>f.y+.15,'seated rig has forward knees and near-vertical shins');
+ }
+ noDuplicates();
+ draw({...chair,stage:{...chair.stage,seated:.5}});
+ const mid=leg('Left');
+ draw({...chair,stage:{...chair.stage,seated:0}});
+ const standing=leg('Left');
+ assert(Math.abs(standing[1].z-standing[0].z)<mid[1].z-mid[0].z && mid[1].z-mid[0].z<seated[1].z-seated[0].z,'knees move through a true rise');
+ for(let i=1;i<3;i++)assert(Math.abs(seated[i].distanceTo(seated[i-1])-standing[i].distanceTo(standing[i-1]))<1e-5,'bones keep the same segment lengths');
+ const world=(v,spot)=>v.clone().sub(at('Hips')).multiplyScalar(S).applyAxisAngle(V(0,1,0),spot.yaw).add(V(spot.x,0,spot.z));
+ const goal=(x)=>V(x.x,0,x.z);
+ const near=(a,b,eps,m)=>assert(a.distanceTo(b)<eps,m||`${a.distanceTo(b)} exceeds ${eps}`);
+ near(world(n('sword'),chair).setY(0),goal(sword),1e-6,'rack stays fixed while actor pose changes');
+ const approach={x:110.485,y:.990,z:44.98,yaw:Math.PI/2,stage:{seated:0,sword:{...sword,reach:1},shield}};
+ draw(approach);
+ const contact=n('sword');
+ near(world(contact,approach).setY(0),goal(sword),1e-6);
+ const markY=at('Hips').y+(sword.y-(approach.y+.009+S*(at('Hips').y+.028384327)))/S;
+ assert(Math.abs(contact.y-markY)<.003);
+ const expectedPalm=rig.bone('LeftHand').getWorldPosition(V());
+ assert(expectedPalm.distanceTo(contact)*S<.095,'uncle reaches the sword socket');
+ const picked={...approach,stage:{...approach.stage,sword:{...approach.stage.sword,taken:true}}};
+ draw(picked);
+ near(n('sword'),contact,1e-6,'taking the prop does not teleport the model');
+ draw({...picked,stage:{...picked.stage,sword:{...picked.stage.sword,reach:0}}});
+ assert.equal(rig.sword.parent,rig.bone('LeftHand'));noDuplicates();
+ const thisShield={x:110.485,y:.990,z:45.21,yaw:Math.PI/2,stage:{seated:0,sword:{...sword,taken:true},shield:{...shield,reach:1}}};
+ draw(thisShield);
+ const strap=n('shield');
+ assert(at('RightForeArm').lerp(at('RightHand'),.53).distanceTo(strap)*S<.12,'uncle reaches the forearm strap');
+ draw({...thisShield,stage:{...thisShield.stage,shield:{...thisShield.stage.shield,taken:true}}});
+ near(n('shield'),strap,1e-6,'taking the shield does not teleport the model');
+ draw({...thisShield,stage:{...thisShield.stage,shield:{...shield,taken:true}}});
+ assert.equal(rig.shield.parent,rig.bone('RightForeArm'));noDuplicates();
+ draw({x:1,y:0,z:2,yaw:0,fallen:true,equipped:true});
+ const down=mesh;
+ const drawnGear=groups;
+ draw({x:1,y:0,z:2,yaw:0,fallen:true,equipped:false});
+ assert(groups<drawnGear,'old cellar mode can still hide inherited gear');
+ assert.deepEqual(mesh,down,'cellar position and collapsed geometry do not change when gear is hidden');
+ assert.equal(rig.sword.parent,rig.bone('LeftHand'));assert.equal(rig.shield.parent,rig.bone('RightForeArm'));
+ console.log('Verified real uncle rig, calibrated leg articulation, fixed wall rack, same sword and shield transfers, and fallen-cellar draw through importUncle().');
+}finally{await rm(temp,{recursive:true,force:true});}
