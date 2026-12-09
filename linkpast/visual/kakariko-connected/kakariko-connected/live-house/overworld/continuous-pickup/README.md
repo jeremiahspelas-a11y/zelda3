@@ -1,0 +1,8 @@
+# Ground-to-hand pickup
+
+Run `python apply.py <connected-village>` on the guard-footwork checkpoint and `node test.mjs <connected-village>` with the private Young Link rig and sound assets available. Source-only patch. No game data or music files are added.
+
+- The analog/keyboard intent is read before collision or wall slide changes Link’s actual direction. A nearby accessible candidate inside the close facing cone eases Link’s yaw toward the object's world center. The stick controls his feet; it never attracts him to an object while simply passing by. Pressing A can make one short, collision-checked step closer before the lift. Combat lock, dodge, shield, stairs/floors, gear gates, and authored paths keep their precedence.
+- Grasp was late at 0.50 seconds, after the source crouch had already risen. The fitted original clip now reaches for the item's near face with both arms, grabs near its low point at 0.112 seconds, then continuously raises the same-size model. Only one prop exists at that contact: either the last static render or the animated carried render. Pots keep their room-specific scale and continue from the real hand position into the throw.
+- Only the original secret bush triggers original US ROM APU port 3 command $1B at grasp. It stays silent on ordinary bushes, and the generic lift effect no longer competes with that melody. The release-and-repress requirement before falling remains.
+- Automated tests exercise directional pickup and obstruction logic, real skinned reach, early grip, continuous pickup, the original owned audio asset, live branch hooks, and the bed-to-Uncle regression. Physical Android feel and loudness still need device confirmation.
