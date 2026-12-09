@@ -5,7 +5,7 @@ three beveled volumes and keyframes their own transforms."""
 import argparse, math, subprocess
 from pathlib import Path
 import numpy as np
-from PIL import Image,ImageDraw,ImageFilter
+from PIL import Image,ImageDraw,ImageFilter,ImageOps
 from scipy import ndimage
 from scipy.spatial.transform import Rotation, Slerp
 P=argparse.ArgumentParser()
@@ -63,6 +63,11 @@ for idx,p in enumerate(regions):
  nearest=ndimage.distance_transform_edt(~inner,return_distances=False,return_indices=True)
  swatch=Image.fromarray(np.asarray(swatch)[nearest[0],nearest[1]])
  templates.append((np.array([(cp[0]-960)*.01,(540-cp[1])*.01,0.]),scale,ref_rot,swatch))
+# The lower-right scan included a baked-in band from a beveled edge.
+# The two lower faces are the same metal and now share one clean swatch
+# mirrored in UV. Their geometry, rotations, and specular timing are kept.
+assert templates[1][0][0]<0<templates[2][0][0]
+templates[2]=(*templates[2][:3],ImageOps.mirror(templates[1][3]))
 CROPRECT=(630,875,1290,940)
 copy=src.crop(CROPRECT).resize(tuple(round((CROPRECT[j+2]-CROPRECT[j])*W/1920) for j in (0,1)),Image.Resampling.LANCZOS)
 cpxy=tuple(round(u*W/1920) for u in CROPRECT[:2])
@@ -71,7 +76,7 @@ def ease(x):
  x=clamp(x)
  return x*x*x*(x*(x*6.-15.)+10.)
 def mix(a,b,k):return a+(b-a)*k
-def rotmix(a,b,k):return Slerp([0.,1.],Rotation.concatenate([a,b]))([k])[0]
+def rotmix(a,b,k):return Slerp([0.,1.],Rotation.concatenate([a,b]))([clamp(k)])[0]
 SIDE=1.64; tri_h=SIDE*math.sqrt(3)/2
 CENT=np.array([0.,.64,0.])
 close=np.array([[0,tri_h/3+.014,0],[-SIDE/2-.010,-2*tri_h/3-.008,0],[SIDE/2+.010,-2*tri_h/3-.008,0.]])+CENT
@@ -159,6 +164,7 @@ def render(time):
  return im
 artout=folder/'motion'
 artout.mkdir(exist_ok=True)
+render(3.55).save(folder/'02-triforce-clean-1920x1080.png',optimize=True)
 render(7.25).save(folder/'03-triforce-assembled-1920x1080.png',optimize=True)
 if a.still_only:raise SystemExit
 # 30 fps H.264 yuv420p for Chrome on Android. A separate ffmpeg pipeline

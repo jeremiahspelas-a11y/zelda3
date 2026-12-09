@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player Select · A Link to the Past</title>
+<style>
+:root{color-scheme:dark;font:16px/1.43 system-ui,sans-serif;color:#f9efd6;background:#0a1914;--gold:#e6bb71;--line:#806346;--card:#161b19;--muted:#c8c8b2;}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -12%,#375841,#192f24 55%,#0c1c16 86%);min-height:100dvh}
+main{width:min(100%,620px);margin:auto;padding:clamp(13px,4vw,29px)}
+a{color:#f6d599}a,button{touch-action:manipulation}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:#ffe2a8 3px solid;outline-offset:3px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.toolbar a{display:inline-flex;min-height:44px;align-items:center}
+.wood{display:block;width:100%;text-align:center;color:#f6e7ba;border:1px solid #ba8c51;border-radius:10px;padding:13px 10px;margin:0;
+ background:linear-gradient(180deg,#a17242 0%,#754c30 14%,#543622 16%,#5e3922 94%,#bd8548 95%);box-shadow:inset 0 0 0 3px #1d170f75,0 3px 9px #0c120f80;
+ font:800 clamp(1.63rem,7vw,2.30rem)/1.05 Georgia,serif;letter-spacing:.07em;text-transform:uppercase;text-shadow:#201309 0 2px 1px}
+.lead{color:var(--muted);margin:10px 2px 17px}
+.files{display:grid;gap:9px}
+button{min-height:45px;border-radius:9px;background:#253328;border:1px solid #6c7a5d;color:#fff0cf;font:inherit;cursor:pointer}
+button:hover{border-color:#d3ac6d}
+button[disabled]{opacity:.56;cursor:not-allowed}
+.slot{position:relative;width:100%;max-width:100%;min-height:78px;
+display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;background:#111817;border:1px solid var(--line);text-align:left;
+box-shadow:inset 0 0 0 3px #282c2250;}
+.slot:hover,.slot:focus-visible{background:#1f2d25}.slot .n{font:700 1.34rem Georgia,serif;border:1px solid #8b7650;border-radius:6px;text-align:center;background:#2b3325;color:#f4d382;padding:4px 0}
+.slot strong,.slot small{display:block;overflow:hidden;text-overflow:ellipsis}.slot strong{font-size:1.10rem;white-space:nowrap}.slot small{color:#c2c3a9;margin-top:3px}
+.pin{white-space:nowrap;font-size:.87rem;color:#ffda92}.route{margin:20px 2px 0;line-height:1.6;color:#d0ccb9}.route a{display:inline-flex;align-items:center;min-height:44px}
+.menu-error{min-height:1lh;color:#ffd8b4}.menu-error:empty{display:none}
+dialog{width:min(452px,calc(100% - 22px));max-height:90dvh;overflow:auto;background:#15221b;color:inherit;border:1px solid #94754a;border-radius:12px;padding:14px 14px 17px}
+dialog::backdrop{background:#050d0bd8}
+dialog h2{font-family:Georgia,serif;margin:0 0 7px;text-align:center;color:#f3dca5;font-size:1.5rem}
+label{display:block;margin:13px 0 5px}
+input{width:100%;font:700 1.19rem/1.45 system-ui;min-height:46px;letter-spacing:.09em;border:1px solid #987845;border-radius:7px;padding:7px 9px;color:#fff0cf;background:#0b1611}
+.letters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:14px auto}
+.letters button{min-height:41px;font-weight:660}
+.register-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.register-actions button,.toolbar button{padding:5px 12px}
+.primary{background:#f0c16e;color:#241a0e;border-color:#ffdb90;font-weight:740}
+@media(max-width:335px){.slot{grid-template-columns:31px minmax(0,1fr);gap:8px}.pin{display:none}.letters{gap:3px}}
+</style><main>
+<nav class="toolbar" aria-label="Title controls">
+<a href="/title-art/reveal/">Back to title</a>
+<button id="sound" type="button" aria-pressed="false">Music off</button>
+</nav>
+<header><h1 class="wood">Player Select</h1><p class="lead">Choose one of three files. Progress stays in this browser.</p></header>
+<div class="files" id="files" aria-label="Player files"></div>
+<p id="menu-error" class="menu-error" role="status"></p>
+<p class="route"><a id="legacy" href="/connected-village/?play=light-world&amp;start=prologue">Continue my existing adventure</a></p>
+</main>
+<dialog id="register" aria-labelledby="register-title">
+<form id="new-file" autocomplete="off">
+<h2 id="register-title">Register your name</h2>
+<p>Choose a name of up to six characters.</p>
+<label for="name">Player name</label>
+<input id="name" name="name" maxlength="6" placeholder="Link" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="go" required>
+<div class="letters" id="letters" aria-label="On-screen letters"></div>
+<p class="menu-error" id="name-error" role="status"></p>
+<div class="register-actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Create and play</button></div>
+</form>
+</dialog>
+<audio id="music" loop preload="none"><source src="/connected-village/rom-audio/track-11.opus" type="audio/ogg; codecs=opus"></audio>
+<script src="slots.js"></script><script src="menu.js"></script></html>
