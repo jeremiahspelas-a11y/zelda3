@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Triforce assembles · Opening motion</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0c0e10;color:#f7edda;--line:#484137;--gold:#ffd581}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(100%,920px);margin:auto;padding:clamp(16px,4vw,34px)}
+header{display:flex;flex-direction:column;gap:5px;margin-bottom:15px}
+p,h1{margin:0}p{font-size:1rem}
+.kicker{text-transform:uppercase;letter-spacing:.13em;font-weight:700;font-size:.8rem;color:var(--gold)}
+h1{font-size:clamp(1.85rem,6vw,2.8rem);letter-spacing:-.045em;line-height:1.07}
+.lede{color:#d7ceb8;margin-top:6px}
+video{display:block;width:100%;border:1px solid var(--line);border-radius:13px;aspect-ratio:16/9;background:#000}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;touch-action:manipulation;min-height:47px;border:1px solid var(--line);border-radius:9px;background:#1e211f}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:13px 0 20px}
+.play{background:var(--gold);color:#262011;border-color:var(--gold);font-weight:750;padding:9px 16px}
+.time{font-size:.9rem;color:#d7ceb8;font-variant-numeric:tabular-nums}
+.chapters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chapters button{padding:0;text-align:center;overflow:hidden}
+.chapters img{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;background:#000}
+.chapters span{display:block;font-size:.90rem;padding:9px 4px}
+.chapters button[aria-pressed="true"]{border-color:var(--gold);outline:1px solid var(--gold)}
+nav{margin-top:17px;display:flex;gap:8px 18px;flex-wrap:wrap}
+a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold)}
+#status{color:#e8ccb0}
+#status:empty{display:none}
+</style>
+<main>
+<header><p class="kicker">A Link to the Past · Opening study</p><h1>The Triforce assembles</h1>
+<p class="lede">Three independently animated gold pieces, using the artwork from the first two frames.</p></header>
+<video id="film" controls playsinline preload="metadata" poster="../01-nintendo-presents-1920x1080.png" aria-label="Triforce opening animation"><source src="opening-motion.mp4" type="video/mp4"></video>
+<div class="bar"><button class="play" id="watch">Play opening</button><span class="time" id="time">0.0 / 7.6 s</span></div>
+<p id="status" role="status"></p>
+<div class="chapters" aria-label="Jump to a moment">
+<button data-time="1.03" data-label="Nintendo Presents"><img src="../01-nintendo-presents-1920x1080.png" alt=""><span>01 · Presents</span></button>
+<button data-time="3.55" data-label="Triforce in flight"><img src="../02-triforce-entrance-1920x1080.png" alt=""><span>02 · In flight</span></button>
+<button data-time="7.25" data-label="Assembled Triforce"><img src="../03-triforce-assembled-1920x1080.png" alt=""><span>03 · Assembled</span></button>
+</div>
+<nav aria-label="Sources and downloads"><a href="../03-triforce-assembled-1920x1080.png">Open frame 3</a><a href="opening-motion.mp4" download>Download video</a><a href="/title-rom-reference/#triforce-rotation">Compare with the ROM</a></nav>
+</main>
+<script>
+const film=document.querySelector('#film'), watch=document.querySelector('#watch'), time=document.querySelector('#time'),status=document.querySelector('#status'),beats=Array.from(document.querySelectorAll('button[data-time]'));
+let selected=null;
+function update(){
+ const d=film.duration||7.6;
+ time.textContent=film.currentTime.toFixed(1)+' / '+d.toFixed(1)+' s';
+}
+watch.addEventListener('click',async()=>{
+ try{
+  if(!film.paused){film.pause();return;}
+  film.currentTime=0; selected=null;beats.forEach(b=>b.setAttribute('aria-pressed','false'));
+  status.textContent='';await film.play();
+ }catch(e){status.textContent='Tap the video’s play control to start.'}
+});
+film.addEventListener('play',()=>{watch.textContent='Pause';status.textContent='';});
+film.addEventListener('pause',()=>{watch.textContent=film.currentTime>0?'Replay opening':'Play opening';update();});
+film.addEventListener('ended',()=>{watch.textContent='Replay opening';update();});
+film.addEventListener('timeupdate',update);
+film.addEventListener('loadedmetadata',update);
+for(const b of beats){
+ b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{
+  film.pause();film.currentTime=Number(b.dataset.time);selected=b;
+  beats.forEach(k=>k.setAttribute('aria-pressed',String(k===selected)));
+  status.textContent=b.dataset.label;
+ };
+}
+</script></html>
