@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Link to the Past · Widescreen title</title>
+<style>
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#101419;color:#faf1dc;--faded:#d2c9b5;--gold:#ffcf79;--line:#4b5059}
+*{box-sizing:border-box}body{margin:0}
+main{width:min(100%,980px);padding:clamp(16px,4vw,34px);margin:auto}
+header{margin-bottom:17px}.eyebrow{font-size:.83rem;font-weight:700;letter-spacing:.115em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(1.85rem,6vw,2.85rem);letter-spacing:-.045em;line-height:1.07;margin:.23em 0}.note{color:var(--faded);margin:0;max-width:60ch}
+video{display:block;width:100%;border:1px solid var(--line);border-radius:12px;aspect-ratio:16/9;background:#000}
+button,a{-webkit-tap-highlight-color:transparent}.bar{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:14px 0}
+button{font:inherit;color:inherit;touch-action:manipulation;min-height:46px;border:1px solid var(--line);border-radius:9px;background:#222930;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.play{background:var(--gold);color:#271b12;border-color:var(--gold);font-weight:750;padding:9px 16px}
+#time{font-size:.9rem;color:var(--faded);font-variant-numeric:tabular-nums}
+.chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chapters button{padding:0;overflow:hidden}
+.chapters img{display:block;aspect-ratio:16/9;object-fit:cover;width:100%;background:#000}
+.chapters span{display:block;font-size:.92rem;padding:8px 4px}
+.chapters button[aria-pressed=true]{border-color:var(--gold);outline:1px solid var(--gold)}
+nav{margin-top:17px;display:flex;gap:8px 18px;flex-wrap:wrap}
+a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold)}
+#status{color:var(--faded);margin:0 0 12px}
+#status:empty{display:none}
+@media(max-width:510px){.chapters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<header>
+<div class="eyebrow">Zelda 3D · Opening sequence</div>
+<h1>A Link to the Past</h1>
+<p class="note">The Master Sword descends, the original lettering appears, and the lake and castle come into view.</p>
+</header>
+<video id="film" controls playsinline preload="metadata" poster="../04-title-reveal-1920x1080.png" aria-label="Widescreen Zelda title sequence"><source src="title-opening.mp4" type="video/mp4"></video>
+<div class="bar"><button class="play" id="watch" type="button">Play opening</button><span id="time">0.0 / 13.9 s</span></div>
+<p id="status" role="status"></p>
+<div class="chapters" aria-label="Jump to a moment">
+<button type="button" data-time="1.03" data-label="Nintendo Presents"><img src="../01-nintendo-presents-1920x1080.png" alt=""><span>01 · Presents</span></button>
+<button type="button" data-time="3.55" data-label="Triforce in flight"><img src="../02-triforce-entrance-1920x1080.png" alt=""><span>02 · In flight</span></button>
+<button type="button" data-time="6.67" data-label="Assembled Triforce"><img src="../03-triforce-assembled-1920x1080.png" alt=""><span>03 · Assembled</span></button>
+<button type="button" data-time="12.25" data-label="Full title and castle"><img src="../04-title-reveal-1920x1080.png" alt=""><span>04 · Full title</span></button>
+</div>
+<nav aria-label="Stills, original reference, and game">
+<a href="../04-title-reveal-1920x1080.png">Open frame 4</a><a href="title-opening.mp4" download>Download video</a><a href="/title-rom-reference/#main-title">Compare with the original</a><a href="/connected-village/?play=light-world&amp;start=prologue">Start the 3D prologue</a>
+</nav>
+</main>
+<script>
+const film=document.querySelector('#film'),watch=document.querySelector('#watch'),time=document.querySelector('#time'),status=document.querySelector('#status');
+const beats=Array.from(document.querySelectorAll('button[data-time]'));
+function update(){
+ const d=Number.isFinite(film.duration)?film.duration:13.9;
+ time.textContent=film.currentTime.toFixed(1)+' / '+d.toFixed(1)+' s';
+}
+watch.onclick=async()=>{
+ if(!film.paused){film.pause();return;}
+ try{
+  if(film.ended||film.currentTime>=film.duration-.04)film.currentTime=0;
+  beats.forEach(b=>b.setAttribute('aria-pressed','false'));status.textContent='';
+  await film.play();
+ }catch(e){status.textContent='Tap the play control on the video.';}
+};
+film.addEventListener('play',()=>{watch.textContent='Pause';status.textContent='';});
+film.addEventListener('pause',()=>{watch.textContent=film.ended?'Replay opening':film.currentTime>.05?'Resume opening':'Play opening';update();});
+film.addEventListener('ended',()=>{watch.textContent='Replay opening';update();});
+film.addEventListener('loadedmetadata',update);film.addEventListener('timeupdate',update);
+for(const b of beats){
+ b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{
+  film.pause();film.currentTime=Number(b.dataset.time);
+  beats.forEach(k=>k.setAttribute('aria-pressed',String(k===b)));
+  watch.textContent='Resume opening';status.textContent=b.dataset.label;update();
+ };
+}
+</script></html>
