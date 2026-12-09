@@ -28,7 +28,7 @@ ffmpeg and ffprobe:
 2. Render the traced SVG and title-sword.svg on transparent backgrounds with Inkscape to `"$layers/logo.png"` and `"$layers/sword.png"`.
 3. Copy `assets/title-reveal/land.png` from the private project to the layers folder.
 4. Run `python checkpoints/title-animation/render.py dist/title-art --extended-lead "$layers/lead.mp4"` and `python checkpoints/title-reveal/reveal.py dist/title-art "$layers"`.
-5. Run `sh checkpoints/title-reveal/join.sh dist/title-art "$layers"`. Copy viewer.html to dist/title-art/reveal/index.html.
+5. Run `sh checkpoints/title-reveal/join.sh dist/title-art "$layers"`. Copy viewer.html to dist/title-art/reveal/index.html. When the opening-audio-cues checkpoint is present, apply its native cue mix to this render before running the visual regression test.
 6. Run `python checkpoints/title-reveal/test.py dist/title-art`.
 
 The title preview's Start game action still opens Player Select. Player

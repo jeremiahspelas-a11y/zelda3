@@ -40,10 +40,29 @@ assert np.abs(full-frame(21.90)).mean()>0.05,'Final hold should retain moving wa
 
 pcm=np.frombuffer(run('ffmpeg','-v','error','-i',str(movie),'-map','0:a','-ac','1','-ar','8000','-f','f32le','-'),dtype='f4')
 rms=lambda a,b: np.std(pcm[round(a*8000):round(b*8000)])
-assert rms(.10,2.22)<.0004 and rms(2.35,3.25)>.02
-assert rms(15.2,17.2)>.03 and rms(19.2,21.9)<.0004
-
 html=(art/'reveal/index.html').read_text()
-assert 'title-opening.mp4?v=side-sword22' in html and 'data-time="15.96"' in html
-assert 'href="/title-art/files/"' in html
-print('Verified 22.00 s / 660 frames, smooth splice, title-before-sword order, left-Z alignment, landscape timing and full native cue.')
+if 'title-opening.mp4?v=rom-cues1' in html:
+ assert rms(.10,6.47)<.0004 and rms(6.70,7.65)>.02
+ assert rms(15.2,17.2)>.03 and rms(20.1,21.5)>.02
+ # De-mix track and test waveform correlation against the two original
+ # one-shots at their expected offsets. The initial approved visual is unchanged.
+ bank=art.parent/'connected-village/rom-audio'
+ def mono(name):
+  return np.frombuffer(run('ffmpeg','-v','error','-i',str(bank/name),'-ac','1','-ar','8000','-f','f32le','-'),dtype='f4')
+ count=len(pcm)
+ def layer(name,gain,offset):
+  s=mono(name); r=np.zeros(count,dtype='f4'); delay=round(8000*offset); n=min(len(s),count-delay)
+  r[delay:delay+n]=s[:n]*gain;return r
+ score=layer('track-01.opus',.74,6.523)
+ strike=layer('menu-confirm.opus',.75,15.78)
+ slash=layer('sword-swish.opus',.82,15.697)
+ def corr(a,b,lo,hi):
+  x=slice(round(8000*lo),round(8000*hi));return np.corrcoef(a[x],b[x])[0,1]
+ assert corr(pcm-score-slash,strike,15.81,16.23)>.84,'Native contact cue missing or off time'
+ assert corr(pcm-score-strike,slash,15.72,15.91)>.77,'Original swoosh missing before strike'
+else:
+ assert rms(.10,2.22)<.0004 and rms(2.35,3.25)>.02
+ assert rms(15.2,17.2)>.03 and rms(19.2,21.9)<.0004
+ assert 'title-opening.mp4?v=side-sword22' in html
+assert 'data-time="15.96"' in html and 'href="/title-art/files/"' in html
+print('Verified 22 seconds, preserved picture, and timed native soundtrack.')

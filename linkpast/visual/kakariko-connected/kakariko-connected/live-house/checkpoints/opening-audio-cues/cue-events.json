@@ -1,0 +1,19 @@
+{
+  "romSha1": "6d4f10a8b10e10dbe624cb23cf03b88bb8252973",
+  "frameRate": 60.0988,
+  "evidence": {
+    "title.music": {"frame":392,"apuPort":0,"command":1},
+    "title.swoosh": {"frame":851,"apuPort":2,"command":1},
+    "title.strike": {"frame":856,"apuPort":2,"command":44},
+    "menu.music": {"frame":1103,"apuPort":0,"command":11},
+    "menu.cursor": {"frame":1172,"apuPort":3,"command":32},
+    "menu.confirm": {"frame":1202,"apuPort":2,"command":44},
+    "menu.letter": {"frame":1322,"apuPort":2,"command":43},
+    "menu.blocked": {"apuPort":2,"command":60,"source":"SelectFile and NameFile control flow"},
+    "menu.erase": {"apuPort":3,"command":34,"source":"SelectFile_Func16 (successful erase)"},
+    "bedroom.rain": {"frame":1800,"apuPort":1,"command":3},
+    "bedroom.glyph": {"frame":1847,"apuPort":3,"command":12},
+    "bedroom.uncleMusic": {"frame":3631,"apuPort":0,"command":3}
+  },
+  "title": {"musicAtMs":6523,"strikeAtMs":15780,"swooshAtMs":15697,"durationMs":22000}
+}
