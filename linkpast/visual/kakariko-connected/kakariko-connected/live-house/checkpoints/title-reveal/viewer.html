@@ -8,12 +8,12 @@ main{width:min(100%,980px);padding:clamp(16px,4vw,34px);margin:auto}
 header{margin-bottom:17px}.eyebrow{font-size:.83rem;font-weight:700;letter-spacing:.115em;text-transform:uppercase;color:var(--gold)}
 h1{font-size:clamp(1.85rem,6vw,2.85rem);letter-spacing:-.045em;line-height:1.07;margin:.23em 0}.note{color:var(--faded);margin:0;max-width:60ch}
 video{display:block;width:100%;border:1px solid var(--line);border-radius:12px;aspect-ratio:16/9;background:#000}
-button,a{-webkit-tap-highlight-color:transparent}.bar{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:14px 0}
+button,a{-webkit-tap-highlight-color:transparent}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:14px 0}
 button{font:inherit;color:inherit;touch-action:manipulation;min-height:46px;border:1px solid var(--line);border-radius:9px;background:#222930;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.play{background:var(--gold);color:#271b12;border-color:var(--gold);font-weight:750;padding:9px 16px}
+.play{background:var(--gold);color:#271b12;border-color:var(--gold);font-weight:750;padding:9px 12px;text-decoration:none;border-radius:9px;white-space:nowrap}
 #time{font-size:.9rem;color:var(--faded);font-variant-numeric:tabular-nums}
-.chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .chapters button{padding:0;overflow:hidden}
 .chapters img{display:block;aspect-ratio:16/9;object-fit:cover;width:100%;background:#000}
 .chapters span{display:block;font-size:.92rem;padding:8px 4px}
@@ -28,26 +28,27 @@ a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold)}
 <header>
 <div class="eyebrow">Zelda 3D · Opening sequence</div>
 <h1>A Link to the Past</h1>
-<p class="note">The Master Sword descends, the original lettering appears, and the lake and castle come into view.</p>
+<p class="note">The lettering appears over the Triforce before the Master Sword drops beside the Z. Then the lake and castle come into view.</p>
 </header>
-<video id="film" controls playsinline preload="metadata" poster="../04-title-reveal-1920x1080.png" aria-label="Widescreen Zelda title sequence"><source src="title-opening.mp4" type="video/mp4"></video>
-<div class="bar"><button class="play" id="watch" type="button">Play opening</button><span id="time">0.0 / 13.9 s</span></div>
+<video id="film" controls playsinline preload="metadata" poster="../04-title-reveal-1920x1080.png?v=side-sword22" aria-label="Widescreen Zelda title sequence"><source src="title-opening.mp4?v=side-sword22" type="video/mp4"></video>
+<div class="bar"><button class="play" id="watch" type="button">Play opening</button><span id="time">0.0 / 22.0 s</span><a id="start-game" class="play" href="/title-art/files/">Start game</a></div>
 <p id="status" role="status"></p>
 <div class="chapters" aria-label="Jump to a moment">
 <button type="button" data-time="1.03" data-label="Nintendo Presents"><img src="../01-nintendo-presents-1920x1080.png" alt=""><span>01 · Presents</span></button>
-<button type="button" data-time="3.55" data-label="Triforce in flight"><img src="../02-triforce-entrance-1920x1080.png" alt=""><span>02 · In flight</span></button>
-<button type="button" data-time="6.67" data-label="Assembled Triforce"><img src="../03-triforce-assembled-1920x1080.png" alt=""><span>03 · Assembled</span></button>
-<button type="button" data-time="12.25" data-label="Full title and castle"><img src="../04-title-reveal-1920x1080.png" alt=""><span>04 · Full title</span></button>
+<button type="button" data-time="4.52" data-label="Triforce in flight"><img src="../02-triforce-clean-1920x1080.png" alt=""><span>02 · In flight</span></button>
+<button type="button" data-time="10.00" data-label="Assembled Triforce"><img src="../03-triforce-assembled-1920x1080.png" alt=""><span>03 · Assembled</span></button>
+<button type="button" data-time="15.96" data-label="The sword lands along the left of the Z"><img src="sword-strike.jpg" alt=""><span>04 · Sword strike</span></button>
+<button type="button" data-time="20.00" data-label="Full title and castle"><img src="../04-title-reveal-1920x1080.png?v=side-sword22" alt=""><span>05 · Full title</span></button>
 </div>
 <nav aria-label="Stills, original reference, and game">
-<a href="../04-title-reveal-1920x1080.png">Open frame 4</a><a href="title-opening.mp4" download>Download video</a><a href="/title-rom-reference/#main-title">Compare with the original</a><a href="/connected-village/?play=light-world&amp;start=prologue">Start the 3D prologue</a>
+<a href="../04-title-reveal-1920x1080.png?v=side-sword22">Open frame 4</a><a href="title-opening.mp4?v=side-sword22" download>Download video</a><a href="/title-rom-reference/#main-title">Compare with the original</a><a href="/title-art/files/">Player select</a>
 </nav>
 </main>
 <script>
 const film=document.querySelector('#film'),watch=document.querySelector('#watch'),time=document.querySelector('#time'),status=document.querySelector('#status');
 const beats=Array.from(document.querySelectorAll('button[data-time]'));
 function update(){
- const d=Number.isFinite(film.duration)?film.duration:13.9;
+ const d=Number.isFinite(film.duration)?film.duration:22;
  time.textContent=film.currentTime.toFixed(1)+' / '+d.toFixed(1)+' s';
 }
 watch.onclick=async()=>{

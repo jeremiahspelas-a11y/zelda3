@@ -12,6 +12,8 @@ P=argparse.ArgumentParser()
 P.add_argument('art',type=Path,help='Folder with first and second title cards')
 P.add_argument('--width',type=int,default=1920)
 P.add_argument('--still-only',action='store_true')
+P.add_argument('--extended-lead',type=Path,help='Render a slower full-title lead here; do not replace the standalone preview')
+P.add_argument('--codec-threads',type=int,default=1)
 a=P.parse_args()
 W=a.width;H=W*9//16
 assert W*9==H*16
@@ -164,18 +166,24 @@ def render(time):
  return im
 artout=folder/'motion'
 artout.mkdir(exist_ok=True)
-render(3.55).save(folder/'02-triforce-clean-1920x1080.png',optimize=True)
-render(7.25).save(folder/'03-triforce-assembled-1920x1080.png',optimize=True)
+if not a.extended_lead:
+ render(3.55).save(folder/'02-triforce-clean-1920x1080.png',optimize=True)
+ render(7.25).save(folder/'03-triforce-assembled-1920x1080.png',optimize=True)
 if a.still_only:raise SystemExit
 # 30 fps H.264 yuv420p for Chrome on Android. A separate ffmpeg pipeline
 # can add the private original cue; this stream remains an exact silent master.
-out=artout/'opening-motion-silent.mp4'
+out=a.extended_lead or (artout/'opening-motion-silent.mp4')
+lead_len=11.6 if a.extended_lead else LEN
+def source_time(t):
+ # Retiming before rasterization preserves 30 distinct motion samples/sec.
+ # Leave the publisher card and the start of the original music untouched.
+ return t if not a.extended_lead or t<2.28 else 2.28+(t-2.28)*(LEN-2.28)/(lead_len-2.28)
 with subprocess.Popen(['ffmpeg','-hide_banner','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}',
- '-r',str(FPS),'-i','-','-an','-c:v','libx264','-threads','3','-preset','veryfast','-crf','18','-pix_fmt','yuv420p',
+ '-r',str(FPS),'-i','-','-an','-c:v','libx264','-threads',str(a.codec_threads),'-preset','veryfast','-crf','18','-pix_fmt','yuv420p',
  '-movflags','+faststart',out],stdin=subprocess.PIPE) as f:
- for j in range(round(FPS*LEN)):
-  im=render(j/FPS)
+ for j in range(round(FPS*lead_len)):
+  im=render(source_time(j/FPS))
   f.stdin.write(im.tobytes())
  f.stdin.close()
  assert f.wait(timeout=120)==0
-print('Rendered independent triangle transforms,', round(FPS*LEN), 'frames; timing of contact:',CONTACT)
+print('Rendered independent triangle transforms,', round(FPS*lead_len), 'frames; timing of contact:',CONTACT)

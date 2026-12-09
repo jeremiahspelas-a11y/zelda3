@@ -1,24 +1,35 @@
 # Title and sword reveal
 
-Continue the previously released 7.6-second Triforce motion without changing
-its picture or public preview. Start the new tail from the exact assembled PNG.
-Trace the original BG1 lettering as isolated bevel paths, animate an independent
-sword overlay, and uncover the new castle and lake plate behind them. Only the
-water reflection ripples; the castle remains stable through a subtle camera
-drift. Keep the original title music uninterrupted into the new tail. There is
-no hard white flash. The final full-HD still is rendered from this sequence.
+The full widescreen preview is 22 seconds (660 distinct frame timestamps).
+The standalone 7.6-second Triforce preview remains unchanged. Render the slower
+lead directly from the three animated meshes, not a slowed screen recording.
+Keep the publisher card and the first music cue at their original place in
+this remake. Hold once the Triforce settles, fade the lettering onto black,
+then drop the sword straight down behind the left side of the Z. Reveal the
+landscape only after the sword settles, and hold the completed title for
+3.8 seconds. The full original title cue plays at its own speed; the movie
+holds a few seconds after its natural ending. No hard white flash.
 
-Private inputs: the original BG1 capture, existing 03 PNG and 7.6s preview,
-the owner-provided title cue, and generated background land.png. No media
-belongs in the public source branch. For reproduction, use the following
-with PIL, NumPy, SciPy, ContourPy, Inkscape, and ffmpeg:
-1. Trace BG1: `python checkpoints/title-reveal/trace.py dist/title-rom-reference/main-title/bg1.png "$layers/logo.svg"`.
-2. Render the two SVGs on transparent backgrounds with Inkscape to
-   `"$layers/logo.png"` and `"$layers/sword.png"`.
-3. Copy assets/title-reveal/land.png from the private site source to `"$layers/land.png"` and run
-   `python checkpoints/title-reveal/reveal.py dist/title-art "$layers"`.
-4. Run `sh checkpoints/title-reveal/join.sh dist/title-art "$layers"`.
-5. Copy viewer.html to dist/title-art/reveal/index.html.
+Registration is based on the isolated original SNES sword in the US
+cartridge's final-title OAM layer (x=56..86 at y=38..165, center x=71.5),
+relative to the BG1 lettering (x=50..223). A two-source-pixel leftward optical
+correction compensates for the thicker modern bevel. The horizontal axis
+does not change during the sword's descent. The crossguard is fully visible
+and the point clears the subtitle and copyright. Keep the two sources
+separate so that the red strokes still occlude the sword.
 
-This is a title preview. The start link opens the existing 3D prologue with
-its existing save behavior; there is no additional file-select implementation.
+Private inputs: original BG1 capture, the existing 01, 02 entrance and 03
+PNGs, the owner-provided title cue, and the castle/lake plate land.png.
+Do not add media or cartridge bytes to the public source branch. To
+recreate the long cut with Python/PIL, NumPy, SciPy, ContourPy, Inkscape,
+ffmpeg and ffprobe:
+
+1. Run `python checkpoints/title-reveal/trace.py dist/title-rom-reference/main-title/bg1.png "$layers/logo.svg"`.
+2. Render the traced SVG and title-sword.svg on transparent backgrounds with Inkscape to `"$layers/logo.png"` and `"$layers/sword.png"`.
+3. Copy `assets/title-reveal/land.png` from the private project to the layers folder.
+4. Run `python checkpoints/title-animation/render.py dist/title-art --extended-lead "$layers/lead.mp4"` and `python checkpoints/title-reveal/reveal.py dist/title-art "$layers"`.
+5. Run `sh checkpoints/title-reveal/join.sh dist/title-art "$layers"`. Copy viewer.html to dist/title-art/reveal/index.html.
+6. Run `python checkpoints/title-reveal/test.py dist/title-art`.
+
+The title preview's Start game action still opens Player Select. Player
+files, save data, and the existing playable prologue are untouched.
