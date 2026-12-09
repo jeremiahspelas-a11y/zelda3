@@ -1,0 +1,82 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const d=process.argv[2]??'dist';
+const html=readFileSync(d+'/connected-village/index.html','utf8');
+const js=readFileSync(d+'/title-art/files/slots.js','utf8');
+const menuJs=readFileSync(d+'/title-art/files/menu.js','utf8');
+const management=readFileSync(d+'/title-art/files/manage.js','utf8');
+const menu=readFileSync(d+'/title-art/files/index.html','utf8');
+const zone=vm.createContext({URLSearchParams});vm.runInContext(js,zone);
+const kit=zone.ZeldaPlayerFiles;
+const OLD='kakariko.opening.v1',LIGHT='kakariko.light-world.v1',START='kakariko.player-file.v1.';
+const story=JSON.stringify({v:1,world:'light',rupees:5,chests:{'85:0':true},lamp:true,fighterKit:true});
+const light=JSON.stringify({v:1,world:'light',rupees:70,chests:{'47:2':true}});
+const db=new Map([[OLD,'legacy-sentinel'],[LIGHT,'legacy-light'],[START+'1',JSON.stringify({v:1,id:'1',name:'Link'})],[OLD+'.slot.1',story],[LIGHT+'.slot.1',light]]);
+const mutations=[];
+const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>{mutations.push(['set',k]);db.set(k,v);},removeItem:k=>{mutations.push(['remove',k]);db.delete(k);}};
+const p=kit.read(storage,'1');assert.equal(p.stamp,null);
+assert.equal(kit.key(OLD,p),OLD+'.slot.1');
+assert.equal(kit.copy(storage,p,'1').kind,'slot');
+const d2=kit.copy(storage,p,'2');
+assert(d2.ok&&d2.stamp);assert.equal(d2.name,'Link');assert.notEqual(kit.key(OLD,d2),OLD+'.slot.2');
+assert.deepEqual(mutations,[['set',START+'2']],'copy writes exactly one registration');
+assert.equal(kit.seed(d2,OLD),story);assert.equal(kit.seed(d2,LIGHT),light);
+assert.equal(kit.describe(storage,2).gear,true);
+assert.equal(kit.copy(storage,p,'2').kind,'occupied');
+assert.equal(kit.read(storage,3).empty,true);
+let quota=0;
+const fail={...storage,setItem(){quota++;throw Error('quota');}};
+assert.equal(kit.copy(fail,p,'3').kind,'storage');assert.equal(quota,1);assert.equal(kit.read(storage,3).empty,true);
+assert(![...db.keys()].some(k=>k.includes('.slot.3')));
+function slice(a,b){
+ const i=html.indexOf(a),j=html.indexOf(b,i+a.length);
+ assert(i>=0&&j>i);return html.slice(i,j);
+}
+const boot=slice('const titleFileQuery=','\n</script>');
+const adapter=slice(' const openingQuery=new URLSearchParams(location.search);',' const castleVitals=makeCastleVitals();');
+function enter(id,params=''){
+ const c=vm.createContext({
+  URLSearchParams,localStorage:storage,location:{search:'?play=light-world&start=prologue'+(id?'&slot='+id:'')+params,replace(){}},
+  setTimeout(){},clearTimeout(){},window:{},document:{documentElement:{dataset:{}}}
+ });
+ vm.runInContext(js+boot+'\nconst OPENING_SAVE_KEY="'+OLD+'",LIGHT_SAVE_KEY="'+LIGHT+'";'+adapter+'\nthis.t={storage,adventureKey};',c);return c.t;
+}
+const one=enter('1'),copy=enter('2'),legacy=enter(null);
+assert.equal(one.storage.getItem('ignored'),story);
+assert.equal(copy.storage.getItem('ignored'),story,'seeded progress is read by the real game');
+const upgraded=JSON.stringify({...JSON.parse(story),rupees:30});
+copy.storage.setItem('ignored',upgraded);
+assert.equal(copy.storage.getItem('ignored'),upgraded);
+assert.equal(one.storage.getItem('ignored'),story);
+const copy3=kit.copy(storage,kit.read(storage,2),'3');
+assert(copy3.ok);assert.equal(kit.seed(copy3,OLD),upgraded,'copy of copy takes latest progress');
+assert.equal(kit.seed(copy3,LIGHT),light);
+const refusal={...storage,removeItem(){throw Error('denied');}};
+assert.equal(kit.erase(refusal,kit.read(storage,2)).kind,'storage');
+assert.equal(copy.storage.getItem('ignored'),upgraded);
+assert(kit.erase(storage,kit.read(storage,'2')).ok);
+assert.equal(kit.read(storage,2).empty,true);
+assert.equal(db.has(copy.adventureKey),false);
+assert.equal(one.storage.getItem('ignored'),story);
+assert.equal(legacy.storage.getItem('ignored'),'legacy-sentinel');
+assert.equal(db.get(LIGHT),'legacy-light');
+const newTwo=kit.register(storage,'2','RAY');
+assert(newTwo.ok&&newTwo.stamp!==d2.stamp);
+assert.equal(kit.erase(storage,d2).kind,'changed','old confirmation cannot erase the new file');
+assert.equal(kit.copy(storage,d2,3).kind,'changed');
+assert.throws(()=>copy.storage.setItem('ignored',story),'stale game cannot restore an erased file');
+assert.throws(()=>copy.storage.getItem('ignored'));
+const reopened=enter('2');
+assert.notEqual(reopened.adventureKey,copy.adventureKey);
+assert.equal(reopened.storage.getItem('ignored'),null);
+assert.equal(enter('3').storage.getItem('ignored'),upgraded);
+const replay=enter('3','&replay=1');
+assert.equal(replay.storage.getItem('ignored'),null);
+replay.storage.setItem('ignored',light);
+assert.equal(enter('3').storage.getItem('ignored'),upgraded);
+assert.match(menu,/id="copy-player"/);assert.match(menu,/id="erase-player"/);assert.match(menu,/id="manage-commit"[^>]+hidden/);
+assert.match(management,/cancel\.focus\(\)/);
+new vm.Script(menuJs);new vm.Script(management);
+for(const m of html.matchAll(/<script(?: type="([^"]*)")?[^>]*>([\s\S]*?)<\/script>/g))if(m[1]!=='importmap')new vm.Script(m[2]);
+console.log('Copy keeps both save modes; quota/collision protected; Erase blocked stale confirmations, stale game tabs, and the legacy adventure.');
