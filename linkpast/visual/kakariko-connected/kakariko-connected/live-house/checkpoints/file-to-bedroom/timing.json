@@ -1,0 +1,16 @@
+{
+  "romSha1":"6d4f10a8b10e10dbe624cb23cf03b88bb8252973",
+  "bootToNewFileInputFrames":[[1100,3],[1200,0],[1350,0],[1500,3],[1720,0]],
+  "events":{
+    "register-name":{"frame":1502,"port":2,"command":44},
+    "load-file":{"frame":1722,"port":2,"command":44},
+    "fade-menu-music":{"frame":1722,"port":0,"command":241},
+    "clear-ambience":{"frame":1743,"port":1,"command":5},
+    "indoor-rain":{"frame":1800,"port":1,"command":3},
+    "first-visible-wipe-sample":{"frame":1805,"bounds":[46,74,98,98]},
+    "second-visible-wipe-sample":{"frame":1810,"bounds":[18,60,126,112]},
+    "room-revealed":{"frame":1835},
+    "first-glyph":{"frame":1847,"port":3,"command":12},
+    "journey-cue":{"frame":3631,"port":0,"command":3,"route":"wake; uses 2000:0 onward in 120-frame increments"}
+  }
+}
