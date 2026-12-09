@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Original opening · ROM reference</title>
+<style>
+:root{color-scheme:dark;font:17px/1.5 system-ui;background:#131a20;color:#f6edda}*{box-sizing:border-box}
+main{max-width:830px;margin:auto;padding:20px 16px 36px}
+h1{line-height:1.1;margin:.35em 0}h2{font-size:1.06rem;margin:.7em 0 .2em}
+p{margin:.52em 0}.tag{color:#ffd786;font-size:.8em;font-weight:750;letter-spacing:.06em}
+label,small{color:#dfd2b9}small{font-size:.84rem}
+button,select{min-height:47px;font:inherit;color:inherit;border:1px solid #806946;background:#26333b;border-radius:8px;padding:7px 10px}
+select{width:100%;margin:5px 0}button:disabled{opacity:.45}
+nav,.views{display:flex;gap:7px;flex-wrap:wrap}nav{margin:6px 0 15px}
+.views button[aria-pressed=true]{border-color:#ffdf91;background:#5a431f}
+figure{margin:10px 0;border:1px solid #68665f;border-radius:11px;overflow:hidden;background:repeating-conic-gradient(#272d31 0% 25%,#20262a 0% 50%) 0 0/16px 16px}
+img{display:block;width:100%;max-height:65dvh;object-fit:contain;image-rendering:pixelated;margin:auto}
+figcaption{background:#1a2430;padding:8px 12px}
+a{color:#ffda96}footer{margin-top:18px}
+</style><main>
+<header><span class="tag">US SNES CARTRIDGE · ORIGINAL PIXELS</span><h1>Before Link wakes up</h1>
+<p>Step through the logo, the story that plays if you wait, and the new-game route to Link’s bed. Switch to the layers to see what the game actually builds each screen from.</p></header>
+<label for="screen">Scene</label><select id="screen"></select>
+<nav><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></nav>
+<h2 id="scene"></h2><p id="note"></p>
+<div class="views" id="views" aria-label="Sprite and map layers"></div>
+<figure><img id="art" alt=""><figcaption><small id="meta"></small></figcaption></figure>
+<p><a id="raw">Recorded tilemap and sprite placement data</a> · <a id="video" download>Raw VRAM, palette and OAM snapshot</a></p>
+<footer><small>The composite is the original rendered frame. Tilemaps show whole layers before camera scrolling, hardware priority, and color blending. The OBJ atlas shows the tiles under each recorded palette, not just the visible sprites. These are scene reference frames, not a continuous animation export.</small></footer>
+</main><script src="app.js"></script></html>
