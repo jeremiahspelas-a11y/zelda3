@@ -1,0 +1,4 @@
+# Grounded opening in the existing Link house
+Start from the cinematic opening/storm checkpoint. Run `python checkpoints/grounded-opening/apply.py` in the assembled Site source. No room, actor, music or equipment assets are added or replaced. The same model carries the mounted gear. The shader upload now uses the same hip-relative Y transform as the rig and prop sockets; the prior upload added the pelvis height twice.
+
+The high camera holds on Link, then withdraws behind the head of the bed to show the room. Uncle eases into the backed chair, plants his boots to rise, takes separate steps to the rack, turns, picks up the props at their physical pegs and walks around the chair/table to Link. The walking clip follows a continuous clock rather than restarting at each mark. Existing ROM dialogue, rain, replay isolation, and house departure remain.

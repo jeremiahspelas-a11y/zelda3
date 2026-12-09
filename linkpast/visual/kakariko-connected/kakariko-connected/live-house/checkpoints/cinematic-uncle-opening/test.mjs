@@ -11,21 +11,21 @@ const g=vm.runInNewContext(cut('const ROM_PROP=','const APPROVED_OAK_PROFILE=')+
  const home=makeCottageShells(SPRITE_BUILDINGS,COTTAGE_ROM,world.height).limits.find(p=>p.model.id==='link-home');
  const plan=linkHomePlan(home),layout=linkOpeningLayout(home,plan),marks=linkHomeStage(home,plan,layout);
  const opening=makeStormOpening(ref,layout);
- ({home,plan,layout,marks,opening,openingStagePose,stormUnclePath,openingStageCamera,orientOpeningShot,linkHomeFloorBlocked,linkHomeFurniture,PREP_MS,ESTABLISH_MS})
+ ({home,plan,layout,marks,opening,openingStagePose,stormUnclePath,openingStageCamera,orientOpeningShot,linkHomeFloorBlocked,linkHomeFurniture,PREP_MS,ESTABLISH_MS,times:typeof openingGearTimes==='undefined'?{rise:860,sword:2940,shield:3940}:openingGearTimes})
  `,{bytes,ref,URLSearchParams,location:{search:''}});
-const {home,plan,layout,marks,opening,PREP_MS,ESTABLISH_MS}=g;
+const {home,plan,layout,marks,opening,PREP_MS,ESTABLISH_MS,times}=g;
 const pose=t=>g.openingStagePose(marks,home,t);
 assert.equal(pose(0).stage.seated,1);assert(!pose(0).stage.sword.taken&&!pose(0).stage.shield.taken);
-assert.equal(pose(860).stage.seated,0);
-assert(!pose(2939).stage.sword.taken&&pose(2940).stage.sword.taken&&pose(2940).stage.sword.reach===1);
-assert(!pose(3939).stage.shield.taken&&pose(3940).stage.shield.taken&&pose(3940).stage.shield.reach===1);
+assert.equal(pose(times.rise).stage.seated,0);
+assert(!pose(times.sword-1).stage.sword.taken&&pose(times.sword).stage.sword.taken&&pose(times.sword).stage.sword.reach===1);
+assert(!pose(times.shield-1).stage.shield.taken&&pose(times.shield).stage.shield.taken&&pose(times.shield).stage.shield.reach===1);
 assert.equal(pose(PREP_MS).x,marks.talk.x);
 assert.equal(pose(PREP_MS).z,marks.talk.z);
 assert(pose(PREP_MS).stage.sword.taken&&pose(PREP_MS).stage.shield.taken);
 const start=g.openingStageCamera(marks,home,layout,'begin',0,0,null,pose(0),false);
 const end=g.openingStageCamera(marks,home,layout,'establish',ESTABLISH_MS,ESTABLISH_MS,null,pose(0),false);
 assert(start.eye[1]-end.eye[1]>.6&&Math.hypot(start.eye[0]-end.eye[0],start.eye[2]-end.eye[2])>.4);
-for(let t=1260;t<=PREP_MS;t+=13){
+for(let t=times.rise>860?1510:1260;t<=PREP_MS;t+=13){
  const a=pose(t);
  assert(!g.linkHomeFloorBlocked(home,a.x,a.z,.105),'Uncle must walk around the original furniture: '+[t,a.x,a.z]);
 }
