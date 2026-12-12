@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "baseline": "8f5ab3234760d9f9bf720ae20067ddbcd2964457",
+  "godot": "4.7.2",
+  "repositories": [
+    {
+      "id": "jolt",
+      "repo": "jrouwe/JoltPhysics",
+      "commit": "c7e6431b4af59fddd451d00f927eef6886bd75b5",
+      "role": "engine",
+      "purpose": "Godot Jolt backend; pinned upstream for comparison, not replacement"
+    },
+    {
+      "id": "terrain3d",
+      "repo": "TokisanGames/Terrain3D",
+      "commit": "be235a5ac85bfe09d2656d339cfbfa7a81447445",
+      "role": "extension",
+      "purpose": "Heightfield for approved world regions"
+    },
+    {
+      "id": "effekseer",
+      "repo": "effekseer/EffekseerForGodot4",
+      "commit": "8706d2917c2487efac3a4943c16a10dfcfc5b127",
+      "role": "extension",
+      "purpose": "Authored combat and environmental effects"
+    },
+    {
+      "id": "voxel",
+      "repo": "Zylann/godot_voxel",
+      "commit": "5c13111d4589f0a2b0ea7fb07837776ab714230b",
+      "role": "extension",
+      "purpose": "Separate cave and destructible chunks"
+    },
+    {
+      "id": "recast",
+      "repo": "recastnavigation/recastnavigation",
+      "commit": "9f4ce64458dfae86e1239c525ddc219c4e9e06f1",
+      "role": "engine",
+      "purpose": "Godot navigation bake and agent paths"
+    },
+    {
+      "id": "material-maker",
+      "repo": "RodZill4/material-maker",
+      "commit": "8ab66fa760e241a125cfcacf54a204778d349f51",
+      "role": "offline",
+      "purpose": "Export PBR texture maps and Godot material resources"
+    },
+    {
+      "id": "ozz",
+      "repo": "guillaumeblanc/ozz-animation",
+      "commit": "744eb9d99f606eda849acb0b1204f7a3dc20bca1",
+      "role": "offline-native-lab",
+      "purpose": "Compare native clip sampling to optimized skeletal animation; no automatic retargeting"
+    },
+    {
+      "id": "meshoptimizer",
+      "repo": "zeux/meshoptimizer",
+      "commit": "d1118a0a6d2713376923ec142158487102245a79",
+      "role": "engine-offline",
+      "purpose": "Godot import LOD; optional offline optimization of original GLB copies"
+    },
+    {
+      "id": "fastnoise",
+      "repo": "Auburn/FastNoiseLite",
+      "commit": "785f37a9ad76e283586a379675085f2063ae03f7",
+      "role": "engine",
+      "purpose": "Deterministic terrain noise; never overwrite canonical map geometry"
+    },
+    {
+      "id": "bgfx",
+      "repo": "bkaradzic/bgfx",
+      "commit": "885f53c938896cda9623203a9c02569284453794",
+      "role": "isolated-native-lab",
+      "purpose": "Separate renderer benchmark; never substitute for Godot's RenderingServer"
+    }
+  ]
+}
