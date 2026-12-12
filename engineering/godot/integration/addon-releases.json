@@ -1,0 +1,36 @@
+[
+  {
+    "id": "terrain3d",
+    "repo": "TokisanGames/Terrain3D",
+    "tag": "v1.1.0-stable",
+    "asset": "Terrain3D_v1.1.0-stable.zip",
+    "sha256": "51b78bc758f5759cbc8eaaab14e5cf4e8661717e265fdd760f5abf945f15b243",
+    "classes": [
+      "Terrain3D",
+      "Terrain3DData"
+    ]
+  },
+  {
+    "id": "effekseer",
+    "repo": "effekseer/EffekseerForGodot4",
+    "tag": "1.80.5.1",
+    "asset": "EffekseerForGodot4-180_5_1.zip",
+    "sha256": "1a4987f748156b4707659e9b96b9e28dad42614e2862dc63ec0da8408e089cb6",
+    "classes": [
+      "EffekseerEmitter3D",
+      "EffekseerEffect"
+    ]
+  },
+  {
+    "id": "voxel",
+    "repo": "Zylann/godot_voxel",
+    "tag": "v1.7x",
+    "asset": "GodotVoxelExtension.zip",
+    "sha256": "600737572a5e25541ba6f503e842a3717ba19afafa5474510a6ceff995a1d2d8",
+    "classes": [
+      "VoxelTerrain",
+      "VoxelGeneratorFlat",
+      "VoxelBuffer"
+    ]
+  }
+]
