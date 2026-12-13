@@ -1,0 +1,52 @@
+name: CP033 isolated Godot integration runner
+on:
+  push:
+    branches:
+      - agent/chatgpt/ten-library-integration-031
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node engineering/godot/integration/optimize-static.mjs --self-test
+      - run: python3 engineering/godot/integration/stage.py --validate-only
+      - run: python3 engineering/godot/integration/stage.py --cache "$RUNNER_TEMP/cp033-upstream" --only meshoptimizer
+      - run: cmake -S "$RUNNER_TEMP/cp033-upstream/meshoptimizer" -B "$RUNNER_TEMP/cp033-meshopt" -DMESHOPT_BUILD_GLTFPACK=ON -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build "$RUNNER_TEMP/cp033-meshopt" --target gltfpack -j2
+      - run: bash engineering/godot/integration/meshopt-smoke.sh "$RUNNER_TEMP/cp033-meshopt/gltfpack"
+  godot-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install official matching Godot release
+        run: |
+          curl --fail --location --retry 2 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64"
+          ln -s "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - run: bash engineering/godot/integration/check.sh
+      - name: Probe release addons independently
+        run: |
+          set -euo pipefail
+          cd engineering/godot/integration
+          for id in terrain3d effekseer voxel; do
+            python3 install-addons.py --project lab --output "$RUNNER_TEMP/$id" --cache "$RUNNER_TEMP/cp033-addons" --only "$id"
+            godot --headless --path "$RUNNER_TEMP/$id" --import 2>&1 | tee "$RUNNER_TEMP/$id-import.log"
+            if grep -Eq '^(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/$id-import.log"; then exit 1; fi
+            case "$id" in
+              terrain3d) classes=(Terrain3D Terrain3DData);;
+              effekseer) classes=(EffekseerEmitter3D EffekseerEffect);;
+              voxel) classes=(VoxelTerrain VoxelGeneratorFlat VoxelBuffer);;
+            esac
+            godot --headless --path "$RUNNER_TEMP/$id" --script res://cp032-extension-probe.gd -- "${classes[@]}"
+          done
