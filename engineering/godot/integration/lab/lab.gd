@@ -35,15 +35,19 @@ func _ready() -> void:
     ground.material_override = mat
     region = NavigationRegion3D.new()
     var nav := NavigationMesh.new()
-    nav.agent_radius = 0.3
+    nav.agent_radius = 0.5
     nav.agent_height = 1.0
-    nav.cell_size = 0.2
-    nav.cell_height = 0.1
+    nav.cell_size = 0.25
+    nav.cell_height = 0.25
+    nav.agent_max_climb = 0.25
     region.navigation_mesh = nav
     add_child(region)
     region.add_child(ground)
     ground.create_trimesh_collision()
-    region.bake_navigation_mesh(false)
+    var geometry := NavigationMeshSourceGeometryData3D.new()
+    geometry.add_faces(ground_mesh.get_faces(), Transform3D.IDENTITY)
+    NavigationServer3D.bake_from_source_geometry_data(nav, geometry)
+    region.navigation_mesh = nav
     body = RigidBody3D.new()
     var sphere := SphereMesh.new()
     sphere.radius = 0.4

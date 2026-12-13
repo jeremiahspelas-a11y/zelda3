@@ -1,0 +1,77 @@
+{
+  "checkpoint": "CP036",
+  "actualGodotResult": {
+    "engine": "4.7.2.stable.official.ed1daf0bf",
+    "archiveSha256": "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4",
+    "importPassed": true,
+    "labResult": "CP031_RESULT navigation=true collision=true path_points=2 physics=PhysicsServer3D",
+    "backendMessages": [
+      "CP031_RESULT navigation=true collision=true path_points=2 physics=PhysicsServer3D"
+    ],
+    "warningLines": [],
+    "exitCode": 0
+  },
+  "executionRoute": "private Young Link compute VM",
+  "previousNativeBaseline": {
+    "navigation": true,
+    "collision": true,
+    "pathPoints": 12,
+    "warnings": [
+      "runtime RenderingServer mesh extraction",
+      "agent radius and climb rounding",
+      "navigation map voxel mismatch"
+    ]
+  },
+  "meshoptimizerWasm": {
+    "sourceBlob": "e172ffcd928e2757b16c4a18f2228356f58c5961",
+    "trianglesBefore": 1152,
+    "trianglesAfter": 576,
+    "relativeError": 0.000013176399988878984,
+    "elapsedMs": 1.2206150000000022,
+    "structuralTests": 11,
+    "sourceUnchanged": true
+  },
+  "terrainWasm": {
+    "noiseBlob": "d8c6392edfc0c15c96af42ef556360fd30bbe55e",
+    "seed": 31031,
+    "seamSamples": 33,
+    "maxHeightSeam": 0,
+    "repeatable": true,
+    "tiles": [
+      {
+        "before": 2048,
+        "after": 1024,
+        "error": 0.0016514064045622945,
+        "borderEdges": 128
+      },
+      {
+        "before": 2048,
+        "after": 1024,
+        "error": 0.0015438984846696258,
+        "borderEdges": 128
+      }
+    ]
+  },
+  "addons": {
+    "archiveHashVerified": true,
+    "staged": true,
+    "classProbe": [
+      "Terrain3D",
+      "Terrain3DData",
+      "EffekseerEmitter3D",
+      "EffekseerEffect",
+      "VoxelTerrain",
+      "VoxelGeneratorFlat",
+      "VoxelBuffer"
+    ],
+    "editorImport": "did not complete within 18-second timeout for each addon",
+    "voxelWriteReadback": 17
+  },
+  "limitations": [
+    "No physical Android testing",
+    "No Web export, deployment, or production asset modification",
+    "Terrain3D and Effekseer class registration only",
+    "VoxelBuffer readback not gameplay terrain editing",
+    "No full integration of Material Maker, ozz-animation, bgfx"
+  ]
+}
